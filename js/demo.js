@@ -207,6 +207,10 @@ function cleanFloors(rawFloors) {
       cols: Math.min(Math.max(toInt(raw.cols, 16), 1), 99)
     };
     if (shape === 'arc' && raw.align === 'line') floor.align = 'line';
+    if (shape === 'arc' && Array.isArray(raw.aisles)) {
+      const aisles = window.Jjim.normalizeAisles(raw.aisles, floor.angle);
+      if (aisles.length) floor.aisles = aisles;
+    }
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) floor.stage = raw.stage;
     if (shape === 'grid' && raw.stage === 'custom') {
       const sl = Math.min(Math.max(toInt(raw.sl, 0), -20000), 20000);
@@ -228,6 +232,7 @@ function buildState(state, device, isAdmin) {
     maxPerPerson: readMaxPerPerson(settings),
     canUnlimit: true,
     canAlign: true,
+    canAisle: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',

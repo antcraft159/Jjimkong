@@ -282,6 +282,7 @@ function buildState(device, isAdmin, knownLayoutKey) {
     maxPerPerson: readMaxPerPerson(settings),
     canUnlimit: true,
     canAlign: true,
+    canAisle: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -908,6 +909,42 @@ function writeSetting(key, value) {
   cell.setValue(value);
 }
 
+function cleanAisles(rawAisles, angle) {
+  if (!Array.isArray(rawAisles)) {
+    return [];
+  }
+
+  var result = [];
+
+  for (var i = 0; i < rawAisles.length && result.length < 12; i++) {
+    var value = Number(rawAisles[i]);
+
+    if (!isFinite(value)) {
+      continue;
+    }
+
+    value = Math.round(value * 2) / 2;
+
+    if (angle >= 360) {
+      value = ((value + 180) % 360 + 360) % 360 - 180;
+    } else if (value <= -angle / 2 || value >= angle / 2) {
+      continue;
+    }
+
+    var near = result.some(function (other) {
+      return Math.abs(other - value) < 1;
+    });
+
+    if (!near) {
+      result.push(value);
+    }
+  }
+
+  return result.sort(function (a, b) {
+    return a - b;
+  });
+}
+
 function cleanFloors(rawFloors) {
   if (!Array.isArray(rawFloors)) {
     return [];
@@ -939,6 +976,14 @@ function cleanFloors(rawFloors) {
 
     if (shape === 'arc' && raw.align === 'line') {
       floor.align = 'line';
+    }
+
+    if (shape === 'arc') {
+      var aisles = cleanAisles(raw.aisles, floor.angle);
+
+      if (aisles.length > 0) {
+        floor.aisles = aisles;
+      }
     }
 
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) {
