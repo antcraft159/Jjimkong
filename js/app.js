@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const { SeatGeometry, LayoutDraft, CELL_W, CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { SeatGeometry, LayoutDraft, CELL_W, CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -471,7 +471,7 @@ function applyState(state) {
   const known = new Map();
   for (const floor of state.floors) {
     const id = floor.f | 0;
-    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, align: normalizeAlign(floor.align) });
+    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, align: normalizeAlign(floor.align), aisles: Array.isArray(floor.aisles) ? floor.aisles : [] });
   }
   for (const id of [...new Set(seats.map(seat => seat.f))].sort((a, b) => a - b)) {
     if (!known.has(id)) known.set(id, { f: id, shape: 'grid', angle: 0, rows: 0, cols: 0 });
@@ -1023,6 +1023,27 @@ async function changeShape(shape, angle, align = draft && draft.align) {
   }
   if (!draft) return;
   draft.setShape(shape, angle, align);
+  if (tool === 'aisle' && draft.shape !== 'arc') tool = 'chair';
+  render();
+}
+
+function aisleSupported() {
+  if (!lastState || lastState.canAisle) return true;
+  say(t('이 좌석 예약 시트가 아직 옛 판이라 통로를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+  return false;
+}
+
+function updateAisles(list) {
+  if (!draft || draft.shape !== 'arc') return;
+  const lost = draft.setAisles(list);
+  if (lost > 0) say(t('통로 자리에 있던 의자 {n}개를 지웠어요.', { n: lost }));
+}
+
+async function clearAisles() {
+  if (!draft || busy || draft.aisles.length === 0) return;
+  if (!await confirmBox(t('통로 없애기'), t('그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.'))) return;
+  if (!draft) return;
+  updateAisles([]);
   render();
 }
 
@@ -1236,6 +1257,8 @@ function syncEditorControls() {
     : floor + t('판 {rows}줄 × {cols}칸 · 의자 {n}개', { rows: draft.rows, cols: draft.cols, n: draft.seatCount });
   $('outlinePanel').hidden = tool !== 'outline';
   $('itemHint').hidden = !isItemKind(tool);
+  $('aisleHint').hidden = tool !== 'aisle';
+  $('clearAislesButton').disabled = draft.aisles.length === 0;
   $('deleteVertexButton').disabled = selectedVertex < 0 || !draft.cur.outline || draft.cur.outline.length <= 3;
 }
 
@@ -1244,6 +1267,7 @@ function afterFloorChange() {
   selectedVertex = -1;
   lastVertexTap = null;
   if (tool === 'outline' && !draft.cur.outline) tool = 'chair';
+  if (tool === 'aisle' && draft.shape !== 'arc') tool = 'chair';
 }
 
 function chooseTool(next) {
@@ -1650,7 +1674,7 @@ function buildBoard() {
   const board = $('board');
   board.classList.toggle('editing', editing());
   board.classList.toggle('pan', editing() && $('panToggle').checked);
-  board.dataset.tool = editing() ? (tool === 'outline' ? 'outline' : tool === 'stage' ? 'stage' : isItemKind(tool) ? 'item' : 'paint') : '';
+  board.dataset.tool = editing() ? (tool === 'outline' ? 'outline' : tool === 'stage' ? 'stage' : tool === 'aisle' ? 'aisle' : isItemKind(tool) ? 'item' : 'paint') : '';
 
   if (editing()) buildEditor();
   else buildSeats();
@@ -1673,8 +1697,8 @@ function buildSeats() {
   }
 
   const floor = floors.find(item => item.f === viewFloorId) || { shape: 'grid', angle: 0, rows: 0, cols: 0 };
-  const geo = new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, cells.length ? Math.max(...cells.map(seat => seat.r)) + 1 : 1), Math.max(floor.cols, 1), floor.align);
-  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' +
+  const geo = new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, cells.length ? Math.max(...cells.map(seat => seat.r)) + 1 : 1), Math.max(floor.cols, 1), floor.align, floor.aisles);
+  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + geo.aisles.join('/') + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' +
     cells.map(seat => seat.id + '/' + seat.r + '/' + seat.c + '/' + seat.label + '/' + seat.kind + '/' + seat.bench).join('|') + '#' +
     JSON.stringify([things, outline]);
 
@@ -1799,6 +1823,99 @@ function drawFree() {
   $('board').querySelectorAll('.free').forEach(node => node.remove());
   drawOutline(draft.cur.outline, tool === 'outline');
   drawThings(draft.cur.items, draft.cur.outline, isItemKind(tool));
+  drawAisles();
+}
+
+function previewAisles() {
+  const list = draft.aisles.slice();
+  if (freeDrag && freeDrag.type === 'aisle') {
+    if (freeDrag.index >= 0) list[freeDrag.index] = freeDrag.angle;
+    else list.push(freeDrag.angle);
+  }
+  return list;
+}
+
+function drawAisles() {
+  if (draft.shape !== 'arc') return;
+  const list = previewAisles();
+  if (list.length === 0) return;
+  const board = $('board');
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'free aisle-guide' + (tool === 'aisle' ? ' active' : ''));
+  svg.setAttribute('width', board.style.width);
+  svg.setAttribute('height', board.style.height);
+  const { from, to } = draft.geometry.aisleSpan();
+  const dragged = freeDrag && freeDrag.type === 'aisle' ? (freeDrag.index >= 0 ? freeDrag.index : list.length - 1) : -1;
+  list.forEach((deg, index) => {
+    const phi = deg * Math.PI / 180;
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', from * Math.sin(phi) + offsetX);
+    line.setAttribute('y1', from * Math.cos(phi) + offsetY);
+    line.setAttribute('x2', to * Math.sin(phi) + offsetX);
+    line.setAttribute('y2', to * Math.cos(phi) + offsetY);
+    if (index === dragged) line.setAttribute('class', 'dragging');
+    svg.appendChild(line);
+  });
+  board.appendChild(svg);
+}
+
+function aisleAngleAt(point) {
+  if (Math.hypot(point.x, point.y) < 1) return null;
+  const deg = Math.round(Math.atan2(point.x, point.y) * 360 / Math.PI) / 2;
+  if (draft.angle < MAX_ANGLE && Math.abs(deg) >= draft.angle / 2) return null;
+  return deg;
+}
+
+function aisleIndexNear(point) {
+  const distance = Math.hypot(point.x, point.y);
+  const reach = matchMedia('(pointer: coarse)').matches ? 26 : 16;
+  const phi = Math.atan2(point.x, point.y);
+  let found = -1;
+  let best = Infinity;
+  draft.aisles.forEach((deg, index) => {
+    const diff = Math.abs(((phi - deg * Math.PI / 180) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI) * distance;
+    if (diff <= reach && diff < best) { best = diff; found = index; }
+  });
+  return found;
+}
+
+function onAisleDown(event) {
+  if (draft.shape !== 'arc') return false;
+  const point = boardPoint(event);
+  const index = aisleIndexNear(point);
+  const start = { x: event.clientX, y: event.clientY };
+  if (index >= 0) {
+    freeDrag = { type: 'aisle', index, angle: draft.aisles[index], moved: false, start };
+  } else {
+    const angle = aisleAngleAt(point);
+    if (angle === null) return false;
+    if (draft.aisles.length >= MAX_AISLES) {
+      say(t('통로는 {n}개까지 그을 수 있어요.', { n: MAX_AISLES }));
+      return true;
+    }
+    if (!aisleSupported()) return true;
+    freeDrag = { type: 'aisle', index: -1, angle, moved: true, start };
+  }
+  drawFree();
+  return true;
+}
+
+function onAisleMove(event) {
+  if (Math.hypot(event.clientX - freeDrag.start.x, event.clientY - freeDrag.start.y) > 6) freeDrag.moved = true;
+  if (!freeDrag.moved) return;
+  const angle = aisleAngleAt(boardPoint(event));
+  if (angle === null || angle === freeDrag.angle) return;
+  freeDrag.angle = angle;
+  drawFree();
+}
+
+function finishAisle(drag) {
+  const list = draft.aisles.slice();
+  if (drag.index < 0) list.push(drag.angle);
+  else if (!drag.moved) list.splice(drag.index, 1);
+  else list[drag.index] = drag.angle;
+  if (list.length > draft.aisles.length && !aisleSupported()) return;
+  updateAisles(list);
 }
 
 function drawOutline(points, editable) {
@@ -1998,6 +2115,10 @@ function onFreeDown(event) {
 }
 
 function onFreeMove(event) {
+  if (freeDrag.type === 'aisle') {
+    onAisleMove(event);
+    return;
+  }
   const point = boardPoint(event);
   if (freeDrag.type === 'stage') {
     const x = Math.round(point.x / 5) * 5;
@@ -2021,7 +2142,9 @@ function onFreeMove(event) {
 }
 
 function onFreeUp() {
+  const drag = freeDrag;
   freeDrag = null;
+  if (drag && drag.type === 'aisle' && draft) finishAisle(drag);
   render();
 }
 
@@ -2104,8 +2227,8 @@ function onPointerDown(event) {
     }
     return;
   }
-  if (tool === 'outline' || isItemKind(tool)) {
-    if (onFreeDown(event)) {
+  if (tool === 'aisle' || tool === 'outline' || isItemKind(tool)) {
+    if (tool === 'aisle' ? onAisleDown(event) : onFreeDown(event)) {
       if (freeDrag) {
         activePointer = event.pointerId;
         $('board').setPointerCapture(event.pointerId);
@@ -2155,7 +2278,10 @@ function onPointerUp(event) {
 function onPointerCancel(event) {
   if (event && event.pointerId !== activePointer) return;
   activePointer = null;
-  if (freeDrag) onFreeUp();
+  if (freeDrag && freeDrag.type === 'aisle') {
+    freeDrag = null;
+    render();
+  } else if (freeDrag) onFreeUp();
   dragStart = null;
   hidePreview();
 }
@@ -2241,6 +2367,7 @@ function wire() {
     const pill = event.target.closest('[data-shape]');
     if (pill) setShapePreset(pill.dataset.shape);
   });
+  $('clearAislesButton').addEventListener('click', clearAisles);
   $('alignPanel').addEventListener('click', event => {
     const pill = event.target.closest('[data-align]');
     if (pill) setArcAlign(pill.dataset.align);

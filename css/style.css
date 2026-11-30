@@ -528,6 +528,11 @@ dialog p { color: var(--text2); }
 .outline.editable .mid { fill: var(--accent); fill-opacity: .45; cursor: copy; pointer-events: all; }
 .board[data-tool="outline"], .board[data-tool="item"] { cursor: default; }
 .board[data-tool="item"] { cursor: copy; }
+.board[data-tool="aisle"] { cursor: crosshair; }
+.aisle-guide { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.aisle-guide line { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .55; }
+.aisle-guide.active line { stroke: var(--accent); stroke-width: 3; opacity: .9; }
+.aisle-guide.active line.dragging { stroke-dasharray: none; }
 
 .thing { position: absolute; pointer-events: none; box-sizing: border-box; }
 .thing.door { width: 62px; height: 12px; background: var(--door-bg); border: 2px solid var(--door-line); border-radius: 2px; }
