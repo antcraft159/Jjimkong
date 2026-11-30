@@ -35,6 +35,10 @@ function normalizeShape(shape) {
   return shape === 'arc' ? 'arc' : 'grid';
 }
 
+function normalizeAlign(align) {
+  return align === 'line' ? 'line' : 'fill';
+}
+
 function kindName(kind) {
   return { desk: '책상 의자', pew: '장의자', extra: '보조 의자' }[kind] || '1인 의자';
 }
@@ -42,8 +46,9 @@ function kindName(kind) {
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 class SeatGeometry {
-  constructor(shape, angle, rows, cols) {
+  constructor(shape, angle, rows, cols, align) {
     this.isArc = normalizeShape(shape) === 'arc';
+    this.line = this.isArc && normalizeAlign(align) === 'line';
     this.angle = this.isArc ? clamp(angle | 0, MIN_ANGLE, MAX_ANGLE) : 0;
     this.rows = Math.max(1, rows | 0);
     this.cols = Math.max(1, cols | 0);
@@ -52,6 +57,7 @@ class SeatGeometry {
       this.sweep = this.angle * Math.PI / 180;
       this.countRadius = this.cols * CELL_W / this.sweep;
       this.innerRadius = Math.max(this.countRadius, MIN_DRAW_RADIUS - 0.5 * CELL_H);
+      this.firstCount = this.rawCapacity(0);
     } else {
       this.sweep = 0;
       this.countRadius = 0;
@@ -60,14 +66,19 @@ class SeatGeometry {
   }
 
   static forFloor(floor) {
-    return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols);
+    return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols, floor.align);
+  }
+
+  rawCapacity(row) {
+    const count = Math.floor(this.sweep * (this.countRadius + (row + 0.5) * CELL_H) / CELL_W + 1e-9);
+    return clamp(count, 1, MAX_ARC_SEATS);
   }
 
   capacity(row) {
     if (!this.isArc) return this.cols;
     if (row < 0) return 0;
-    const count = Math.floor(this.sweep * (this.countRadius + (row + 0.5) * CELL_H) / CELL_W + 1e-9);
-    return clamp(count, 1, MAX_ARC_SEATS);
+    const count = this.rawCapacity(row);
+    return this.line && (count - this.firstCount) % 2 !== 0 ? count - 1 : count;
   }
 
   contains(row, col) {
@@ -182,12 +193,12 @@ function seatId(floor, row, col) {
 const key = (row, col) => row + ',' + col;
 const clampCoord = value => clamp(Math.round(value), -COORD_LIMIT, COORD_LIMIT);
 
-function makeFloor(id, shape, angle, rows, cols, stage = 'full', sl = 0, sr = 0) {
-  return { id, shape, angle, rows, cols, stage, sl, sr, cells: new Map(), items: [], outline: null };
+function makeFloor(id, shape, angle, rows, cols, stage = 'full', sl = 0, sr = 0, align = 'fill') {
+  return { id, shape, angle, rows, cols, stage, sl, sr, align: shape === 'arc' ? normalizeAlign(align) : 'fill', cells: new Map(), items: [], outline: null };
 }
 
 function floorGeometry(floor) {
-  return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols);
+  return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols, floor.align);
 }
 
 class LayoutDraft {
@@ -203,6 +214,7 @@ class LayoutDraft {
   get cols() { return this.cur.cols; }
   get shape() { return this.cur.shape; }
   get angle() { return this.cur.angle; }
+  get align() { return this.cur.align; }
   get geometry() { return floorGeometry(this.cur); }
   get seatCount() { return this.floors.reduce((sum, floor) => sum + floor.cells.size, 0); }
   get itemCount() { return this.floors.reduce((sum, floor) => sum + floor.items.length, 0); }
@@ -225,7 +237,8 @@ class LayoutDraft {
         clamp(meta.cols > 0 ? meta.cols : DEFAULT_COLS, 1, MAX_COLS),
         ['rows', 'none', 'custom'].includes(meta.stage) ? meta.stage : 'full',
         clampCoord(meta.sl || 0),
-        clampCoord(meta.sr || 0)));
+        clampCoord(meta.sr || 0),
+        meta.align));
     }
 
     const seatFloors = [...new Set(seats.map(seat => seat.f | 0))].sort((a, b) => a - b);
@@ -299,7 +312,7 @@ class LayoutDraft {
     if (id > MAX_FLOOR_ID) return t('층을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
     this.usedFloorIds.add(id);
     const model = this.cur;
-    this.floors.push(makeFloor(id, model.shape, model.angle, model.rows, model.cols, model.stage === 'none' ? 'full' : model.stage, model.sl, model.sr));
+    this.floors.push(makeFloor(id, model.shape, model.angle, model.rows, model.cols, model.stage === 'none' ? 'full' : model.stage, model.sl, model.sr, model.align));
     this.current = this.floors.length - 1;
     return null;
   }
@@ -312,14 +325,15 @@ class LayoutDraft {
     return lost;
   }
 
-  countLostByShape(shape, angle) {
-    const geometry = new SeatGeometry(shape, angle, this.cur.rows, this.cur.cols);
+  countLostByShape(shape, angle, align = this.cur.align) {
+    const geometry = new SeatGeometry(shape, angle, this.cur.rows, this.cur.cols, align);
     return [...this.cur.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
   }
 
-  setShape(shape, angle) {
+  setShape(shape, angle, align = this.cur.align) {
     this.cur.shape = normalizeShape(shape);
     this.cur.angle = this.cur.shape === 'arc' ? clamp(angle, MIN_ANGLE, MAX_ANGLE) : 0;
+    this.cur.align = this.cur.shape === 'arc' ? normalizeAlign(align) : 'fill';
     return this.removeOutside();
   }
 
@@ -407,7 +421,7 @@ class LayoutDraft {
   }
 
   countOutside(rows, cols) {
-    const geometry = new SeatGeometry(this.cur.shape, this.cur.angle, rows, cols);
+    const geometry = new SeatGeometry(this.cur.shape, this.cur.angle, rows, cols, this.cur.align);
     return [...this.cur.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
   }
 
@@ -418,6 +432,7 @@ class LayoutDraft {
       const meta = { f: floor.id, shape: floor.shape, angle: floor.angle, rows: floor.rows, cols: floor.cols };
       if (floor.stage !== 'full' && floor.shape !== 'arc') meta.stage = floor.stage;
       if (meta.stage === 'custom') Object.assign(meta, { sl: floor.sl, sr: floor.sr });
+      if (floor.shape === 'arc' && floor.align === 'line') meta.align = 'line';
       return meta;
     });
   }
@@ -483,5 +498,5 @@ class LayoutDraft {
     return result;
   }
 }
-Object.assign(window.Jjim = window.Jjim || {}, { CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft });
+Object.assign(window.Jjim = window.Jjim || {}, { CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft });
 })();
