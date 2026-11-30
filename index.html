@@ -15,10 +15,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="찜콩 · 좌석 찜하기">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg?v=20261129a" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=20261130a" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261129a">
+<link rel="stylesheet" href="css/style.css?v=20261130a">
 <script>
   (function () {
     var codes = ['ko', 'en', 'es', 'ru', 'mn', 'fr', 'de', 'ja', 'zh-CN', 'zh-TW', 'tl', 'ceb', 'it', 'th', 'ne', 'id', 'pt', 'ky', 'km', 'vi'];
@@ -44,7 +44,7 @@
     window.JJIM_LANG = lang;
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-theme', theme);
-    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261129a"><\/script>');
+    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261130a"><\/script>');
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +76,7 @@
     <div class="splash-seats">
       <i></i><i></i><i class="target"></i><i></i><i></i>
     </div>
-    <img class="splash-bean" src="icon.svg?v=20261129a" alt="" width="72" height="72">
+    <img class="splash-bean" src="icon.svg?v=20261130a" alt="" width="72" height="72">
     <div class="splash-pop">찜!</div>
   </div>
   <div class="splash-name" data-i18n-skip>찜콩</div>
@@ -94,7 +94,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand-link" href="./" aria-label="찜콩 처음으로">
-      <img src="icon.svg?v=20261129a" alt="" width="28" height="28">
+      <img src="icon.svg?v=20261130a" alt="" width="28" height="28">
       <span class="brand-name" data-i18n-skip>찜콩</span>
     </a>
     <span class="topbar-sep" id="topbarSep" hidden></span>
@@ -353,13 +353,14 @@
             </div>
             <p class="muted free-help" id="itemHint" hidden>빈 곳을 누르면 놓여요. 끌어서 옮기고, 출입문 · 창문 · TV · 에어컨은 외벽 가까이 가면 벽에 붙어요. 고른 물건의 ×로 지워요.</p>
             <div class="free-help" id="stageToolPanel" hidden>
-              <p class="muted">앞 (강단) 띠 양 끝의 동그라미를 끌어 길이를 맞추세요.</p>
+              <p class="muted" id="stageHint">앞 (강단) 띠 양 끝의 동그라미를 끌어 길이를 맞추세요.</p>
+              <p class="muted" id="arcStageHint" hidden>무대를 좁히면 의자 줄이 더 굽고, 넓히면 펴져요. 첫 줄 자리 수도 같이 바뀌어요.</p>
               <div class="seg row" id="stagePanel">
                 <button class="pill" data-stage="full" type="button">판 전체</button>
                 <button class="pill" data-stage="rows" type="button">의자 줄만큼</button>
                 <button class="pill" data-stage="none" id="stageNoneButton" type="button" hidden>없음</button>
               </div>
-              <div class="stepper"><span>길이</span>
+              <div class="stepper"><span id="stageStepLabel">길이</span>
                 <span class="stepper-ctl">
                   <button class="btn small" data-stage-step="-1" type="button">−</button>
                   <button class="btn small" data-stage-step="1" type="button">+</button>
@@ -379,6 +380,13 @@
                 <b id="angleValue"></b>
                 <button class="btn small" data-angle="15" type="button">+</button>
               </span>
+            </div>
+            <div id="alignBox" hidden>
+              <div class="sub-title">앞뒤 줄</div>
+              <div class="seg" id="alignPanel">
+                <button class="pill" data-align="fill" type="button">꽉 채우기</button>
+                <button class="pill" data-align="line" type="button">앞뒤 맞추기</button>
+              </div>
             </div>
             <div class="stepper"><span>줄</span>
               <span class="stepper-ctl">
@@ -461,12 +469,12 @@
 <footer class="foot">찜콩<span> · </span><span>출시일</span> 2026.11.27</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
-<script src="js/i18n.js?v=20261129a" defer></script>
-<script src="js/geometry.js?v=20261129a" defer></script>
-<script src="js/links.js?v=20261129a" defer></script>
-<script src="js/demo.js?v=20261129a" defer></script>
-<script src="js/api.js?v=20261129a" defer></script>
-<script src="js/stats.js?v=20261129a" defer></script>
-<script src="js/app.js?v=20261129a" defer></script>
+<script src="js/i18n.js?v=20261130a" defer></script>
+<script src="js/geometry.js?v=20261130a" defer></script>
+<script src="js/links.js?v=20261130a" defer></script>
+<script src="js/demo.js?v=20261130a" defer></script>
+<script src="js/api.js?v=20261130a" defer></script>
+<script src="js/stats.js?v=20261130a" defer></script>
+<script src="js/app.js?v=20261130a" defer></script>
 </body>
 </html>

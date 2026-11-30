@@ -281,6 +281,7 @@ function buildState(device, isAdmin, knownLayoutKey) {
     published: published,
     maxPerPerson: readMaxPerPerson(settings),
     canUnlimit: true,
+    canAlign: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -935,6 +936,10 @@ function cleanFloors(rawFloors) {
       rows: Math.min(Math.max(toInt(raw.rows, 12), 1), 99),
       cols: Math.min(Math.max(toInt(raw.cols, 16), 1), 99)
     };
+
+    if (shape === 'arc' && raw.align === 'line') {
+      floor.align = 'line';
+    }
 
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) {
       floor.stage = raw.stage;

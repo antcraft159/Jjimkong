@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const { SeatGeometry, LayoutDraft, CELL_W, CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { SeatGeometry, LayoutDraft, CELL_W, CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -471,7 +471,7 @@ function applyState(state) {
   const known = new Map();
   for (const floor of state.floors) {
     const id = floor.f | 0;
-    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0 });
+    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, align: normalizeAlign(floor.align) });
   }
   for (const id of [...new Set(seats.map(seat => seat.f))].sort((a, b) => a - b)) {
     if (!known.has(id)) known.set(id, { f: id, shape: 'grid', angle: 0, rows: 0, cols: 0 });
@@ -1014,17 +1014,25 @@ function shapePreset(shape, angle) {
   return normalizeShape(shape) === 'grid' ? 'grid' : angle >= 300 ? 'round' : 'fan';
 }
 
-async function changeShape(shape, angle) {
+async function changeShape(shape, angle, align = draft && draft.align) {
   if (!draft) return;
-  const lost = draft.countLostByShape(shape, angle);
+  const lost = draft.countLostByShape(shape, angle, align);
   if (lost > 0 && !await confirmBox(t('모양 바꾸기'), t('새 모양에 들어가지 않는 의자 {n}개가 지워져요. 바꿀까요?', { n: lost }))) {
     render();
     return;
   }
   if (!draft) return;
-  draft.setShape(shape, angle);
-  if (tool === 'stage' && draft.shape === 'arc') tool = 'chair';
+  draft.setShape(shape, angle, align);
   render();
+}
+
+async function setArcAlign(align) {
+  if (!draft || busy || draft.shape !== 'arc' || draft.align === align) return;
+  if (align === 'line' && lastState && !lastState.canAlign) {
+    say(t('이 좌석 예약 시트가 아직 옛 판이라 앞뒤 맞추기를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+    return;
+  }
+  await changeShape(draft.shape, draft.angle, align);
 }
 
 async function setShapePreset(preset) {
@@ -1208,9 +1216,16 @@ function syncEditorControls() {
   $('shapePanel').querySelectorAll('.pill').forEach(pill => pill.setAttribute('aria-checked', String(pill.dataset.shape === preset)));
   const isArc = draft.shape === 'arc';
   $('anglePanel').hidden = !isArc;
-  $('stageToolButton').hidden = isArc;
-  $('stageToolPanel').hidden = tool !== 'stage' || isArc;
-  $('stageToolPanel').querySelectorAll('[data-stage-step]').forEach(button => { button.disabled = draft.cur.stage === 'none'; });
+  $('alignBox').hidden = !isArc;
+  $('alignPanel').querySelectorAll('.pill').forEach(pill => pill.setAttribute('aria-checked', String(pill.dataset.align === draft.align)));
+  $('stageToolPanel').hidden = tool !== 'stage';
+  $('stageHint').hidden = isArc;
+  $('arcStageHint').hidden = !isArc;
+  $('stagePanel').hidden = isArc;
+  $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');
+  $('stageToolPanel').querySelectorAll('[data-stage-step]').forEach(button => {
+    button.disabled = isArc ? draft.cols + Number(button.dataset.stageStep) * 2 < 1 || draft.cols + Number(button.dataset.stageStep) * 2 > MAX_COLS : draft.cur.stage === 'none';
+  });
   $('stageNoneButton').hidden = draft.current === 0 && draft.cur.stage !== 'none';
   $('stagePanel').querySelectorAll('.pill').forEach(pill => pill.setAttribute('aria-checked', String(pill.dataset.stage === draft.cur.stage)));
   $('angleValue').textContent = draft.angle + '°';
@@ -1228,7 +1243,6 @@ function afterFloorChange() {
   selectedItem = -1;
   selectedVertex = -1;
   lastVertexTap = null;
-  if (tool === 'stage' && draft.shape === 'arc') tool = 'chair';
   if (tool === 'outline' && !draft.cur.outline) tool = 'chair';
 }
 
@@ -1582,6 +1596,10 @@ function setCustomStage(left, right) {
 
 function stepStage(delta) {
   if (!draft || busy) return;
+  if (draft.shape === 'arc') {
+    resizeDraft(0, delta * 2);
+    return;
+  }
   const rect = editorFrontRect();
   if (!rect) return;
   const half = CELL_W / 2 * delta;
@@ -1655,8 +1673,8 @@ function buildSeats() {
   }
 
   const floor = floors.find(item => item.f === viewFloorId) || { shape: 'grid', angle: 0, rows: 0, cols: 0 };
-  const geo = new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, cells.length ? Math.max(...cells.map(seat => seat.r)) + 1 : 1), Math.max(floor.cols, 1));
-  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' +
+  const geo = new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, cells.length ? Math.max(...cells.map(seat => seat.r)) + 1 : 1), Math.max(floor.cols, 1), floor.align);
+  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' +
     cells.map(seat => seat.id + '/' + seat.r + '/' + seat.c + '/' + seat.label + '/' + seat.kind + '/' + seat.bench).join('|') + '#' +
     JSON.stringify([things, outline]);
 
@@ -2222,6 +2240,10 @@ function wire() {
   $('shapePanel').addEventListener('click', event => {
     const pill = event.target.closest('[data-shape]');
     if (pill) setShapePreset(pill.dataset.shape);
+  });
+  $('alignPanel').addEventListener('click', event => {
+    const pill = event.target.closest('[data-align]');
+    if (pill) setArcAlign(pill.dataset.align);
   });
   $('stagePanel').addEventListener('click', event => {
     const pill = event.target.closest('[data-stage]');

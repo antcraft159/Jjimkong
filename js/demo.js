@@ -206,6 +206,7 @@ function cleanFloors(rawFloors) {
       rows: Math.min(Math.max(toInt(raw.rows, 12), 1), 99),
       cols: Math.min(Math.max(toInt(raw.cols, 16), 1), 99)
     };
+    if (shape === 'arc' && raw.align === 'line') floor.align = 'line';
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) floor.stage = raw.stage;
     if (shape === 'grid' && raw.stage === 'custom') {
       const sl = Math.min(Math.max(toInt(raw.sl, 0), -20000), 20000);
@@ -226,6 +227,7 @@ function buildState(state, device, isAdmin) {
     published,
     maxPerPerson: readMaxPerPerson(settings),
     canUnlimit: true,
+    canAlign: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',
