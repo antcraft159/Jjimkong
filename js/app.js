@@ -992,8 +992,25 @@ async function cancelEdit() {
   await refresh(true);
 }
 
+function eraseAsAisle(row1, col1, row2, col2) {
+  if (draft.shape !== 'arc' || Math.abs(row1 - row2) < 2) return null;
+  const geo = draft.geometry;
+  const phi1 = geo.angleOf(row1, col1);
+  const phi2 = geo.angleOf(row2, col2);
+  if (Math.abs(phi1 - phi2) * geo.rowRadius(Math.max(row1, row2)) > CELL_W * 1.5) return null;
+  const deg = Math.round((phi1 + phi2) * 90 / Math.PI) / 2;
+  return draft.angle < MAX_ANGLE && Math.abs(deg) >= draft.angle / 2 ? null : deg;
+}
+
 function applyTool(row1, col1, row2, col2) {
   if (!draft || busy) return;
+  const aisle = tool === 'erase' ? eraseAsAisle(row1, col1, row2, col2) : null;
+  if (aisle !== null && draft.aisles.length < MAX_AISLES && aisleSupported()) {
+    updateAisles([...draft.aisles, aisle]);
+    say(t('앞에서 뒤로 지운 자리를 곧은 통로로 바꿨어요.'));
+    render();
+    return;
+  }
   const error = draft.apply(tool, row1, col1, row2, col2);
   if (error) say(error);
   render();
