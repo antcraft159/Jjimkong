@@ -531,15 +531,14 @@ class LayoutDraft {
     return null;
   }
 
-  copyBlock(mirror) {
+  copyBlock(mirror, axis = 0) {
     const source = this.blk;
-    if (source === this.cur) return null;
     if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });
     const b = this.nextBlockId();
     if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
     if (this.seatCount + source.cells.size > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });
     const copy = mirror
-      ? makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, -source.x, source.y, -source.rot, !source.flip)
+      ? makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, 2 * axis - source.x, source.y, -source.rot, !source.flip)
       : makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, source.x + CELL_W, source.y + CELL_H, source.rot, source.flip);
     if (mirror && copy.x === source.x && copy.y === source.y) copy.x += CELL_W * 2;
     const benches = new Map();

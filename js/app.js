@@ -1,6 +1,7 @@
 (() => {
 'use strict';
-const { SeatGeometry, LayoutDraft, CELL_W, CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { blockOfSeat, blocksOf, makeBlock, cleanBlockName, BLOCK_NAME_MAX, MAX_BLOCKS } = window.Jjim;
+const { SeatGeometry, LayoutDraft, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -471,13 +472,13 @@ function applyState(state) {
   const known = new Map();
   for (const floor of state.floors) {
     const id = floor.f | 0;
-    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, align: normalizeAlign(floor.align), aisles: Array.isArray(floor.aisles) ? floor.aisles : [] });
+    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, align: normalizeAlign(floor.align), aisles: Array.isArray(floor.aisles) ? floor.aisles : [], bn: cleanBlockName(floor.bn), blocks: Array.isArray(floor.blocks) ? floor.blocks : [] });
   }
   for (const id of [...new Set(seats.map(seat => seat.f))].sort((a, b) => a - b)) {
-    if (!known.has(id)) known.set(id, { f: id, shape: 'grid', angle: 0, rows: 0, cols: 0 });
+    if (!known.has(id)) known.set(id, { f: id, shape: 'grid', angle: 0, rows: 0, cols: 0, blocks: [] });
   }
   floors = [...known.values()];
-  if (floors.length === 0) floors.push({ f: 0, shape: 'grid', angle: 0, rows: 0, cols: 0 });
+  if (floors.length === 0) floors.push({ f: 0, shape: 'grid', angle: 0, rows: 0, cols: 0, blocks: [] });
 
   if (!viewFloorChosen && seats.length > 0) {
     viewFloorChosen = true;
@@ -1116,8 +1117,302 @@ async function removeFloor() {
   render();
 }
 
+// ───────────── 구역 ─────────────
+
+function blocksSupported() {
+  if (!lastState || lastState.canBlocks) return true;
+  say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+  return false;
+}
+
+function selectBlock(index) {
+  if (!draft || index === draft.block) return;
+  draft.selectBlock(index);
+  afterBlockChange();
+  render();
+}
+
+function afterBlockChange() {
+  selectedItem = -1;
+  if ((tool === 'aisle' && draft.shape !== 'arc') || (tool === 'stage' && draft.block !== 0)) tool = 'chair';
+}
+
+function blockIndexAt(point) {
+  const parts = draftParts();
+  const order = [draft.block, ...parts.map(part => part.index).filter(index => index !== draft.block)];
+  return order.find(index => parts[index].geo.hit(point.x, point.y, false)) ?? -1;
+}
+
+function blockBox(block) {
+  const geo = SeatGeometry.forFloor(block);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const { row, col } of allSlots(geo)) {
+    const { x, y } = geo.place(row, col);
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+function addBlock() {
+  if (!draft || busy || !blocksSupported()) return;
+  const error = draft.addBlock();
+  if (!error) {
+    afterBlockChange();
+    tool = 'chair';
+  }
+  say(error || t("'{name}' 구역을 더했어요. [구역 옮기기] 로 자리를 잡고 의자를 그리세요.", { name: draft.blk.n }));
+  render();
+}
+
+function copyBlock(mirror) {
+  if (!draft || busy || !blocksSupported()) return;
+  const source = draft.blk;
+  const from = editorBlockName(draft.block);
+  const base = SeatGeometry.forFloor(draft.cur);
+  const error = draft.copyBlock(mirror, base.isArc ? 0 : base.cols * CELL_W / 2);
+  if (error) {
+    say(error);
+    return;
+  }
+  if (!mirror) {
+    const box = blockBox(source);
+    draft.moveBlock(source.x + box.maxX - box.minX + CELL_W * 1.5, source.y);
+  }
+  afterBlockChange();
+  say(mirror
+    ? t("'{from}' 구역을 좌우로 뒤집어 '{name}' 구역으로 복사했어요.", { from, name: draft.blk.n })
+    : t("'{from}' 구역을 '{name}' 구역으로 복사했어요.", { from, name: draft.blk.n }));
+  render();
+}
+
+async function removeBlock() {
+  if (!draft || busy || draft.block === 0) return;
+  const block = draft.blk;
+  const name = editorBlockName(draft.block);
+  if (block.cells.size > 0 && !await confirmBox(t('구역 지우기'), t("'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?", { name, n: block.cells.size }))) return;
+  if (!draft || draft.blk !== block) return;
+  draft.removeBlock();
+  afterBlockChange();
+  if (tool === 'move') tool = 'chair';
+  say(t("'{name}' 구역을 지웠어요. [저장] 해야 반영돼요.", { name }));
+  render();
+}
+
+function renameBlock() {
+  if (!draft) return;
+  const input = $('blockNameInput');
+  const name = cleanBlockName(input.value);
+  if (name === draft.blk.n || !blocksSupported()) {
+    input.value = draft.blk.n;
+    return;
+  }
+  draft.setBlockName(name);
+  input.value = name;
+  if (name && draft.blocks.some((block, index) => index !== draft.block && block.n === name)) {
+    say(t("'{name}' 이름의 구역이 이미 있어요. 자리 이름이 겹치지 않게 다른 이름을 써 주세요.", { name }));
+  }
+  render();
+}
+
+function keepBlockCenter(change) {
+  const block = draft.blk;
+  const box = blockBox({ ...block, x: 0, y: 0, rot: 0, flip: false });
+  const cx = (box.minX + box.maxX) / 2;
+  const cy = (box.minY + box.maxY) / 2;
+  const before = SeatGeometry.forFloor(block).toWorld(cx, cy);
+  change();
+  const after = SeatGeometry.forFloor(block).toWorld(cx, cy);
+  draft.moveBlock(block.x + before.x - after.x, block.y + before.y - after.y);
+}
+
+function turnBlock(delta) {
+  if (!draft || busy || draft.block === 0) return;
+  keepBlockCenter(() => draft.turnBlock(delta));
+  render();
+}
+
+function flipBlock() {
+  if (!draft || busy || draft.block === 0) return;
+  keepBlockCenter(() => draft.flipBlock());
+  render();
+}
+
+function buildBlockPanel() {
+  const panel = $('blockPanel');
+  panel.textContent = '';
+  draft.blocks.forEach((block, index) => {
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'pill';
+    pill.textContent = editorBlockName(index);
+    pill.setAttribute('aria-checked', String(index === draft.block));
+    pill.addEventListener('click', () => { if (!busy) selectBlock(index); });
+    panel.appendChild(pill);
+  });
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'pill ghosty';
+  add.textContent = t('+ 구역');
+  add.disabled = busy || draft.blocks.length > MAX_BLOCKS;
+  add.addEventListener('click', addBlock);
+  panel.appendChild(add);
+}
+
+function onBlockDown(event) {
+  const point = boardPoint(event);
+  const tag = event.target.closest('.block-name');
+  const index = tag ? draft.blocks.findIndex(block => block.b === Number(tag.dataset.b)) : blockIndexAt(point);
+  if (index < 0) return false;
+  if (index === 0) {
+    say(t('기본 구역은 제자리에 있어요. 더한 구역만 옮길 수 있어요.'));
+    return true;
+  }
+  if (index !== draft.block) selectBlock(index);
+  const block = draft.blk;
+  freeDrag = { type: 'block', b: block.b, x0: block.x, y0: block.y, cx: event.clientX, cy: event.clientY, dx: 0, dy: 0 };
+  return true;
+}
+
+// ───────────── 밑그림 (관리자 브라우저에만) ─────────────
+
+const UNDER_KEY = 'jjimkong.underlay';
+const UNDER_MAX_SIDE = 1400;
+let underCache = null;
+
+function readUnderlays() {
+  if (underCache) return underCache;
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(UNDER_KEY) || '{}'); } catch (e) { data = {}; }
+  underCache = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  return underCache;
+}
+
+function underlayKey() {
+  return store.conn && draft ? store.conn.url + '#' + draft.cur.id : '';
+}
+
+function underlay() {
+  const value = underlayKey() ? readUnderlays()[underlayKey()] : null;
+  return value && typeof value.src === 'string' && value.src.startsWith('data:image/') && value.w > 0 && value.h > 0 ? value : null;
+}
+
+function saveUnderlay(value) {
+  const all = { ...readUnderlays() };
+  if (value) all[underlayKey()] = value;
+  else delete all[underlayKey()];
+  try {
+    localStorage.setItem(UNDER_KEY, JSON.stringify(all));
+    underCache = all;
+    return true;
+  } catch (e) {
+    say(t('밑그림이 너무 커서 이 브라우저에 담지 못했어요. 다른 층의 밑그림을 지우거나 더 작은 그림으로 해 주세요.'));
+    return false;
+  }
+}
+
+function underlayCorners(value) {
+  return value ? [[value.x, value.y], [value.x + value.w, value.y + value.h]] : [];
+}
+
+function drawUnderlay(value) {
+  if (!value) return;
+  const image = document.createElement('img');
+  image.className = 'underlay';
+  image.alt = '';
+  image.src = value.src;
+  Object.assign(image.style, {
+    left: value.x + offsetX + 'px', top: value.y + offsetY + 'px',
+    width: value.w + 'px', height: value.h + 'px', opacity: clamp(Number(value.o) || 0.4, 0.1, 0.9)
+  });
+  $('board').insertBefore(image, $('board').firstChild);
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    image.src = url;
+  });
+}
+
+async function pickUnderlay(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file || !draft) return;
+  let image;
+  try {
+    image = await loadImage(file);
+  } catch (e) {
+    say(t('그림을 읽지 못했어요. 사진(JPG · PNG) 파일을 골라 주세요.'));
+    return;
+  }
+  if (!draft) return;
+  const scale = Math.min(1, UNDER_MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  const parts = draftParts();
+  const box = boundsOf(parts.map(part => ({ geo: part.geo, cells: allSlots(part.geo) })), [], 0);
+  const w = Math.max(400, box.maxX - box.minX);
+  const value = { src: canvas.toDataURL('image/jpeg', 0.72), x: Math.round(box.minX), y: Math.round(box.minY), w: Math.round(w), h: Math.round(w * canvas.height / canvas.width), o: 0.4 };
+  if (!saveUnderlay(value)) return;
+  tool = 'under';
+  say(t('밑그림을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));
+  render();
+}
+
+function changeUnderlay(change) {
+  const value = underlay();
+  if (!draft || busy || !value) return;
+  const next = { ...value };
+  change(next);
+  if (saveUnderlay(next)) render();
+}
+
+function scaleUnderlay(factor) {
+  changeUnderlay(value => {
+    const w = clamp(value.w * factor, 100, 20000);
+    const h = value.h * w / value.w;
+    value.x = Math.round(value.x + (value.w - w) / 2);
+    value.y = Math.round(value.y + (value.h - h) / 2);
+    value.w = Math.round(w);
+    value.h = Math.round(h);
+  });
+}
+
+function fadeUnderlay(delta) {
+  changeUnderlay(value => { value.o = Math.round(clamp((Number(value.o) || 0.4) + delta, 0.1, 0.9) * 10) / 10; });
+}
+
+function clearUnderlay() {
+  if (!draft || busy || !underlay()) return;
+  if (!saveUnderlay(null)) return;
+  if (tool === 'under') tool = 'chair';
+  say(t('밑그림을 지웠어요.'));
+  render();
+}
+
+function onUnderDown(event) {
+  const value = underlay();
+  const point = boardPoint(event);
+  if (!value || point.x < value.x || point.x > value.x + value.w || point.y < value.y || point.y > value.y + value.h) return false;
+  freeDrag = { type: 'under', cx: event.clientX, cy: event.clientY, dx: 0, dy: 0 };
+  return true;
+}
+
 async function saveLayoutNow() {
   if (!store.conn || !isAdmin() || !draft || busy) return;
+  if (draft.usesBlocks && lastState && !lastState.canBlocks) {
+    say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+    return;
+  }
   const newSeats = draft.toSeats();
 
   if (newSeats.length === 0) {
@@ -1268,7 +1563,22 @@ function syncEditorControls() {
   $('stagePanel').querySelectorAll('.pill').forEach(pill => pill.setAttribute('aria-checked', String(pill.dataset.stage === draft.cur.stage)));
   $('angleValue').textContent = draft.angle + '°';
   $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');
-  const floor = draft.floorCount > 1 ? floorLabel(draft.current) + ' · ' : '';
+  buildBlockPanel();
+  const isBase = draft.block === 0;
+  $('blockBaseHint').hidden = !isBase;
+  $('blockPoseBox').hidden = isBase;
+  $('removeBlockButton').hidden = isBase;
+  if (document.activeElement !== $('blockNameInput')) $('blockNameInput').value = draft.blk.n;
+  $('blockNameInput').maxLength = BLOCK_NAME_MAX;
+  $('blockRotValue').textContent = draft.blk.rot + '°';
+  $('flipBlockButton').setAttribute('aria-pressed', String(!!draft.blk.flip));
+  const under = underlay();
+  $('underlayTools').hidden = !under;
+  $('underlayButton').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');
+  $('underlayClearButton').hidden = !under;
+  $('underlayValue').textContent = under ? Math.round((Number(under.o) || 0.4) * 100) + '%' : '';
+
+  const floor = (draft.floorCount > 1 ? floorLabel(draft.current) + ' · ' : '') + (draft.blocks.length > 1 ? t('{name} 구역', { name: editorBlockName(draft.block) }) + ' · ' : '');
   $('draftSize').textContent = isArc
     ? floor + t('{rows}줄 · 첫 줄 {cols}자리 · {angle}° · 의자 {n}개', { rows: draft.rows, cols: draft.cols, angle: draft.angle, n: draft.seatCount })
     : floor + t('판 {rows}줄 × {cols}칸 · 의자 {n}개', { rows: draft.rows, cols: draft.cols, n: draft.seatCount });
@@ -1285,12 +1595,24 @@ function afterFloorChange() {
   lastVertexTap = null;
   if (tool === 'outline' && !draft.cur.outline) tool = 'chair';
   if (tool === 'aisle' && draft.shape !== 'arc') tool = 'chair';
+  if (tool === 'move' && draft.blocks.length < 2) tool = 'chair';
+  if (tool === 'under' && !underlay()) tool = 'chair';
 }
 
 function chooseTool(next) {
+  if (next === 'under' && !underlay()) {
+    say(t('먼저 [밑그림 올리기] 로 그림을 깔아 주세요.'));
+    return;
+  }
+  if (next === 'move' && draft.blocks.length < 2) {
+    say(t('[+ 구역] 으로 구역을 더하면 옮길 수 있어요.'));
+    return;
+  }
   tool = next;
   selectedItem = -1;
   selectedVertex = -1;
+  if (tool === 'stage') draft.selectBlock(0);
+  if (tool === 'move') say(t('옮길 구역을 누른 채 끌어요.'));
   if (tool === 'outline' && !draft.cur.outline) {
     draft.setOutline(defaultOutline());
     say(t('그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.'));
@@ -1302,13 +1624,13 @@ const WRAP_PADDING = 24;
 const WRAP_MAX_POINTS = 16;
 
 function defaultOutline() {
-  const geo = draft.geometry;
-  const points = contentPoints(geo);
+  const points = contentPoints();
 
   if (points.length === 0) {
-    const box = boundsOf(geo, allSlots(geo), [], 0);
+    const parts = draftParts();
+    const box = boundsOf(parts.map(part => ({ geo: part.geo, cells: allSlots(part.geo) })), [], 0);
     const pad = 20;
-    if (geo.isArc) box.minY = Math.min(box.minY, 0);
+    if (parts[0].geo.isArc) box.minY = Math.min(box.minY, 0);
     return [[box.minX - pad, box.minY - pad], [box.maxX + pad, box.minY - pad], [box.maxX + pad, box.maxY + pad], [box.minX - pad, box.maxY + pad]];
   }
 
@@ -1346,26 +1668,33 @@ function fitAround(loop, points, padding) {
   });
 }
 
-function placedSlots() {
-  return [...draft.cur.cells.keys()].map(k => {
+function placedSlots(block = draft.cur) {
+  return [...block.cells.keys()].map(k => {
     const [row, col] = k.split(',').map(Number);
     return { row, col };
   });
 }
 
-function contentPoints(geo) {
+function draftParts() {
+  return draft.blocks.map((block, index) => ({ block, index, geo: SeatGeometry.forFloor(block) }));
+}
+
+function contentPoints() {
+  const parts = draftParts();
+  const geo = parts[0].geo;
   const points = frontCorners(frontRect(geo, placedSlots(), draft.cur));
   const halfW = CELL_W / 2 - 3;
   const halfH = CELL_H / 2 - 3;
 
-  for (const k of draft.cur.cells.keys()) {
-    const [row, col] = k.split(',').map(Number);
-    const { x, y, rotation } = geo.place(row, col);
-    const turn = (rotation || 0) * Math.PI / 180;
-    const cos = Math.cos(turn);
-    const sin = Math.sin(turn);
-    for (const [dx, dy] of [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]]) {
-      points.push([x + dx * cos - dy * sin, y + dx * sin + dy * cos]);
+  for (const part of parts) {
+    for (const { row, col } of placedSlots(part.block)) {
+      const { x, y, rotation } = part.geo.place(row, col);
+      const turn = (rotation || 0) * Math.PI / 180;
+      const cos = Math.cos(turn);
+      const sin = Math.sin(turn);
+      for (const [dx, dy] of [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]]) {
+        points.push([x + dx * cos - dy * sin, y + dx * sin + dy * cos]);
+      }
     }
   }
 
@@ -1536,19 +1865,23 @@ function allSlots(geo) {
   return all;
 }
 
-function boundsOf(geo, cells, extra, margin) {
+function boundsOf(parts, extra, margin) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  const halfW = geo.isArc ? HALF_DIAGONAL : CELL_W / 2;
-  const halfH = geo.isArc ? HALF_DIAGONAL : CELL_H / 2;
 
-  for (const { row, col } of cells) {
-    const { x, y } = geo.place(row, col);
-    minX = Math.min(minX, x - halfW);
-    maxX = Math.max(maxX, x + halfW);
-    minY = Math.min(minY, y - halfH);
-    maxY = Math.max(maxY, y + halfH);
+  for (const { geo, cells } of parts) {
+    const tilted = geo.isArc || geo.rot !== 0;
+    const halfW = tilted ? HALF_DIAGONAL : CELL_W / 2;
+    const halfH = tilted ? HALF_DIAGONAL : CELL_H / 2;
+    for (const { row, col } of cells) {
+      const { x, y } = geo.place(row, col);
+      minX = Math.min(minX, x - halfW);
+      maxX = Math.max(maxX, x + halfW);
+      minY = Math.min(minY, y - halfH);
+      maxY = Math.max(maxY, y + halfH);
+    }
   }
 
+  const geo = parts[0].geo;
   if (geo.isArc) {
     const stage = stageRadius(geo);
     minX = Math.min(minX, -stage);
@@ -1619,7 +1952,7 @@ function drawFront(rect) {
 }
 
 function editorFrontRect() {
-  const geo = draft.geometry;
+  const geo = SeatGeometry.forFloor(draft.cur);
   const placed = placedSlots();
   return frontRect(geo, placed.length ? placed : allSlots(geo), draft.cur);
 }
@@ -1637,6 +1970,7 @@ function setCustomStage(left, right) {
 
 function stepStage(delta) {
   if (!draft || busy) return;
+  if (draft.block !== 0) draft.selectBlock(0);
   if (draft.shape === 'arc') {
     resizeDraft(0, delta * 2);
     return;
@@ -1649,8 +1983,9 @@ function stepStage(delta) {
   render();
 }
 
-function layOut(geo, cells, extra = [], margin = 0) {
-  const box = boundsOf(geo, cells, extra, margin);
+function layOut(parts, extra = [], margin = 0) {
+  const geo = parts[0].geo;
+  const box = boundsOf(parts, extra, margin);
   offsetX = -box.minX;
   offsetY = -box.minY;
   const board = $('board');
@@ -1670,10 +2005,11 @@ function layOut(geo, cells, extra = [], margin = 0) {
   }
 }
 
-function addCell(geo, row, col, content) {
+function addCell(geo, row, col, content, b = 0) {
   const { x, y, rotation } = geo.place(row, col);
   const cell = document.createElement('div');
   cell.className = 'cell';
+  cell.dataset.b = b;
   cell.style.left = x + offsetX - CELL_W / 2 + 'px';
   cell.style.top = y + offsetY - CELL_H / 2 + 'px';
   if (rotation) cell.style.transform = `rotate(${rotation}deg)`;
@@ -1691,7 +2027,7 @@ function buildBoard() {
   const board = $('board');
   board.classList.toggle('editing', editing());
   board.classList.toggle('pan', editing() && $('panToggle').checked);
-  board.dataset.tool = editing() ? (tool === 'outline' ? 'outline' : tool === 'stage' ? 'stage' : tool === 'aisle' ? 'aisle' : isItemKind(tool) ? 'item' : 'paint') : '';
+  board.dataset.tool = editing() ? (['outline', 'stage', 'aisle', 'move', 'under'].includes(tool) ? tool : isItemKind(tool) ? 'item' : 'paint') : '';
 
   if (editing()) buildEditor();
   else buildSeats();
@@ -1701,6 +2037,62 @@ function buildBoard() {
   $('emptyText').hidden = hasAnything;
   $('boardZoom').hidden = !hasAnything;
   updateZoom();
+}
+
+const slotsOf = list => list.map(seat => ({ row: seat.r, col: seat.c }));
+
+function viewParts(floor, cells) {
+  const groups = new Map([[0, []]]);
+  for (const seat of cells) {
+    const b = blockOfSeat(seat.id);
+    if (!groups.has(b)) groups.set(b, []);
+    groups.get(b).push(seat);
+  }
+  const metas = new Map((floor.blocks || []).filter(raw => raw && typeof raw === 'object').map(raw => [raw.b | 0, raw]));
+  const rowsOf = list => list.length ? Math.max(...list.map(seat => seat.r)) + 1 : 1;
+  const colsOf = list => list.length ? Math.max(...list.map(seat => seat.c)) + 1 : 1;
+  const base = groups.get(0);
+  const parts = [{
+    b: 0, name: floor.bn || '', seats: base, cells: slotsOf(base),
+    geo: new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, rowsOf(base)), Math.max(floor.cols, 1), floor.align, floor.aisles)
+  }];
+  for (const [b, list] of groups) {
+    if (b === 0) continue;
+    const raw = metas.get(b) || {};
+    const arc = normalizeShape(raw.shape) === 'arc';
+    const block = makeBlock(b, raw.n, raw.shape, raw.angle, Math.max(raw.rows | 0, rowsOf(list)), arc ? raw.cols | 0 : Math.max(raw.cols | 0, colsOf(list)),
+      raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip === true);
+    parts.push({ b, name: block.n, seats: list, cells: slotsOf(list), geo: SeatGeometry.forFloor(block) });
+  }
+  return parts;
+}
+
+function blockNames(parts, current = -1) {
+  const names = [];
+  parts.forEach((part, index) => {
+    if (!part.name || part.cells.length === 0) return;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity;
+    for (const { row, col } of part.cells) {
+      const { x, y } = part.geo.place(row, col);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+    }
+    names.push({ text: part.name, x: (minX + maxX) / 2, y: minY - CELL_H / 2 - 14, b: part.b, current: index === current });
+  });
+  return names;
+}
+
+function drawBlockNames(names) {
+  for (const name of names) {
+    const tag = document.createElement('div');
+    tag.className = 'block-name' + (name.current ? ' current' : '');
+    tag.dataset.b = name.b;
+    tag.textContent = name.text;
+    tag.style.left = name.x + offsetX + 'px';
+    tag.style.top = name.y + offsetY + 'px';
+    $('board').appendChild(tag);
+  }
 }
 
 function buildSeats() {
@@ -1713,37 +2105,41 @@ function buildSeats() {
     return;
   }
 
-  const floor = floors.find(item => item.f === viewFloorId) || { shape: 'grid', angle: 0, rows: 0, cols: 0 };
-  const geo = new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, cells.length ? Math.max(...cells.map(seat => seat.r)) + 1 : 1), Math.max(floor.cols, 1), floor.align, floor.aisles);
+  const floor = floors.find(item => item.f === viewFloorId) || { shape: 'grid', angle: 0, rows: 0, cols: 0, blocks: [] };
+  const parts = viewParts(floor, cells);
+  const geo = parts[0].geo;
   const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + geo.aisles.join('/') + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' +
     cells.map(seat => seat.id + '/' + seat.r + '/' + seat.c + '/' + seat.label + '/' + seat.kind + '/' + seat.bench).join('|') + '#' +
-    JSON.stringify([things, outline]);
+    JSON.stringify([things, outline, floor.bn || '', floor.blocks || []]);
 
   if (shapeKey !== builtKey) {
     clearBoard();
     geometry = geo;
     builtKey = shapeKey;
-    const seatSlots = cells.map(seat => ({ row: seat.r, col: seat.c }));
-    const front = frontRect(geo, seatSlots, floor);
-    layOut(geo, seatSlots, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front)]);
+    const front = frontRect(geo, parts[0].cells, floor);
+    const names = blockNames(parts);
+    layOut(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front), ...names.map(name => [name.x, name.y])]);
     drawOutline(outline, false);
     drawFront(front);
+    drawBlockNames(names);
 
-    const benchCells = new Set(cells.filter(seat => seat.kind === 'pew' && seat.bench).map(seat => seat.r + ',' + seat.c + ',' + seat.bench));
+    for (const part of parts) {
+      const benchCells = new Set(part.seats.filter(seat => seat.kind === 'pew' && seat.bench).map(seat => seat.r + ',' + seat.c + ',' + seat.bench));
 
-    for (const seat of cells) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'seat ' + seat.kind;
-      if (seat.bench && benchCells.has(seat.r + ',' + (seat.c - 1) + ',' + seat.bench)) button.classList.add('jl');
-      if (seat.bench && benchCells.has(seat.r + ',' + (seat.c + 1) + ',' + seat.bench)) button.classList.add('jr');
-      button.dataset.id = seat.id;
-      const txt = document.createElement('span');
-      txt.className = 'txt';
-      button.appendChild(txt);
-      const { rotation } = addCell(geo, seat.r, seat.c, button);
-      if (rotation) txt.style.transform = `rotate(${-rotation}deg)`;
-      seatButtons.set(seat.id, button);
+      for (const seat of part.seats) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'seat ' + seat.kind;
+        if (seat.bench && benchCells.has(seat.r + ',' + (seat.c - 1) + ',' + seat.bench)) button.classList.add('jl');
+        if (seat.bench && benchCells.has(seat.r + ',' + (seat.c + 1) + ',' + seat.bench)) button.classList.add('jr');
+        button.dataset.id = seat.id;
+        const txt = document.createElement('span');
+        txt.className = 'txt';
+        button.appendChild(txt);
+        const { rotation } = addCell(part.geo, seat.r, seat.c, button, part.b);
+        if (rotation) txt.style.transform = `rotate(${-rotation}deg)`;
+        seatButtons.set(seat.id, button);
+      }
     }
 
     drawThings(things, outline, false);
@@ -1772,6 +2168,7 @@ function buildSeats() {
     const lb = document.createElement('span');
     lb.className = 'lb';
     lb.textContent = seat.state === 'blocked' ? '×' : shortLabel(seat.label);
+    lb.classList.toggle('long', lb.textContent.length > 5);
     txt.appendChild(lb);
 
     const sub = seat.state === 'mine' ? (seat.name || t('내 자리'))
@@ -1793,40 +2190,54 @@ function buildSeats() {
 
 function buildEditor() {
   clearBoard();
-  const geo = draft.geometry;
-  geometry = geo;
-  const all = allSlots(geo);
+  geometry = draft.geometry;
+  const parts = draftParts().map(part => ({ ...part, b: part.block.b, cells: allSlots(part.geo), name: editorBlockName(part.index) }));
+  const base = parts[0];
   const outline = draft.cur.outline;
-  const front = frontRect(geo, placedSlots().length ? placedSlots() : all, draft.cur);
-  layOut(geo, all, [...(outline || []), ...draft.cur.items.map(item => [item.x, item.y]), ...frontCorners(front)], EDIT_MARGIN);
+  const front = frontRect(base.geo, placedSlots().length ? placedSlots() : base.cells, draft.cur);
+  const names = parts.length > 1 || draft.cur.n ? blockNames(parts, draft.block) : [];
+  const under = underlay();
+  layOut(parts, [...(outline || []), ...draft.cur.items.map(item => [item.x, item.y]), ...frontCorners(front), ...names.map(name => [name.x, name.y]), ...underlayCorners(under)], EDIT_MARGIN);
+  drawUnderlay(under);
   drawFront(front);
+  drawBlockNames(names);
 
   const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };
 
-  for (const { row, col } of all) {
-    const value = draft.get(row, col);
-    const box = document.createElement('div');
+  for (const part of parts) {
+    const mine = part.index === draft.block;
+    const get = (row, col) => part.block.cells.get(row + ',' + col) || null;
+    for (const { row, col } of part.cells) {
+      const value = get(row, col);
+      const box = document.createElement('div');
 
-    if (!value) {
-      box.className = 'seat slot';
-    } else {
-      const left = draft.get(row, col - 1);
-      const right = draft.get(row, col + 1);
-      box.className = 'seat draft ' + value.kind + (value.blocked ? ' blocked' : '');
-      if (value.kind === 'pew' && left && left.kind === 'pew' && left.bench === value.bench) box.classList.add('jl');
-      if (value.kind === 'pew' && right && right.kind === 'pew' && right.bench === value.bench) box.classList.add('jr');
-      const txt = document.createElement('span');
-      txt.className = 'txt';
-      txt.textContent = value.blocked ? '×' : shortKind[value.kind];
-      box.appendChild(txt);
+      if (!value) {
+        box.className = 'seat slot';
+      } else {
+        const left = get(row, col - 1);
+        const right = get(row, col + 1);
+        box.className = 'seat draft ' + value.kind + (value.blocked ? ' blocked' : '');
+        if (value.kind === 'pew' && left && left.kind === 'pew' && left.bench === value.bench) box.classList.add('jl');
+        if (value.kind === 'pew' && right && right.kind === 'pew' && right.bench === value.bench) box.classList.add('jr');
+        const txt = document.createElement('span');
+        txt.className = 'txt';
+        txt.textContent = value.blocked ? '×' : shortKind[value.kind];
+        box.appendChild(txt);
+      }
+
+      const { cell, rotation } = addCell(part.geo, row, col, box, part.b);
+      if (rotation && box.firstChild) box.firstChild.style.transform = `rotate(${-rotation}deg)`;
+      if (mine) editorCells.set(row + ',' + col, cell);
+      else cell.classList.add('other-block');
     }
-
-    const { cell, rotation } = addCell(geo, row, col, box);
-    if (rotation && box.firstChild) box.firstChild.style.transform = `rotate(${-rotation}deg)`;
-    editorCells.set(row + ',' + col, cell);
   }
 
   drawFree();
+}
+
+function editorBlockName(index) {
+  const block = draft.blocks[index];
+  return block.n || (index === 0 ? t('기본') : '?');
 }
 
 // ───────────── 외벽 · 물건 ─────────────
@@ -1861,29 +2272,35 @@ function drawAisles() {
   svg.setAttribute('class', 'free aisle-guide' + (tool === 'aisle' ? ' active' : ''));
   svg.setAttribute('width', board.style.width);
   svg.setAttribute('height', board.style.height);
-  const { from, to } = draft.geometry.aisleSpan();
+  svg.dataset.b = draft.blk.b;
+  const geo = draft.geometry;
+  const { from, to } = geo.aisleSpan();
   const dragged = freeDrag && freeDrag.type === 'aisle' ? (freeDrag.index >= 0 ? freeDrag.index : list.length - 1) : -1;
   list.forEach((deg, index) => {
     const phi = deg * Math.PI / 180;
     const line = document.createElementNS(SVG_NS, 'line');
-    line.setAttribute('x1', from * Math.sin(phi) + offsetX);
-    line.setAttribute('y1', from * Math.cos(phi) + offsetY);
-    line.setAttribute('x2', to * Math.sin(phi) + offsetX);
-    line.setAttribute('y2', to * Math.cos(phi) + offsetY);
+    const a = geo.toWorld(from * Math.sin(phi), from * Math.cos(phi));
+    const b = geo.toWorld(to * Math.sin(phi), to * Math.cos(phi));
+    line.setAttribute('x1', a.x + offsetX);
+    line.setAttribute('y1', a.y + offsetY);
+    line.setAttribute('x2', b.x + offsetX);
+    line.setAttribute('y2', b.y + offsetY);
     if (index === dragged) line.setAttribute('class', 'dragging');
     svg.appendChild(line);
   });
   board.appendChild(svg);
 }
 
-function aisleAngleAt(point) {
+function aisleAngleAt(world) {
+  const point = draft.geometry.toLocal(world.x, world.y);
   if (Math.hypot(point.x, point.y) < 1) return null;
   const deg = Math.round(Math.atan2(point.x, point.y) * 360 / Math.PI) / 2;
   if (draft.angle < MAX_ANGLE && Math.abs(deg) >= draft.angle / 2) return null;
   return deg;
 }
 
-function aisleIndexNear(point) {
+function aisleIndexNear(world) {
+  const point = draft.geometry.toLocal(world.x, world.y);
   const distance = Math.hypot(point.x, point.y);
   const reach = matchMedia('(pointer: coarse)').matches ? 26 : 16;
   const phi = Math.atan2(point.x, point.y);
@@ -2136,6 +2553,13 @@ function onFreeMove(event) {
     onAisleMove(event);
     return;
   }
+  if (freeDrag.type === 'block' || freeDrag.type === 'under') {
+    freeDrag.dx = (event.clientX - freeDrag.cx) / zoom;
+    freeDrag.dy = (event.clientY - freeDrag.cy) / zoom;
+    const selector = freeDrag.type === 'block' ? `[data-b="${freeDrag.b}"]` : '.underlay';
+    $('board').querySelectorAll(selector).forEach(node => { node.style.translate = `${freeDrag.dx}px ${freeDrag.dy}px`; });
+    return;
+  }
   const point = boardPoint(event);
   if (freeDrag.type === 'stage') {
     const x = Math.round(point.x / 5) * 5;
@@ -2162,6 +2586,13 @@ function onFreeUp() {
   const drag = freeDrag;
   freeDrag = null;
   if (drag && drag.type === 'aisle' && draft) finishAisle(drag);
+  if (drag && drag.type === 'block' && draft && draft.blk.b === drag.b) {
+    draft.moveBlock(Math.round((drag.x0 + drag.dx) / 5) * 5, Math.round((drag.y0 + drag.dy) / 5) * 5);
+  }
+  if (drag && drag.type === 'under' && draft) {
+    const value = underlay();
+    if (value) saveUnderlay({ ...value, x: Math.round(value.x + drag.dx), y: Math.round(value.y + drag.dy) });
+  }
   render();
 }
 
@@ -2244,8 +2675,9 @@ function onPointerDown(event) {
     }
     return;
   }
-  if (tool === 'aisle' || tool === 'outline' || isItemKind(tool)) {
-    if (tool === 'aisle' ? onAisleDown(event) : onFreeDown(event)) {
+  if (tool === 'aisle' || tool === 'outline' || tool === 'move' || tool === 'under' || isItemKind(tool)) {
+    const down = { aisle: onAisleDown, move: onBlockDown, under: onUnderDown }[tool] || onFreeDown;
+    if (down(event)) {
       if (freeDrag) {
         activePointer = event.pointerId;
         $('board').setPointerCapture(event.pointerId);
@@ -2255,7 +2687,16 @@ function onPointerDown(event) {
     return;
   }
   const cell = cellAt(event, false);
-  if (!cell) return;
+  if (!cell) {
+    const tag = event.target.closest('.block-name');
+    const other = tag ? draft.blocks.findIndex(block => block.b === Number(tag.dataset.b)) : blockIndexAt(boardPoint(event));
+    if (other >= 0 && other !== draft.block) {
+      event.preventDefault();
+      selectBlock(other);
+      say(t("'{name}' 구역을 고쳐요.", { name: editorBlockName(other) }));
+    }
+    return;
+  }
   dragStart = cell;
   dragEnd = cell;
   activePointer = event.pointerId;
@@ -2295,7 +2736,7 @@ function onPointerUp(event) {
 function onPointerCancel(event) {
   if (event && event.pointerId !== activePointer) return;
   activePointer = null;
-  if (freeDrag && freeDrag.type === 'aisle') {
+  if (freeDrag && ['aisle', 'block', 'under'].includes(freeDrag.type)) {
     freeDrag = null;
     render();
   } else if (freeDrag) onFreeUp();
@@ -2404,6 +2845,30 @@ function wire() {
     if (!button) return;
     const action = button.dataset.resize;
     resizeDraft(action === 'row-' ? -1 : action === 'row+' ? 1 : 0, action === 'col-' ? -1 : action === 'col+' ? 1 : 0);
+  });
+  $('blockNameInput').addEventListener('change', renameBlock);
+  $('blockNameInput').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      event.target.blur();
+    }
+  });
+  $('blockPoseBox').addEventListener('click', event => {
+    const turn = event.target.closest('[data-turn]');
+    if (turn) turnBlock(Number(turn.dataset.turn));
+  });
+  $('flipBlockButton').addEventListener('click', flipBlock);
+  $('copyBlockButton').addEventListener('click', () => copyBlock(false));
+  $('mirrorBlockButton').addEventListener('click', () => copyBlock(true));
+  $('removeBlockButton').addEventListener('click', removeBlock);
+  $('underlayButton').addEventListener('click', () => $('underlayFile').click());
+  $('underlayFile').addEventListener('change', pickUnderlay);
+  $('underlayClearButton').addEventListener('click', clearUnderlay);
+  $('underlayTools').addEventListener('click', event => {
+    const size = event.target.closest('[data-under-size]');
+    if (size) scaleUnderlay(Number(size.dataset.underSize));
+    const fade = event.target.closest('[data-under-fade]');
+    if (fade) fadeUnderlay(Number(fade.dataset.underFade));
   });
   $('panToggle').addEventListener('change', () => $('board').classList.toggle('pan', $('panToggle').checked));
   $('saveLayoutButton').addEventListener('click', saveLayoutNow);
