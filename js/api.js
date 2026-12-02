@@ -100,6 +100,7 @@ function normalize(state) {
   state.canUnlimit = state.canUnlimit === true;
   state.canAlign = state.canAlign === true;
   state.canAisle = state.canAisle === true;
+  state.canRowH = state.canRowH === true;
   state.maxPerPerson = state.canUnlimit && state.maxPerPerson === 0 ? 0 : Math.min(Math.max(state.maxPerPerson | 0 || 1, 1), 20);
   state.showNames = state.showNames !== false;
   return state;

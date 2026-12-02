@@ -58,15 +58,16 @@ function components(data, width, height) {
     const tr = (cxx + cyy) / 2, det = Math.sqrt(Math.max(0, ((cxx - cyy) / 2) ** 2 + cxy * cxy));
     const l1 = tr + det, l2 = Math.max(1e-6, tr - det);
     const long = Math.sqrt(12 * l1), short = Math.sqrt(12 * l2);
-    found.push({ x, y, area, long, short, theta: 0.5 * Math.atan2(2 * cxy, cxx - cyy), bw: maxX - minX + 1, bh: maxY - minY + 1 });
+    found.push({ x, y, area, long, short, theta: 0.5 * Math.atan2(2 * cxy, cxx - cyy), minX, minY, maxX, maxY, bw: maxX - minX + 1, bh: maxY - minY + 1 });
   }
   return found;
 }
 
 function findSeats(data, width, height) {
-  const blobs = components(data, width, height).filter(c =>
+  const all = components(data, width, height);
+  const blobs = all.filter(c =>
     c.area >= 12 && c.long / c.short <= 3.5 && c.area / (c.long * c.short) >= 0.62 && c.area / (c.long * c.short) <= 1.35);
-  if (blobs.length < 4) return [];
+  if (blobs.length < 4) return { seats: [], all };
   const typical = median(blobs.map(c => c.area));
   const single = blobs.filter(c => c.area > typical * 0.6 && c.area < typical * 1.5);
   const long = median(single.map(c => c.long));
@@ -76,6 +77,7 @@ function findSeats(data, width, height) {
   for (const c of blobs) {
     const parts = Math.round(c.long / long);
     if (!near(c.short, short) || parts < 1 || parts > 3 || !near(c.long / parts, long)) continue;
+    c.seat = true;
     if (parts === 1) {
       seats.push({ x: c.x, y: c.y, theta: c.theta, el: c.long / c.short });
       continue;
@@ -86,7 +88,7 @@ function findSeats(data, width, height) {
       seats.push({ x: c.x + ux * at, y: c.y + uy * at, theta: c.theta, el: 1 });
     }
   }
-  return seats;
+  return { seats, all };
 }
 
 function nearestDistances(seats) {
@@ -290,13 +292,14 @@ function trimRows(item) {
   while (item.rows.length > 2 && odd(item.rows[item.rows.length - 1], item.rows[item.rows.length - 2])) item.rows.pop();
 }
 
-function gridSpec(item, k) {
+function gridSpec(item, k, exact) {
   trimRows(item);
   const minU = Math.min(...item.rows.flat().map(i => item.us[i]));
   const count = Math.min(item.rows.length, MAX_ROWS);
   const centers = item.rows.map(row => row.reduce((t, i) => t + item.vs[i], 0) / row.length);
   const gap = count > 1 ? (centers[count - 1] - centers[0]) / (count - 1) : 0;
-  let every = Math.max(1, Math.round(gap * k / CELL_H));
+  const rh = exact && count > 1 ? clamp(Math.round(gap * k), 40, 300) : CELL_H;
+  let every = exact ? 1 : Math.max(1, Math.round(gap * k / CELL_H));
   while (every > 1 && (count - 1) * every + 1 > MAX_ROWS) every--;
   const cells = [];
   let cols = 1;
@@ -317,10 +320,10 @@ function gridSpec(item, k) {
   const uc = minU + (cols - 1) * item.step / 2;
   const vc = (vFirst + vLast) / 2;
   return {
-    shape: 'grid', angle: 0, rows, cols, aisles: [], cells,
+    shape: 'grid', angle: 0, rows, cols, aisles: [], cells, rh,
     rot: item.angle * 180 / Math.PI,
     imageCenter: { x: item.u.x * uc + item.v.x * vc, y: item.u.y * uc + item.v.y * vc },
-    localCenter: { x: cols * CELL_W / 2, y: rows * CELL_H / 2 },
+    localCenter: { x: cols * CELL_W / 2, y: rows * rh / 2 },
     rowPitch: gap,
     count: item.group.length
   };
@@ -564,8 +567,27 @@ function arcStep(item, rows) {
   return rowPitch(rows[0].map(i => item.phis[i]), 0) * r0;
 }
 
-function recognize(data, width, height) {
-  const seats = findSeats(data, width, height);
+function findStage(all, base, O, k, width, spread) {
+  const depth = base.rows * (base.rh || CELL_H);
+  let best = null;
+  for (const c of all) {
+    if (c.seat) continue;
+    const left = (c.minX - O.x) * k, right = (c.maxX + 1 - O.x) * k;
+    const top = (c.minY - O.y) * k, bottom = (c.maxY + 1 - O.y) * k;
+    if (right - left < CELL_W * 2 || bottom - top < 16 || c.bw > width * 0.9) continue;
+    if (bottom > CELL_H * 0.2 || bottom < -Math.max(depth, CELL_H * 8)) continue;
+    const middle = (left + right) / 2;
+    if (middle < spread.left || middle > spread.right) continue;
+    if (!best || bottom > best.bottom) best = { left, right, top, bottom };
+  }
+  if (!best) return null;
+  const round = v => Math.round(v);
+  return { left: round(best.left), right: round(best.right), top: round(best.top), bottom: round(Math.min(best.bottom, -2)) };
+}
+
+function recognize(data, width, height, opts = {}) {
+  const exact = opts.rowH !== false;
+  const { seats, all } = findSeats(data, width, height);
   if (seats.length < 6) return { error: 'none', seats: seats.length };
   const pitch = median(nearestDistances(seats));
   if (!(pitch > 2)) return { error: 'none', seats: seats.length };
@@ -585,7 +607,7 @@ function recognize(data, width, height) {
   let room = MAX_BLOCKS + 1 - parts.length;
   const groups = parts.map(part => {
     if (part.item.kind === 'grid') {
-      const spec = gridSpec(part.item, k);
+      const spec = gridSpec(part.item, k, exact);
       return [{ ...spec, anchor: spec.imageCenter, local: spec.localCenter }];
     }
     const extra = Math.min(part.rows.length, MAX_ROWS) - 1;
@@ -607,6 +629,7 @@ function recognize(data, width, height) {
   baseSpec.rot = 0;
   for (const spec of specs) {
     spec.rot = Math.round(spec.rot);
+    if (!spec.ring && Math.abs(spec.rot) <= 1) spec.rot = 0;
     if (!spec.ring) continue;
     const a = spec.rot * Math.PI / 180;
     spec.anchor = { x: spec.ring.x - Math.sin(a) * spec.ring.r, y: spec.ring.y + Math.cos(a) * spec.ring.r };
@@ -623,7 +646,8 @@ function recognize(data, width, height) {
       shape: spec.shape, angle: spec.angle, rows: spec.rows, cols: spec.cols, aisles: spec.aisles, cells: spec.cells,
       x: i === 0 ? 0 : Math.round((spec.anchor.x - O.x) * k - off.x),
       y: i === 0 ? 0 : Math.round((spec.anchor.y - O.y) * k - off.y),
-      rot: i === 0 ? 0 : Math.round(spec.rot)
+      rot: i === 0 ? 0 : Math.round(spec.rot),
+      rh: spec.rh || CELL_H
     };
   });
   let total = 0;
@@ -633,8 +657,10 @@ function recognize(data, width, height) {
     total += block.cells.length;
   }
   const rowPitches = specs.map(s => s.rowPitch).filter(p => p > 0);
+  const xs = seats.map(s => (s.x - O.x) * k);
+  const stage = blocks[0].shape === 'grid' ? findStage(all, blocks[0], O, k, width, { left: Math.min(...xs), right: Math.max(...xs) }) : null;
   return {
-    blocks, seats, found: seats.length, placed: total,
+    blocks, stage, seats, found: seats.length, placed: total,
     underlay: { x: Math.round(-O.x * k), y: Math.round(-O.y * k), w: Math.round(width * k), h: Math.round(height * k), rp: rowPitches.length ? median(rowPitches) * k : 0 },
     k
   };
