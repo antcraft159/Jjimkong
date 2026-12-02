@@ -662,3 +662,6 @@ dialog p { color: var(--text2); }
 .trace-hint { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--info-soft); color: var(--info); font-weight: 700; font-size: .88rem; }
 .trace-mark { position: absolute; z-index: 6; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--info); color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); display: grid; place-items: center; font-size: 12px; font-weight: 800; pointer-events: none; }
 #traceTarget { margin-top: 12px; }
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ic { width: 15px; height: 15px; flex: none; margin-right: 5px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.btn .ic { margin-right: 0; vertical-align: 0; }
