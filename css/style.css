@@ -183,7 +183,7 @@ main { padding: 16px 20px 40px; }
 .panel-title + .field { margin-top: 0; }
 .field > span { display: block; font-size: .82rem; color: var(--text2); margin-bottom: 6px; font-weight: 600; }
 .field.compact > span { margin-bottom: 4px; }
-input[type="text"], input[type="password"], textarea {
+input[type="text"], input[type="password"], input[type="number"], textarea {
   width: 100%;
   font: inherit;
   color: var(--text);
@@ -193,7 +193,7 @@ input[type="text"], input[type="password"], textarea {
   padding: 9px 12px;
   transition: border-color .15s, box-shadow .15s;
 }
-input[type="text"]:focus, input[type="password"]:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 textarea { resize: vertical; font-size: .88rem; word-break: break-all; }
 .btn:focus-visible, .pill:focus-visible, .seat:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
@@ -294,7 +294,7 @@ textarea { resize: vertical; font-size: .88rem; word-break: break-all; }
 .touch-only { display: none; }
 @media (pointer: coarse) {
   .touch-only { display: flex; }
-  input[type="text"], input[type="password"], input[type="tel"], textarea, select { font-size: 16px; }
+  input[type="text"], input[type="password"], input[type="tel"], input[type="number"], textarea, select { font-size: 16px; }
 }
 .btn, .seat, .pill { touch-action: manipulation; }
 
@@ -659,3 +659,6 @@ dialog p { color: var(--text2); }
 #blockTools .row, #underlayTools .seg { margin-top: 8px; }
 #blockPoseBox .stepper { flex-wrap: wrap; }
 #blockPoseBox .stepper-ctl { flex-wrap: wrap; justify-content: flex-end; }
+.trace-hint { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--info-soft); color: var(--info); font-weight: 700; font-size: .88rem; }
+.trace-mark { position: absolute; z-index: 6; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--info); color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); display: grid; place-items: center; font-size: 12px; font-weight: 800; pointer-events: none; }
+#traceTarget { margin-top: 12px; }

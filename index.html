@@ -15,10 +15,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="찜콩 · 좌석 찜하기">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg?v=20261202c" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=20261202d" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261202c">
+<link rel="stylesheet" href="css/style.css?v=20261202d">
 <script>
   (function () {
     var codes = ['ko', 'en', 'es', 'ru', 'mn', 'fr', 'de', 'ja', 'zh-CN', 'zh-TW', 'tl', 'ceb', 'it', 'th', 'ne', 'id', 'pt', 'ky', 'km', 'vi'];
@@ -44,7 +44,7 @@
     window.JJIM_LANG = lang;
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-theme', theme);
-    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261202c"><\/script>');
+    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261202d"><\/script>');
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +76,7 @@
     <div class="splash-seats">
       <i></i><i></i><i class="target"></i><i></i><i></i>
     </div>
-    <img class="splash-bean" src="icon.svg?v=20261202c" alt="" width="72" height="72">
+    <img class="splash-bean" src="icon.svg?v=20261202d" alt="" width="72" height="72">
     <div class="splash-pop">찜!</div>
   </div>
   <div class="splash-name" data-i18n-skip>찜콩</div>
@@ -94,7 +94,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand-link" href="./" aria-label="찜콩 처음으로">
-      <img src="icon.svg?v=20261202c" alt="" width="28" height="28">
+      <img src="icon.svg?v=20261202d" alt="" width="28" height="28">
       <span class="brand-name" data-i18n-skip>찜콩</span>
     </a>
     <span class="topbar-sep" id="topbarSep" hidden></span>
@@ -444,6 +444,12 @@
             <input id="underlayFile" type="file" accept="image/*" hidden>
             <div id="underlayTools" hidden>
               <div class="seg"><button class="pill" data-tool="under" type="button">✥ 밑그림 옮기기</button></div>
+              <p class="muted">도면의 의자 몇 개를 누르면 그 자리에 구역이 생겨요.</p>
+              <div class="seg">
+                <button class="pill" data-tool="trace" type="button">▭ 네모 구역 따라 만들기</button>
+                <button class="pill" data-tool="traceArc" type="button">◠ 부채꼴 구역 따라 만들기</button>
+              </div>
+              <p class="trace-hint" id="traceHint" hidden></p>
               <div class="stepper"><span>크기</span>
                 <span class="stepper-ctl">
                   <button class="btn small" data-under-size="0.9" type="button">−</button>
@@ -513,6 +519,30 @@
   </form>
 </dialog>
 
+<dialog id="traceDialog">
+  <form method="dialog" id="traceForm">
+    <h3>도면 따라 구역 만들기</h3>
+    <p id="traceText"></p>
+    <label class="field">
+      <span>첫 줄 의자 수</span>
+      <input id="traceSeatsInput" type="number" min="1" max="99" inputmode="numeric">
+    </label>
+    <label class="field">
+      <span>줄 수</span>
+      <input id="traceRowsInput" type="number" min="1" max="30" inputmode="numeric">
+    </label>
+    <div class="seg" id="traceTarget">
+      <button class="pill" data-target="new" type="button">새 구역으로</button>
+      <button class="pill" data-target="this" type="button" id="traceThisButton"></button>
+    </div>
+    <p class="message" id="traceMessage" hidden></p>
+    <div class="row end">
+      <button class="btn ghost" value="no" formnovalidate>그만</button>
+      <button class="btn primary" value="yes" id="traceOkButton">만들기</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="qrDialog">
   <form method="dialog">
     <h3>초대 QR</h3>
@@ -526,12 +556,12 @@
 <footer class="foot">찜콩<span> · </span><span>출시일</span> 2026.11.27</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
-<script src="js/i18n.js?v=20261202c" defer></script>
-<script src="js/geometry.js?v=20261202c" defer></script>
-<script src="js/links.js?v=20261202c" defer></script>
-<script src="js/demo.js?v=20261202c" defer></script>
-<script src="js/api.js?v=20261202c" defer></script>
-<script src="js/stats.js?v=20261202c" defer></script>
-<script src="js/app.js?v=20261202c" defer></script>
+<script src="js/i18n.js?v=20261202d" defer></script>
+<script src="js/geometry.js?v=20261202d" defer></script>
+<script src="js/links.js?v=20261202d" defer></script>
+<script src="js/demo.js?v=20261202d" defer></script>
+<script src="js/api.js?v=20261202d" defer></script>
+<script src="js/stats.js?v=20261202d" defer></script>
+<script src="js/app.js?v=20261202d" defer></script>
 </body>
 </html>
