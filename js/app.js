@@ -1326,7 +1326,7 @@ function onBlockDown(event) {
   return true;
 }
 
-// ───────────── 밑그림 (관리자 브라우저에만) ─────────────
+// ───────────── 도면 (관리자 브라우저에만) ─────────────
 
 const UNDER_KEY = 'jjimkong.underlay';
 const UNDER_MAX_SIDE = 1400;
@@ -1358,7 +1358,7 @@ function saveUnderlay(value) {
     underCache = all;
     return true;
   } catch (e) {
-    say(t('밑그림이 너무 커서 이 브라우저에 담지 못했어요. 다른 층의 밑그림을 지우거나 더 작은 그림으로 해 주세요.'));
+    say(t('도면이 너무 커서 이 브라우저에 담지 못했어요. 다른 층의 도면을 지우거나 더 작은 그림으로 해 주세요.'));
     return false;
   }
 }
@@ -1439,7 +1439,7 @@ async function pickUnderlay(event) {
   const value = { src, x: Math.round(box.minX), y: Math.round(box.minY), w: Math.round(w), h: Math.round(w * canvas.height / canvas.width), o: 0.4 };
   if (!saveUnderlay(value)) return;
   tool = 'under';
-  say(t('밑그림을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));
+  say(t('도면을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));
   render();
 }
 
@@ -1459,8 +1459,8 @@ async function drawFromImage(context, width, height, src) {
   const floor = draft.cur;
   const had = draft.currentFloorSeatCount > 0 || floor.items.length > 0 || !!floor.outline;
   const text = had
-    ? t('그림에서 의자 {n}개를 찾았어요. 지금 층의 의자 · 구역 · 외벽 · 물건을 모두 지우고 그림과 똑같이 그릴까요? [아니요] 를 누르면 밑그림만 깔아요.', { n: plan.placed })
-    : t('그림에서 의자 {n}개를 찾았어요. 그림과 똑같이 그릴까요? [아니요] 를 누르면 밑그림만 깔아요.', { n: plan.placed });
+    ? t('그림에서 의자 {n}개를 찾았어요. 지금 층의 의자 · 구역 · 외벽 · 물건을 모두 지우고 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.', { n: plan.placed })
+    : t('그림에서 의자 {n}개를 찾았어요. 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.', { n: plan.placed });
   if (!await confirmBox(t('그림대로 그리기'), text)) return false;
   if (!draft || draft !== before || draft.cur !== floor || busy) return true;
   const error = draft.replaceFloor(plan);
@@ -1471,7 +1471,7 @@ async function drawFromImage(context, width, height, src) {
   saveUnderlay({ src, ...plan.underlay, o: 0.4, k: 1 });
   tool = 'chair';
   afterFloorChange();
-  say(t('그림대로 의자 {n}개를 그렸어요. 밑그림과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }) +
+  say(t('그림대로 의자 {n}개를 그렸어요. 도면과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }) +
     (lastState && !lastState.canRowH ? ' ' + t('시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.') : ''));
   render();
   return true;
@@ -1505,7 +1505,7 @@ function clearUnderlay() {
   if (!saveUnderlay(null)) return;
   if (tool === 'under' || isTraceTool()) tool = 'chair';
   tracePoints = [];
-  say(t('밑그림을 지웠어요.'));
+  say(t('도면을 지웠어요.'));
   render();
 }
 
@@ -1855,7 +1855,7 @@ function syncEditorControls() {
   $('flipBlockButton').setAttribute('aria-pressed', String(!!draft.blk.flip));
   const under = underlay();
   $('underlayTools').hidden = !under;
-  $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');
+  $('underlayButtonLabel').textContent = under ? t('도면 바꾸기') : t('도면 올리기');
   $('underlayClearButton').hidden = !under;
   $('traceHint').hidden = !isTraceTool();
   $('traceHint').textContent = isTraceTool() ? traceStepText() : '';
@@ -1885,7 +1885,7 @@ function afterFloorChange() {
 
 function chooseTool(next) {
   if ((next === 'under' || isTraceTool(next)) && !underlay()) {
-    say(t('먼저 [밑그림 올리기] 로 그림을 깔아 주세요.'));
+    say(t('먼저 [도면 올리기] 로 그림을 깔아 주세요.'));
     return;
   }
   if (next === 'move' && draft.blocks.length < 2) {
