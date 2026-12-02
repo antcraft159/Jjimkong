@@ -15,10 +15,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="찜콩 · 좌석 찜하기">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg?v=20261130c" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=20261202a" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261130c">
+<link rel="stylesheet" href="css/style.css?v=20261202a">
 <script>
   (function () {
     var codes = ['ko', 'en', 'es', 'ru', 'mn', 'fr', 'de', 'ja', 'zh-CN', 'zh-TW', 'tl', 'ceb', 'it', 'th', 'ne', 'id', 'pt', 'ky', 'km', 'vi'];
@@ -44,7 +44,7 @@
     window.JJIM_LANG = lang;
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-theme', theme);
-    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261130c"><\/script>');
+    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261202a"><\/script>');
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +76,7 @@
     <div class="splash-seats">
       <i></i><i></i><i class="target"></i><i></i><i></i>
     </div>
-    <img class="splash-bean" src="icon.svg?v=20261130c" alt="" width="72" height="72">
+    <img class="splash-bean" src="icon.svg?v=20261202a" alt="" width="72" height="72">
     <div class="splash-pop">찜!</div>
   </div>
   <div class="splash-name" data-i18n-skip>찜콩</div>
@@ -94,7 +94,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand-link" href="./" aria-label="찜콩 처음으로">
-      <img src="icon.svg?v=20261130c" alt="" width="28" height="28">
+      <img src="icon.svg?v=20261202a" alt="" width="28" height="28">
       <span class="brand-name" data-i18n-skip>찜콩</span>
     </a>
     <span class="topbar-sep" id="topbarSep" hidden></span>
@@ -367,6 +367,34 @@
                 </span>
               </div>
             </div>
+            <div class="sub-title">구역</div>
+            <div class="seg" id="blockPanel"></div>
+            <div class="free-help" id="blockTools">
+              <p class="muted" id="blockBaseHint">기본 구역은 제자리에 있어요. [+ 구역] 으로 구역을 더하면 옮기고 돌릴 수 있어요. 다른 구역을 누르면 그 구역을 고쳐요.</p>
+              <div class="stepper"><span>이름</span>
+                <input class="block-input" id="blockNameInput" type="text" maxlength="3" autocomplete="off" spellcheck="false" aria-label="구역 이름">
+              </div>
+              <div id="blockPoseBox">
+                <div class="seg row">
+                  <button class="pill" data-tool="move" type="button">✥ 구역 옮기기</button>
+                  <button class="btn small" id="flipBlockButton" type="button">좌우 뒤집기</button>
+                </div>
+                <div class="stepper"><span>돌리기</span>
+                  <span class="stepper-ctl">
+                    <button class="btn small" data-turn="-15" type="button">−15°</button>
+                    <button class="btn small" data-turn="-1" type="button">−1°</button>
+                    <b id="blockRotValue"></b>
+                    <button class="btn small" data-turn="1" type="button">+1°</button>
+                    <button class="btn small" data-turn="15" type="button">+15°</button>
+                  </span>
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn small" id="copyBlockButton" type="button">복사</button>
+                <button class="btn small" id="mirrorBlockButton" type="button">뒤집어 복사</button>
+                <button class="btn small ghost" id="removeBlockButton" type="button">구역 지우기</button>
+              </div>
+            </div>
             <div class="sub-title">모양</div>
             <div class="seg" id="shapePanel">
               <button class="pill" data-shape="grid" type="button">네모</button>
@@ -407,6 +435,29 @@
               </span>
             </div>
             <p class="muted" id="draftSize"></p>
+            <div class="sub-title">밑그림</div>
+            <p class="muted">좌석표 그림을 깔고 그 위에 따라 그려요. 밑그림은 이 브라우저에만 남고 유저에게는 보이지 않아요.</p>
+            <div class="row">
+              <button class="btn small" id="underlayButton" type="button">밑그림 올리기</button>
+              <button class="btn small ghost" id="underlayClearButton" type="button">밑그림 지우기</button>
+            </div>
+            <input id="underlayFile" type="file" accept="image/*" hidden>
+            <div id="underlayTools" hidden>
+              <div class="seg"><button class="pill" data-tool="under" type="button">✥ 밑그림 옮기기</button></div>
+              <div class="stepper"><span>크기</span>
+                <span class="stepper-ctl">
+                  <button class="btn small" data-under-size="0.9" type="button">−</button>
+                  <button class="btn small" data-under-size="1.1" type="button">+</button>
+                </span>
+              </div>
+              <div class="stepper"><span>진하기</span>
+                <span class="stepper-ctl">
+                  <button class="btn small" data-under-fade="-0.1" type="button">−</button>
+                  <b id="underlayValue"></b>
+                  <button class="btn small" data-under-fade="0.1" type="button">+</button>
+                </span>
+              </div>
+            </div>
             <label class="switch touch-only"><span>화면 움직이기</span><input type="checkbox" id="panToggle"><span class="track"></span></label>
             <div class="row end">
               <button class="btn ghost" id="cancelEditButton" type="button">그만</button>
@@ -475,12 +526,12 @@
 <footer class="foot">찜콩<span> · </span><span>출시일</span> 2026.11.27</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
-<script src="js/i18n.js?v=20261130c" defer></script>
-<script src="js/geometry.js?v=20261130c" defer></script>
-<script src="js/links.js?v=20261130c" defer></script>
-<script src="js/demo.js?v=20261130c" defer></script>
-<script src="js/api.js?v=20261130c" defer></script>
-<script src="js/stats.js?v=20261130c" defer></script>
-<script src="js/app.js?v=20261130c" defer></script>
+<script src="js/i18n.js?v=20261202a" defer></script>
+<script src="js/geometry.js?v=20261202a" defer></script>
+<script src="js/links.js?v=20261202a" defer></script>
+<script src="js/demo.js?v=20261202a" defer></script>
+<script src="js/api.js?v=20261202a" defer></script>
+<script src="js/stats.js?v=20261202a" defer></script>
+<script src="js/app.js?v=20261202a" defer></script>
 </body>
 </html>

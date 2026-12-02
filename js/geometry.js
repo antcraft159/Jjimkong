@@ -81,6 +81,7 @@ class SeatGeometry {
     this.cols = Math.max(1, cols | 0);
     this.aisles = this.isArc ? normalizeAisles(aisles, this.angle) : [];
     this.rowAngles = new Map();
+    this.setPose(0, 0, 0, false);
 
     if (this.isArc) {
       this.sweep = this.angle * Math.PI / 180;
@@ -95,7 +96,33 @@ class SeatGeometry {
   }
 
   static forFloor(floor) {
-    return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols, floor.align, floor.aisles);
+    return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols, floor.align, floor.aisles).setPose(floor.x, floor.y, floor.rot, floor.flip);
+  }
+
+  setPose(x, y, rot, flip) {
+    this.tx = Number(x) || 0;
+    this.ty = Number(y) || 0;
+    this.rot = Number(rot) || 0;
+    this.flip = !!flip;
+    const turn = this.rot * Math.PI / 180;
+    this.cos = Math.cos(turn);
+    this.sin = Math.sin(turn);
+    this.posed = this.tx !== 0 || this.ty !== 0 || this.rot !== 0 || this.flip;
+    return this;
+  }
+
+  toWorld(x, y) {
+    if (!this.posed) return { x, y };
+    const lx = this.flip ? -x : x;
+    return { x: this.tx + lx * this.cos - y * this.sin, y: this.ty + lx * this.sin + y * this.cos };
+  }
+
+  toLocal(x, y) {
+    if (!this.posed) return { x, y };
+    const dx = x - this.tx;
+    const dy = y - this.ty;
+    const lx = dx * this.cos + dy * this.sin;
+    return { x: this.flip ? -lx : lx, y: -dx * this.sin + dy * this.cos };
   }
 
   sectionsOf(row) {
@@ -172,7 +199,7 @@ class SeatGeometry {
     return (col + 0.5 - this.capacity(row) / 2) * CELL_W / this.rowRadius(row);
   }
 
-  place(row, col) {
+  placeLocal(row, col) {
     if (!this.isArc) {
       return { x: (col + 0.5) * CELL_W, y: (row + 0.5) * CELL_H, rotation: 0 };
     }
@@ -181,8 +208,16 @@ class SeatGeometry {
     return { x: radius * Math.sin(phi), y: radius * Math.cos(phi), rotation: -phi * 180 / Math.PI };
   }
 
-  hit(x, y, clampToBoard = false) {
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  place(row, col) {
+    const local = this.placeLocal(row, col);
+    if (!this.posed) return local;
+    const world = this.toWorld(local.x, local.y);
+    return { x: world.x, y: world.y, rotation: (this.flip ? -local.rotation : local.rotation) + this.rot };
+  }
+
+  hit(wx, wy, clampToBoard = false) {
+    if (!Number.isFinite(wx) || !Number.isFinite(wy)) return null;
+    const { x, y } = this.toLocal(wx, wy);
     let row;
     let col;
 
@@ -268,9 +303,51 @@ function rowName(index) {
   return text;
 }
 
-function seatId(floor, row, col) {
-  const id = 'r' + row + 'c' + col;
+function seatId(floor, row, col, block = 0) {
+  const id = (block > 0 ? 'b' + block : '') + 'r' + row + 'c' + col;
   return floor === 0 ? id : 'f' + floor + id;
+}
+
+function blockOfSeat(id) {
+  const match = /^(?:f\d+)?b(\d+)r\d+c\d+$/.exec(String(id || ''));
+  return match ? Number(match[1]) : 0;
+}
+
+const MAX_BLOCKS = 16;
+const MAX_BLOCK_ID = 99;
+const BLOCK_NAME_MAX = 3;
+
+function cleanBlockName(name) {
+  return [...String(name || '').replace(/[^A-Za-z0-9가-힣]/g, '')].slice(0, BLOCK_NAME_MAX).join('').toUpperCase();
+}
+
+function normalizeRot(rot) {
+  let value = Math.round(Number(rot) || 0) % 360;
+  if (value > 180) value -= 360;
+  if (value <= -180) value += 360;
+  return value;
+}
+
+function makeBlock(b, name, shape, angle, rows, cols, align, aisles, x, y, rot, flip) {
+  const arc = normalizeShape(shape) === 'arc';
+  const block = {
+    b, n: cleanBlockName(name), shape: arc ? 'arc' : 'grid',
+    angle: arc ? clamp(angle | 0, MIN_ANGLE, MAX_ANGLE) : 0,
+    rows: clamp(rows > 0 ? rows | 0 : 4, 1, MAX_ROWS), cols: clamp(cols > 0 ? cols | 0 : 8, 1, MAX_COLS),
+    align: 'fill', aisles: [], cells: new Map(),
+    x: clampCoord(x || 0), y: clampCoord(y || 0), rot: normalizeRot(rot), flip: !!flip
+  };
+  block.align = arc ? normalizeAlign(align) : 'fill';
+  block.aisles = arc ? normalizeAisles(aisles, block.angle) : [];
+  return block;
+}
+
+function blocksOf(floor) {
+  return [floor, ...(floor.blocks || [])];
+}
+
+function blockLabel(name, row, number) {
+  return name + '-' + row + '-' + number;
 }
 
 const key = (row, col) => row + ',' + col;
@@ -278,11 +355,11 @@ const clampCoord = value => clamp(Math.round(value), -COORD_LIMIT, COORD_LIMIT);
 
 function makeFloor(id, shape, angle, rows, cols, stage = 'full', sl = 0, sr = 0, align = 'fill', aisles = []) {
   const arc = shape === 'arc';
-  return { id, shape, angle, rows, cols, stage, sl, sr, align: arc ? normalizeAlign(align) : 'fill', aisles: arc ? normalizeAisles(aisles, angle) : [], cells: new Map(), items: [], outline: null };
+  return { id, b: 0, n: '', x: 0, y: 0, rot: 0, flip: false, shape, angle, rows, cols, stage, sl, sr, align: arc ? normalizeAlign(align) : 'fill', aisles: arc ? normalizeAisles(aisles, angle) : [], cells: new Map(), items: [], outline: null, blocks: [], usedBlocks: new Set() };
 }
 
-function floorGeometry(floor) {
-  return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols, floor.align, floor.aisles);
+function floorGeometry(block) {
+  return SeatGeometry.forFloor(block);
 }
 
 class LayoutDraft {
@@ -290,20 +367,23 @@ class LayoutDraft {
     this.floors = [makeFloor(0, 'grid', 0, DEFAULT_ROWS, DEFAULT_COLS)];
     this.usedFloorIds = new Set([0]);
     this.current = 0;
+    this.block = 0;
     this.nextBench = 1;
   }
 
   get cur() { return this.floors[this.current]; }
-  get rows() { return this.cur.rows; }
-  get cols() { return this.cur.cols; }
-  get shape() { return this.cur.shape; }
-  get angle() { return this.cur.angle; }
-  get align() { return this.cur.align; }
-  get aisles() { return this.cur.aisles; }
-  get geometry() { return floorGeometry(this.cur); }
-  get seatCount() { return this.floors.reduce((sum, floor) => sum + floor.cells.size, 0); }
+  get blk() { return blocksOf(this.cur)[this.block] || this.cur; }
+  get rows() { return this.blk.rows; }
+  get cols() { return this.blk.cols; }
+  get shape() { return this.blk.shape; }
+  get angle() { return this.blk.angle; }
+  get align() { return this.blk.align; }
+  get aisles() { return this.blk.aisles; }
+  get geometry() { return floorGeometry(this.blk); }
+  get blocks() { return blocksOf(this.cur); }
+  get seatCount() { return this.floors.reduce((sum, floor) => sum + blocksOf(floor).reduce((n, block) => n + block.cells.size, 0), 0); }
   get itemCount() { return this.floors.reduce((sum, floor) => sum + floor.items.length, 0); }
-  get currentFloorSeatCount() { return this.cur.cells.size; }
+  get currentFloorSeatCount() { return blocksOf(this.cur).reduce((n, block) => n + block.cells.size, 0); }
   get floorCount() { return this.floors.length; }
 
   static fromSeats(seats, floors, items = [], walls = []) {
@@ -325,6 +405,15 @@ class LayoutDraft {
         clampCoord(meta.sr || 0),
         meta.align,
         meta.aisles));
+      const floor = draft.floors[draft.floors.length - 1];
+      floor.n = cleanBlockName(meta.bn);
+      const used = new Set();
+      for (const raw of Array.isArray(meta.blocks) ? meta.blocks : []) {
+        const b = raw && raw.b | 0;
+        if (b < 1 || b > MAX_BLOCK_ID || used.has(b) || floor.blocks.length >= MAX_BLOCKS) continue;
+        used.add(b);
+        floor.blocks.push(makeBlock(b, raw.n, raw.shape, raw.angle, raw.rows, raw.cols, raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip));
+      }
     }
 
     const seatFloors = [...new Set(seats.map(seat => seat.f | 0))].sort((a, b) => a - b);
@@ -341,29 +430,37 @@ class LayoutDraft {
     const benchNames = new Map();
 
     for (const floor of draft.floors) {
-      const onFloor = seats.filter(seat => (seat.f | 0) === floor.id && seat.r >= 0 && seat.c >= 0 && seat.r < MAX_ROWS);
-
-      if (onFloor.length > 0) {
-        floor.rows = Math.max(floor.rows, Math.max(...onFloor.map(seat => seat.r)) + 1);
-        if (floor.shape === 'grid') {
-          floor.cols = clamp(Math.max(floor.cols, Math.max(...onFloor.map(seat => seat.c)) + 1), 1, MAX_COLS);
-        }
+      const onFloorAll = seats.filter(seat => (seat.f | 0) === floor.id && seat.r >= 0 && seat.c >= 0 && seat.r < MAX_ROWS);
+      for (const b of new Set(onFloorAll.map(seat => blockOfSeat(seat.id)))) {
+        if (b > 0 && !floor.blocks.some(block => block.b === b) && floor.blocks.length < MAX_BLOCKS) floor.blocks.push(makeBlock(b, '', 'grid', 0, DEFAULT_ROWS, DEFAULT_COLS));
       }
+      floor.usedBlocks = new Set(floor.blocks.map(block => block.b));
 
-      const geometry = floorGeometry(floor);
+      for (const block of blocksOf(floor)) {
+        const onFloor = onFloorAll.filter(seat => blockOfSeat(seat.id) === block.b);
 
-      for (const seat of onFloor) {
-        if (!geometry.contains(seat.r, seat.c)) continue;
-        const kind = normalizeKind(seat.kind);
-        let bench = '';
-
-        if (kind === 'pew') {
-          const benchKey = floor.id + '/' + (seat.bench ? seat.bench : 'solo-' + seat.id);
-          if (!benchNames.has(benchKey)) benchNames.set(benchKey, draft.newBench());
-          bench = benchNames.get(benchKey);
+        if (onFloor.length > 0) {
+          block.rows = Math.max(block.rows, Math.max(...onFloor.map(seat => seat.r)) + 1);
+          if (block.shape === 'grid') {
+            block.cols = clamp(Math.max(block.cols, Math.max(...onFloor.map(seat => seat.c)) + 1), 1, MAX_COLS);
+          }
         }
 
-        floor.cells.set(key(seat.r, seat.c), { kind, bench, blocked: !!seat.blocked });
+        const geometry = floorGeometry(block);
+
+        for (const seat of onFloor) {
+          if (!geometry.contains(seat.r, seat.c)) continue;
+          const kind = normalizeKind(seat.kind);
+          let bench = '';
+
+          if (kind === 'pew') {
+            const benchKey = floor.id + '/' + block.b + '/' + (seat.bench ? seat.bench : 'solo-' + seat.id);
+            if (!benchNames.has(benchKey)) benchNames.set(benchKey, draft.newBench());
+            bench = benchNames.get(benchKey);
+          }
+
+          block.cells.set(key(seat.r, seat.c), { kind, bench, blocked: !!seat.blocked });
+        }
       }
 
       const wall = (walls || []).find(entry => (entry.f | 0) === floor.id);
@@ -389,6 +486,104 @@ class LayoutDraft {
 
   selectFloor(position) {
     this.current = clamp(position, 0, this.floors.length - 1);
+    this.block = 0;
+  }
+
+  selectBlock(index) {
+    this.block = clamp(index, 0, blocksOf(this.cur).length - 1);
+  }
+
+  nextBlockId() {
+    const used = new Set([...this.cur.usedBlocks, ...this.cur.blocks.map(block => block.b)]);
+    for (let b = 1; b <= MAX_BLOCK_ID; b++) if (!used.has(b)) return b;
+    return 0;
+  }
+
+  nextBlockName() {
+    const used = new Set(blocksOf(this.cur).map(block => block.n));
+    for (let i = 0; i < 26 * 27; i++) {
+      const name = rowName(i);
+      if (!used.has(name)) return name;
+    }
+    return '';
+  }
+
+  floorBounds() {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const block of blocksOf(this.cur)) {
+      const geo = floorGeometry(block);
+      for (let row = 0; row < geo.rows; row++) {
+        for (let col = 0; col < geo.capacity(row); col++) {
+          const { x, y } = geo.place(row, col);
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+      }
+    }
+    return minX > maxX ? { minX: 0, minY: 0, maxX: 0, maxY: 0 } : { minX, minY, maxX, maxY };
+  }
+
+  addBlock() {
+    if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });
+    const b = this.nextBlockId();
+    if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
+    const box = this.floorBounds();
+    this.cur.blocks.push(makeBlock(b, this.nextBlockName(), 'grid', 0, 4, 8, 'fill', [], box.maxX + CELL_W * 1.5, Math.max(0, box.minY - CELL_H / 2)));
+    this.cur.usedBlocks.add(b);
+    this.block = this.cur.blocks.length;
+    return null;
+  }
+
+  copyBlock(mirror, axis = 0) {
+    const source = this.blk;
+    if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });
+    const b = this.nextBlockId();
+    if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
+    if (this.seatCount + source.cells.size > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });
+    const copy = mirror
+      ? makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, 2 * axis - source.x, source.y, -source.rot, !source.flip)
+      : makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, source.x + CELL_W, source.y + CELL_H, source.rot, source.flip);
+    if (mirror && copy.x === source.x && copy.y === source.y) copy.x += CELL_W * 2;
+    const benches = new Map();
+    for (const [k, cell] of source.cells) {
+      let bench = '';
+      if (cell.bench) {
+        if (!benches.has(cell.bench)) benches.set(cell.bench, this.newBench());
+        bench = benches.get(cell.bench);
+      }
+      copy.cells.set(k, { kind: cell.kind, bench, blocked: cell.blocked });
+    }
+    this.cur.blocks.push(copy);
+    this.cur.usedBlocks.add(b);
+    this.block = this.cur.blocks.length;
+    return null;
+  }
+
+  removeBlock() {
+    if (this.block === 0) return 0;
+    const lost = this.blk.cells.size;
+    this.cur.blocks.splice(this.block - 1, 1);
+    this.block = Math.min(this.block, this.cur.blocks.length);
+    return lost;
+  }
+
+  setBlockName(name) {
+    this.blk.n = cleanBlockName(name);
+  }
+
+  moveBlock(x, y) {
+    if (this.blk === this.cur) return;
+    this.blk.x = clampCoord(x);
+    this.blk.y = clampCoord(y);
+  }
+
+  turnBlock(delta) {
+    if (this.blk === this.cur) return;
+    this.blk.rot = normalizeRot(this.blk.rot + delta);
+  }
+
+  flipBlock() {
+    if (this.blk === this.cur) return;
+    this.blk.flip = !this.blk.flip;
   }
 
   addFloor() {
@@ -400,37 +595,41 @@ class LayoutDraft {
     const model = this.cur;
     this.floors.push(makeFloor(id, model.shape, model.angle, model.rows, model.cols, model.stage === 'none' ? 'full' : model.stage, model.sl, model.sr, model.align, model.aisles));
     this.current = this.floors.length - 1;
+    this.block = 0;
     return null;
   }
 
   removeCurrentFloor() {
     if (this.floors.length <= 1) return 0;
-    const lost = this.cur.cells.size;
+    const lost = this.currentFloorSeatCount;
     this.floors.splice(this.current, 1);
     this.current = Math.min(this.current, this.floors.length - 1);
+    this.block = 0;
     return lost;
   }
 
-  countLostByShape(shape, angle, align = this.cur.align) {
-    const geometry = new SeatGeometry(shape, angle, this.cur.rows, this.cur.cols, align, this.cur.aisles);
-    return [...this.cur.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
+  countLostByShape(shape, angle, align = this.blk.align) {
+    const geometry = new SeatGeometry(shape, angle, this.blk.rows, this.blk.cols, align, this.blk.aisles);
+    return [...this.blk.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
   }
 
-  setShape(shape, angle, align = this.cur.align) {
-    this.cur.shape = normalizeShape(shape);
-    this.cur.angle = this.cur.shape === 'arc' ? clamp(angle, MIN_ANGLE, MAX_ANGLE) : 0;
-    this.cur.align = this.cur.shape === 'arc' ? normalizeAlign(align) : 'fill';
-    this.cur.aisles = this.cur.shape === 'arc' ? normalizeAisles(this.cur.aisles, this.cur.angle) : [];
+  setShape(shape, angle, align = this.blk.align) {
+    const blk = this.blk;
+    blk.shape = normalizeShape(shape);
+    blk.angle = blk.shape === 'arc' ? clamp(angle, MIN_ANGLE, MAX_ANGLE) : 0;
+    blk.align = blk.shape === 'arc' ? normalizeAlign(align) : 'fill';
+    blk.aisles = blk.shape === 'arc' ? normalizeAisles(blk.aisles, blk.angle) : [];
     return this.removeOutside();
   }
 
   setAisles(list) {
+    const blk = this.blk;
     const before = this.geometry;
-    this.cur.aisles = this.cur.shape === 'arc' ? normalizeAisles(list, this.cur.angle) : [];
+    blk.aisles = blk.shape === 'arc' ? normalizeAisles(list, blk.angle) : [];
     const after = this.geometry;
     const moved = new Map();
     let lost = 0;
-    const entries = [...this.cur.cells.entries()]
+    const entries = [...blk.cells.entries()]
       .map(([k, cell]) => [...k.split(',').map(Number), cell])
       .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (const [row, col, cell] of entries) {
@@ -443,17 +642,18 @@ class LayoutDraft {
       }
       moved.set(target, cell);
     }
-    this.cur.cells = moved;
+    blk.cells = moved;
     return lost;
   }
 
   removeOutside() {
     const geometry = this.geometry;
+    const cells = this.blk.cells;
     let removed = 0;
-    for (const k of [...this.cur.cells.keys()]) {
+    for (const k of [...cells.keys()]) {
       const [row, col] = k.split(',').map(Number);
       if (!geometry.contains(row, col)) {
-        this.cur.cells.delete(k);
+        cells.delete(k);
         removed++;
       }
     }
@@ -463,7 +663,7 @@ class LayoutDraft {
   // ── 칠하기 ──
 
   get(row, col) {
-    return this.cur.cells.get(key(row, col)) || null;
+    return this.blk.cells.get(key(row, col)) || null;
   }
 
   // ── 외벽 · 물건(칸에 매이지 않는 자유 좌표) ──
@@ -493,7 +693,7 @@ class LayoutDraft {
 
   apply(tool, row1, col1, row2, col2) {
     const cells = this.geometry.cellsBetween(row1, col1, row2, col2);
-    const board = this.cur.cells;
+    const board = this.blk.cells;
 
     if (tool === 'erase') {
       cells.forEach(cell => board.delete(key(cell.row, cell.col)));
@@ -525,14 +725,15 @@ class LayoutDraft {
   }
 
   resize(rows, cols) {
-    this.cur.rows = clamp(rows, 1, MAX_ROWS);
-    this.cur.cols = clamp(cols, 1, MAX_COLS);
+    this.blk.rows = clamp(rows, 1, MAX_ROWS);
+    this.blk.cols = clamp(cols, 1, MAX_COLS);
     return this.removeOutside();
   }
 
   countOutside(rows, cols) {
-    const geometry = new SeatGeometry(this.cur.shape, this.cur.angle, rows, cols, this.cur.align, this.cur.aisles);
-    return [...this.cur.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
+    const blk = this.blk;
+    const geometry = new SeatGeometry(blk.shape, blk.angle, rows, cols, blk.align, blk.aisles);
+    return [...blk.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
   }
 
   // ── 저장 ──
@@ -544,8 +745,22 @@ class LayoutDraft {
       if (meta.stage === 'custom') Object.assign(meta, { sl: floor.sl, sr: floor.sr });
       if (floor.shape === 'arc' && floor.align === 'line') meta.align = 'line';
       if (floor.shape === 'arc' && floor.aisles.length) meta.aisles = floor.aisles.slice();
+      if (floor.n) meta.bn = floor.n;
+      if (floor.blocks.length) {
+        meta.blocks = floor.blocks.map(block => {
+          const item = { b: block.b, n: block.n, shape: block.shape, angle: block.angle, rows: block.rows, cols: block.cols, x: block.x, y: block.y, rot: block.rot };
+          if (block.flip) item.flip = true;
+          if (block.shape === 'arc' && block.align === 'line') item.align = 'line';
+          if (block.shape === 'arc' && block.aisles.length) item.aisles = block.aisles.slice();
+          return item;
+        });
+      }
       return meta;
     });
+  }
+
+  get usesBlocks() {
+    return this.floors.some(floor => floor.n || floor.blocks.length > 0);
   }
 
   toWalls() {
@@ -565,49 +780,51 @@ class LayoutDraft {
   toSeats() {
     const result = [];
     const benchNames = new Map();
-    const manyFloors = this.floors.filter(floor => floor.cells.size > 0).length > 1;
+    const manyFloors = this.floors.filter(floor => blocksOf(floor).some(block => block.cells.size > 0)).length > 1;
 
     this.floors.forEach((floor, position) => {
       const prefix = manyFloors ? floorName(position) + ' ' : '';
-      const entries = [...floor.cells.entries()]
-        .map(([k, cell]) => {
-          const [row, col] = k.split(',').map(Number);
-          return { row, col, cell };
-        })
-        .sort((a, b) => a.row - b.row || a.col - b.col);
+      for (const block of blocksOf(floor)) {
+        const entries = [...block.cells.entries()]
+          .map(([k, cell]) => {
+            const [row, col] = k.split(',').map(Number);
+            return { row, col, cell };
+          })
+          .sort((a, b) => a.row - b.row || a.col - b.col);
 
-      let rowIndex = -1;
-      let lastRow = null;
-      let number = 1;
+        let rowIndex = -1;
+        let lastRow = null;
+        let number = 1;
 
-      for (const { row, col, cell } of entries) {
-        if (row !== lastRow) {
-          rowIndex++;
-          lastRow = row;
-          number = 1;
+        for (const { row, col, cell } of entries) {
+          if (row !== lastRow) {
+            rowIndex++;
+            lastRow = row;
+            number = 1;
+          }
+
+          let bench = '';
+          if (cell.kind === 'pew' && cell.bench) {
+            if (!benchNames.has(cell.bench)) benchNames.set(cell.bench, 'b' + (benchNames.size + 1));
+            bench = benchNames.get(cell.bench);
+          }
+
+          result.push({
+            id: seatId(floor.id, row, col, block.b),
+            r: row,
+            c: col,
+            f: floor.id,
+            label: prefix + (block.n ? blockLabel(block.n, rowIndex + 1, number++) : rowName(rowIndex) + (number++)),
+            blocked: cell.blocked,
+            kind: cell.kind,
+            bench
+          });
         }
-
-        let bench = '';
-        if (cell.kind === 'pew' && cell.bench) {
-          if (!benchNames.has(cell.bench)) benchNames.set(cell.bench, 'b' + (benchNames.size + 1));
-          bench = benchNames.get(cell.bench);
-        }
-
-        result.push({
-          id: seatId(floor.id, row, col),
-          r: row,
-          c: col,
-          f: floor.id,
-          label: prefix + rowName(rowIndex) + (number++),
-          blocked: cell.blocked,
-          kind: cell.kind,
-          bench
-        });
       }
     });
 
     return result;
   }
 }
-Object.assign(window.Jjim = window.Jjim || {}, { CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft });
+Object.assign(window.Jjim = window.Jjim || {}, { CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft, blockOfSeat, blocksOf, makeBlock, cleanBlockName, normalizeRot, MAX_BLOCKS, BLOCK_NAME_MAX });
 })();

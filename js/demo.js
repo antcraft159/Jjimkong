@@ -212,6 +212,23 @@ function cleanFloors(rawFloors) {
       if (aisles.length) floor.aisles = aisles;
     }
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) floor.stage = raw.stage;
+    const bn = window.Jjim.cleanBlockName(raw.bn);
+    if (bn) floor.bn = bn;
+    if (Array.isArray(raw.blocks) && raw.blocks.length) {
+      if (raw.blocks.length > window.Jjim.MAX_BLOCKS) throw userError('too-many', '구역은 한 층에 ' + (window.Jjim.MAX_BLOCKS + 1) + '개까지 만들 수 있습니다.');
+      const used = {};
+      floor.blocks = raw.blocks.map(item => {
+        const b = toInt(item && item.b, -1);
+        if (b < 1 || b > 99 || used[b]) throw userError('bad-request', '구역을 읽지 못했습니다.');
+        used[b] = true;
+        const block = window.Jjim.makeBlock(b, item.n, item.shape, toInt(item.angle, 120), toInt(item.rows, 4), toInt(item.cols, 8), item.align, item.aisles, toInt(item.x, 0), toInt(item.y, 0), item.rot, item.flip === true);
+        const out = { b, n: block.n, shape: block.shape, angle: block.angle, rows: block.rows, cols: block.cols, x: block.x, y: block.y, rot: block.rot };
+        if (block.flip) out.flip = true;
+        if (block.shape === 'arc' && block.align === 'line') out.align = 'line';
+        if (block.aisles.length) out.aisles = block.aisles;
+        return out;
+      });
+    }
     if (shape === 'grid' && raw.stage === 'custom') {
       const sl = Math.min(Math.max(toInt(raw.sl, 0), -20000), 20000);
       const sr = Math.min(Math.max(toInt(raw.sr, 0), -20000), 20000);
@@ -233,6 +250,7 @@ function buildState(state, device, isAdmin) {
     canUnlimit: true,
     canAlign: true,
     canAisle: true,
+    canBlocks: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',
@@ -451,7 +469,7 @@ function saveLayout(state, rawSeats, rawFloors, rawItems, rawWalls) {
 
     if (floors.length > 0 && !floorIds[f]) throw userError('bad-request', '없는 층의 자리가 있습니다: ' + id);
 
-    return { id, r, c, f, label: sliceChars(String(raw.label || id), 8), blocked: raw.blocked === true, kind, bench };
+    return { id, r, c, f, label: sliceChars(String(raw.label || id), 12), blocked: raw.blocked === true, kind, bench };
   });
 
   const blocked = {};

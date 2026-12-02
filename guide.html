@@ -14,9 +14,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg?v=20261130c" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=20261202a" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261130c">
+<link rel="stylesheet" href="css/style.css?v=20261202a">
 <style>
   body { margin: 0; background: var(--bg); color: var(--text); }
   .guide { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; box-sizing: border-box; line-height: 1.7; overflow-wrap: anywhere; word-break: keep-all; }
@@ -64,7 +64,7 @@
     window.JJIM_LANG = lang;
     document.documentElement.lang = lang;
     document.documentElement.setAttribute('data-theme', theme);
-    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261130c"><\/script>');
+    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261202a"><\/script>');
   })();
 </script>
 </head>
@@ -220,11 +220,21 @@
     <li>모양을 고르세요. <strong>네모 · 부채꼴 · 원형</strong>. 부채꼴 · 원형은 각도를 <strong>15°씩</strong> 늘리고 줄여요.</li>
     <li>줄 · 칸 단추로 판을 늘리고 줄이세요.</li>
     <li>2층 이상이면 <strong>+ 층</strong>으로 층을 더하세요(최대 9층). 층마다 모양을 따로 고를 수 있어요.</li>
+    <li>공연장처럼 한 층에 좌석 덩어리가 여럿이면 <strong>+ 구역</strong>으로 구역을 더하세요(한 층에 17개까지). 구역마다 모양 · 줄 · 칸을 따로 정해요.
+      <ul>
+        <li><strong>✥ 구역 옮기기</strong>로 끌어 자리를 잡고, <strong>돌리기</strong> · <strong>좌우 뒤집기</strong>로 방향을 맞춰요.</li>
+        <li><strong>복사</strong>는 같은 구역을 하나 더, <strong>뒤집어 복사</strong>는 무대 가운데를 기준으로 반대편에 좌우가 뒤집힌 구역을 만들어요.</li>
+        <li>구역에 <strong>이름</strong>(3자까지, 예: C)을 붙이면 자리 이름이 <strong>C-3-5</strong>(구역-줄-번호)로 붙어요.</li>
+        <li>다른 구역의 칸을 누르면 그 구역을 고쳐요. 처음 있던 <strong>기본</strong> 구역은 옮기지 않아요.</li>
+      </ul>
+    </li>
+    <li>공연장 좌석표 그림이 있으면 <strong>밑그림 올리기</strong>로 깔고 그 위에 따라 그리세요. 크기 · 진하기를 맞추고 <strong>✥ 밑그림 옮기기</strong>로 끌어요. 밑그림은 이 브라우저에만 남고 유저에게는 보이지 않아요.</li>
     <li>다 그렸으면 <strong>[저장]</strong>. 그만두려면 [그만].</li>
   </ol>
   <ul class="sub">
     <li>의자는 모든 층을 합해 <strong>2000석</strong>까지예요.</li>
     <li>이름표(A1, A2, …)는 저장할 때 저절로 붙어요.</li>
+    <li>구역은 새 판 시트에서만 저장돼요. 옛 판이면 [+ 구역]을 누를 때 알려 줘요.</li>
     <li>외벽 · 물건은 새 판 시트에서만 저장돼요. 옛 판이면 저장 전에 알려 줘요(위 ②의 [새 버전] 배포).</li>
     <li>예약이 있는 자리를 지우면 저장 전에 알려 줘요. 남은 자리의 예약은 그대로예요.</li>
   </ul>

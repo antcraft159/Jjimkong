@@ -640,3 +640,19 @@ dialog p { color: var(--text2); }
 @media (max-width: 420px) {
   .usage-col:nth-child(even) .usage-month { display: none; }
 }
+
+.block-name {
+  position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; white-space: nowrap;
+  padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 800; letter-spacing: .04em;
+  background: var(--surface); color: var(--text2); border: 1px solid var(--border-strong);
+}
+.board.editing .block-name { pointer-events: auto; cursor: pointer; }
+.board[data-tool="move"] .block-name { cursor: grab; }
+.block-name.current { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.cell.other-block { opacity: .45; }
+.underlay { position: absolute; z-index: 0; pointer-events: none; max-width: none; }
+.board[data-tool="move"], .board[data-tool="under"] { cursor: grab; }
+.stepper .btn.small[data-turn] { width: auto; padding: 0 7px; }
+.block-input { width: 72px; text-align: center; text-transform: uppercase; font-weight: 700; }
+.seat .lb.long { font-size: 10px; letter-spacing: -.02em; }
+#blockTools .row, #underlayTools .seg { margin-top: 8px; }
