@@ -1174,9 +1174,12 @@ function copyBlock(mirror) {
     say(error);
     return;
   }
-  if (!mirror) {
-    const box = blockBox(source);
-    draft.moveBlock(source.x + box.maxX - box.minX + CELL_W * 1.5, source.y);
+  const box = blockBox(source);
+  const placed = blockBox(draft.blk);
+  const overlaps = placed.minX < box.maxX + CELL_W && placed.maxX > box.minX - CELL_W && placed.minY < box.maxY + CELL_H && placed.maxY > box.minY - CELL_H;
+  if (!mirror || overlaps) {
+    const shift = box.maxX - placed.minX + CELL_W * 1.5;
+    draft.moveBlock(draft.blk.x + shift, draft.blk.y + box.minY - placed.minY);
   }
   afterBlockChange();
   say(mirror
@@ -1206,11 +1209,18 @@ function renameBlock() {
     input.value = draft.blk.n;
     return;
   }
+  if (!name && draft.block !== 0) {
+    input.value = draft.blk.n;
+    say(t('구역 이름은 비울 수 없어요.'));
+    return;
+  }
+  if (name && draft.blocks.some((block, index) => index !== draft.block && block.n === name)) {
+    input.value = draft.blk.n;
+    say(t("'{name}' 이름의 구역이 이미 있어요. 자리 이름이 겹치지 않게 다른 이름을 써 주세요.", { name }));
+    return;
+  }
   draft.setBlockName(name);
   input.value = name;
-  if (name && draft.blocks.some((block, index) => index !== draft.block && block.n === name)) {
-    say(t("'{name}' 이름의 구역이 이미 있어요. 자리 이름이 겹치지 않게 다른 이름을 써 주세요.", { name }));
-  }
   render();
 }
 
@@ -1411,6 +1421,17 @@ async function saveLayoutNow() {
   if (!store.conn || !isAdmin() || !draft || busy) return;
   if (draft.usesBlocks && lastState && !lastState.canBlocks) {
     say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+    return;
+  }
+  const badFloor = draft.floors.findIndex(floor => {
+    const names = blocksOf(floor).map(block => block.n);
+    return floor.blocks.some(block => !block.n) || names.some((name, index) => name && names.indexOf(name) !== index);
+  });
+  if (badFloor >= 0) {
+    draft.selectFloor(badFloor);
+    afterFloorChange();
+    render();
+    say(t('이름이 없거나 겹치는 구역이 있어요. 구역 이름을 고친 뒤 저장해 주세요.'));
     return;
   }
   const newSeats = draft.toSeats();
@@ -2067,7 +2088,7 @@ function viewParts(floor, cells) {
   return parts;
 }
 
-function blockNames(parts, current = -1) {
+function blockNames(parts, current = -1, front = null) {
   const names = [];
   parts.forEach((part, index) => {
     if (!part.name || part.cells.length === 0) return;
@@ -2078,7 +2099,8 @@ function blockNames(parts, current = -1) {
       maxX = Math.max(maxX, x);
       minY = Math.min(minY, y);
     }
-    names.push({ text: part.name, x: (minX + maxX) / 2, y: minY - CELL_H / 2 - 14, b: part.b, current: index === current });
+    const top = minY - CELL_H / 2 - 14;
+    names.push({ text: part.name, x: (minX + maxX) / 2, y: part.b === 0 && front ? Math.min(top, front.top - 14) : top, b: part.b, current: index === current });
   });
   return names;
 }
@@ -2117,7 +2139,7 @@ function buildSeats() {
     geometry = geo;
     builtKey = shapeKey;
     const front = frontRect(geo, parts[0].cells, floor);
-    const names = blockNames(parts);
+    const names = blockNames(parts, -1, front);
     layOut(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front), ...names.map(name => [name.x, name.y])]);
     drawOutline(outline, false);
     drawFront(front);
@@ -2195,7 +2217,7 @@ function buildEditor() {
   const base = parts[0];
   const outline = draft.cur.outline;
   const front = frontRect(base.geo, placedSlots().length ? placedSlots() : base.cells, draft.cur);
-  const names = parts.length > 1 || draft.cur.n ? blockNames(parts, draft.block) : [];
+  const names = parts.length > 1 || draft.cur.n ? blockNames(parts, draft.block, front) : [];
   const under = underlay();
   layOut(parts, [...(outline || []), ...draft.cur.items.map(item => [item.x, item.y]), ...frontCorners(front), ...names.map(name => [name.x, name.y]), ...underlayCorners(under)], EDIT_MARGIN);
   drawUnderlay(under);
@@ -2586,10 +2608,10 @@ function onFreeUp() {
   const drag = freeDrag;
   freeDrag = null;
   if (drag && drag.type === 'aisle' && draft) finishAisle(drag);
-  if (drag && drag.type === 'block' && draft && draft.blk.b === drag.b) {
+  if (drag && drag.type === 'block' && draft && draft.blk.b === drag.b && Math.hypot(drag.dx, drag.dy) >= 3) {
     draft.moveBlock(Math.round((drag.x0 + drag.dx) / 5) * 5, Math.round((drag.y0 + drag.dy) / 5) * 5);
   }
-  if (drag && drag.type === 'under' && draft) {
+  if (drag && drag.type === 'under' && draft && Math.hypot(drag.dx, drag.dy) >= 3) {
     const value = underlay();
     if (value) saveUnderlay({ ...value, x: Math.round(value.x + drag.dx), y: Math.round(value.y + drag.dy) });
   }

@@ -355,7 +355,7 @@ const clampCoord = value => clamp(Math.round(value), -COORD_LIMIT, COORD_LIMIT);
 
 function makeFloor(id, shape, angle, rows, cols, stage = 'full', sl = 0, sr = 0, align = 'fill', aisles = []) {
   const arc = shape === 'arc';
-  return { id, b: 0, n: '', x: 0, y: 0, rot: 0, flip: false, shape, angle, rows, cols, stage, sl, sr, align: arc ? normalizeAlign(align) : 'fill', aisles: arc ? normalizeAisles(aisles, angle) : [], cells: new Map(), items: [], outline: null, blocks: [] };
+  return { id, b: 0, n: '', x: 0, y: 0, rot: 0, flip: false, shape, angle, rows, cols, stage, sl, sr, align: arc ? normalizeAlign(align) : 'fill', aisles: arc ? normalizeAisles(aisles, angle) : [], cells: new Map(), items: [], outline: null, blocks: [], usedBlocks: new Set() };
 }
 
 function floorGeometry(block) {
@@ -434,6 +434,7 @@ class LayoutDraft {
       for (const b of new Set(onFloorAll.map(seat => blockOfSeat(seat.id)))) {
         if (b > 0 && !floor.blocks.some(block => block.b === b) && floor.blocks.length < MAX_BLOCKS) floor.blocks.push(makeBlock(b, '', 'grid', 0, DEFAULT_ROWS, DEFAULT_COLS));
       }
+      floor.usedBlocks = new Set(floor.blocks.map(block => block.b));
 
       for (const block of blocksOf(floor)) {
         const onFloor = onFloorAll.filter(seat => blockOfSeat(seat.id) === block.b);
@@ -493,7 +494,7 @@ class LayoutDraft {
   }
 
   nextBlockId() {
-    const used = new Set(this.cur.blocks.map(block => block.b));
+    const used = new Set([...this.cur.usedBlocks, ...this.cur.blocks.map(block => block.b)]);
     for (let b = 1; b <= MAX_BLOCK_ID; b++) if (!used.has(b)) return b;
     return 0;
   }
@@ -527,6 +528,7 @@ class LayoutDraft {
     if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
     const box = this.floorBounds();
     this.cur.blocks.push(makeBlock(b, this.nextBlockName(), 'grid', 0, 4, 8, 'fill', [], box.maxX + CELL_W * 1.5, Math.max(0, box.minY - CELL_H / 2)));
+    this.cur.usedBlocks.add(b);
     this.block = this.cur.blocks.length;
     return null;
   }
@@ -551,6 +553,7 @@ class LayoutDraft {
       copy.cells.set(k, { kind: cell.kind, bench, blocked: cell.blocked });
     }
     this.cur.blocks.push(copy);
+    this.cur.usedBlocks.add(b);
     this.block = this.cur.blocks.length;
     return null;
   }
