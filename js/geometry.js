@@ -81,6 +81,7 @@ class SeatGeometry {
     this.cols = Math.max(1, cols | 0);
     this.aisles = this.isArc ? normalizeAisles(aisles, this.angle) : [];
     this.rowAngles = new Map();
+    this.rowH = CELL_H;
     this.setPose(0, 0, 0, false);
 
     if (this.isArc) {
@@ -96,7 +97,12 @@ class SeatGeometry {
   }
 
   static forFloor(floor) {
-    return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols, floor.align, floor.aisles).setPose(floor.x, floor.y, floor.rot, floor.flip);
+    return new SeatGeometry(floor.shape, floor.angle, floor.rows, floor.cols, floor.align, floor.aisles).setRowH(floor.rh).setPose(floor.x, floor.y, floor.rot, floor.flip);
+  }
+
+  setRowH(rh) {
+    this.rowH = this.isArc ? CELL_H : cleanRowH(rh);
+    return this;
   }
 
   setPose(x, y, rot, flip) {
@@ -217,7 +223,7 @@ class SeatGeometry {
 
   placeLocal(row, col) {
     if (!this.isArc) {
-      return { x: (col + 0.5) * CELL_W, y: (row + 0.5) * CELL_H, rotation: 0 };
+      return { x: (col + 0.5) * CELL_W, y: (row + 0.5) * this.rowH, rotation: 0 };
     }
     const radius = this.rowRadius(row);
     const phi = this.angleOf(row, col);
@@ -238,7 +244,7 @@ class SeatGeometry {
     let col;
 
     if (!this.isArc) {
-      row = Math.floor(y / CELL_H);
+      row = Math.floor(y / this.rowH);
       col = Math.floor(x / CELL_W);
     } else {
       const distance = Math.sqrt(x * x + y * y);
@@ -344,7 +350,7 @@ function normalizeRot(rot) {
   return value;
 }
 
-function makeBlock(b, name, shape, angle, rows, cols, align, aisles, x, y, rot, flip) {
+function makeBlock(b, name, shape, angle, rows, cols, align, aisles, x, y, rot, flip, rh) {
   const arc = normalizeShape(shape) === 'arc';
   const block = {
     b, n: cleanBlockName(name), shape: arc ? 'arc' : 'grid',
@@ -355,7 +361,25 @@ function makeBlock(b, name, shape, angle, rows, cols, align, aisles, x, y, rot, 
   };
   block.align = arc ? normalizeAlign(align) : 'fill';
   block.aisles = arc ? normalizeAisles(aisles, block.angle) : [];
+  block.rh = arc ? CELL_H : cleanRowH(rh);
   return block;
+}
+
+const MIN_ROW_H = 40;
+const MAX_ROW_H = 300;
+
+function cleanRowH(rh) {
+  const value = Math.round(Number(rh));
+  return Number.isFinite(value) && value > 0 ? clamp(value, MIN_ROW_H, MAX_ROW_H) : CELL_H;
+}
+
+const STAGE_GAP = 10;
+const STAGE_H = 28;
+
+function cleanStageBox(sy, sh) {
+  const y = Math.round(Number(sy));
+  const h = Math.round(Number(sh));
+  return { sy: Number.isFinite(y) && sy !== null && sy !== undefined ? clamp(y, -20000, 20000) : -STAGE_GAP, sh: Number.isFinite(h) && h > 0 ? clamp(h, 10, 2000) : STAGE_H };
 }
 
 function blocksOf(floor) {
@@ -367,7 +391,7 @@ const clampCoord = value => clamp(Math.round(value), -COORD_LIMIT, COORD_LIMIT);
 
 function makeFloor(id, shape, angle, rows, cols, stage = 'full', sl = 0, sr = 0, align = 'fill', aisles = []) {
   const arc = shape === 'arc';
-  return { id, b: 0, n: '', x: 0, y: 0, rot: 0, flip: false, shape, angle, rows, cols, stage, sl, sr, align: arc ? normalizeAlign(align) : 'fill', aisles: arc ? normalizeAisles(aisles, angle) : [], cells: new Map(), items: [], outline: null, blocks: [], usedBlocks: new Set() };
+  return { id, b: 0, n: '', x: 0, y: 0, rot: 0, flip: false, rh: CELL_H, sy: -STAGE_GAP, sh: STAGE_H, shape, angle, rows, cols, stage, sl, sr, align: arc ? normalizeAlign(align) : 'fill', aisles: arc ? normalizeAisles(aisles, angle) : [], cells: new Map(), items: [], outline: null, blocks: [], usedBlocks: new Set() };
 }
 
 function floorGeometry(block) {
@@ -419,12 +443,14 @@ class LayoutDraft {
         meta.aisles));
       const floor = draft.floors[draft.floors.length - 1];
       floor.n = cleanBlockName(meta.bn);
+      floor.rh = shape === 'arc' ? CELL_H : cleanRowH(meta.rh);
+      if (floor.stage === 'custom') Object.assign(floor, cleanStageBox(meta.sy, meta.sh));
       const used = new Set();
       for (const raw of Array.isArray(meta.blocks) ? meta.blocks : []) {
         const b = raw && raw.b | 0;
         if (b < 1 || b > MAX_BLOCK_ID || used.has(b) || floor.blocks.length >= MAX_BLOCKS) continue;
         used.add(b);
-        floor.blocks.push(makeBlock(b, raw.n, raw.shape, raw.angle, raw.rows, raw.cols, raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip));
+        floor.blocks.push(makeBlock(b, raw.n, raw.shape, raw.angle, raw.rows, raw.cols, raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip, raw.rh));
       }
     }
 
@@ -552,8 +578,8 @@ class LayoutDraft {
     if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
     if (this.seatCount + source.cells.size > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });
     const copy = mirror
-      ? makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, 2 * axis - source.x, source.y, -source.rot, !source.flip)
-      : makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, source.x + CELL_W, source.y + CELL_H, source.rot, source.flip);
+      ? makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, 2 * axis - source.x, source.y, -source.rot, !source.flip, source.rh)
+      : makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, source.x + CELL_W, source.y + CELL_H, source.rot, source.flip, source.rh);
     if (mirror && copy.x === source.x && copy.y === source.y) copy.x += CELL_W * 2;
     const benches = new Map();
     for (const [k, cell] of source.cells) {
@@ -593,6 +619,7 @@ class LayoutDraft {
     blk.cols = geo.cols;
     blk.align = 'fill';
     blk.aisles = [];
+    blk.rh = CELL_H;
     if (blk !== this.cur) {
       blk.x = clampCoord(spec.x);
       blk.y = clampCoord(spec.y);
@@ -618,7 +645,9 @@ class LayoutDraft {
     this.blk.n = cleanBlockName(name);
   }
 
-  replaceFloor(plan) {
+  replaceFloor(layout) {
+    const plan = Array.isArray(layout) ? layout : layout.blocks;
+    const stage = Array.isArray(layout) ? null : layout.stage;
     const floor = this.cur;
     const extra = plan.length - 1;
     const free = [];
@@ -643,15 +672,24 @@ class LayoutDraft {
     floor.cols = clamp(base.cols | 0, 1, MAX_COLS);
     floor.align = 'fill';
     floor.aisles = floor.shape === 'arc' ? normalizeAisles(base.aisles, floor.angle) : [];
-    floor.stage = 'full';
-    floor.sl = 0;
-    floor.sr = 0;
+    floor.rh = floor.shape === 'arc' ? CELL_H : cleanRowH(base.rh);
+    if (stage && floor.shape !== 'arc') {
+      floor.stage = 'custom';
+      floor.sl = clampCoord(stage.left);
+      floor.sr = clampCoord(stage.right);
+      Object.assign(floor, cleanStageBox(stage.bottom, stage.bottom - stage.top));
+    } else {
+      floor.stage = 'full';
+      floor.sl = 0;
+      floor.sr = 0;
+      Object.assign(floor, cleanStageBox());
+    }
     floor.items = [];
     floor.outline = null;
     fill(floor, base);
     floor.blocks = [];
     plan.slice(1).forEach((spec, i) => {
-      const block = makeBlock(free[i], '', spec.shape, spec.angle, spec.rows, spec.cols, 'fill', spec.aisles, spec.x, spec.y, spec.rot, false);
+      const block = makeBlock(free[i], '', spec.shape, spec.angle, spec.rows, spec.cols, 'fill', spec.aisles, spec.x, spec.y, spec.rot, false, spec.rh);
       floor.blocks.push(block);
       floor.usedBlocks.add(block.b);
       block.n = this.nextBlockName();
@@ -685,6 +723,7 @@ class LayoutDraft {
     this.usedFloorIds.add(id);
     const model = this.cur;
     this.floors.push(makeFloor(id, model.shape, model.angle, model.rows, model.cols, model.stage === 'none' ? 'full' : model.stage, model.sl, model.sr, model.align, model.aisles));
+    Object.assign(this.floors[this.floors.length - 1], { rh: model.rh, sy: model.sy, sh: model.sh });
     this.current = this.floors.length - 1;
     this.block = 0;
     return null;
@@ -837,6 +876,8 @@ class LayoutDraft {
       const meta = { f: floor.id, shape: floor.shape, angle: floor.angle, rows: floor.rows, cols: floor.cols };
       if (floor.stage !== 'full' && floor.shape !== 'arc') meta.stage = floor.stage;
       if (meta.stage === 'custom') Object.assign(meta, { sl: floor.sl, sr: floor.sr });
+      if (meta.stage === 'custom' && (floor.sy !== -STAGE_GAP || floor.sh !== STAGE_H)) Object.assign(meta, { sy: floor.sy, sh: floor.sh });
+      if (floor.shape !== 'arc' && floor.rh !== CELL_H) meta.rh = floor.rh;
       if (floor.shape === 'arc' && floor.align === 'line') meta.align = 'line';
       if (floor.shape === 'arc' && floor.aisles.length) meta.aisles = floor.aisles.slice();
       if (floor.n) meta.bn = floor.n;
@@ -844,6 +885,7 @@ class LayoutDraft {
         meta.blocks = floor.blocks.map(block => {
           const item = { b: block.b, n: block.n, shape: block.shape, angle: block.angle, rows: block.rows, cols: block.cols, x: block.x, y: block.y, rot: block.rot };
           if (block.flip) item.flip = true;
+          if (block.shape !== 'arc' && block.rh !== CELL_H) item.rh = block.rh;
           if (block.shape === 'arc' && block.align === 'line') item.align = 'line';
           if (block.shape === 'arc' && block.aisles.length) item.aisles = block.aisles.slice();
           return item;
@@ -996,5 +1038,5 @@ function fitTrace(kind, points, seats, rows) {
   return { shape: 'arc', angle, rows, cols, x: m.circle.x + m.m.x * shift, y: m.circle.y + m.m.y * shift, rot, flip };
 }
 
-Object.assign(window.Jjim = window.Jjim || {}, { measureTrace, fitTrace, CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft, blockOfSeat, blocksOf, makeBlock, cleanBlockName, normalizeRot, MAX_BLOCKS, BLOCK_NAME_MAX });
+Object.assign(window.Jjim = window.Jjim || {}, { cleanRowH, cleanStageBox, STAGE_GAP, STAGE_H, measureTrace, fitTrace, CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft, blockOfSeat, blocksOf, makeBlock, cleanBlockName, normalizeRot, MAX_BLOCKS, BLOCK_NAME_MAX });
 })();

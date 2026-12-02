@@ -212,6 +212,7 @@ function cleanFloors(rawFloors) {
       if (aisles.length) floor.aisles = aisles;
     }
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) floor.stage = raw.stage;
+    if (shape === 'grid' && window.Jjim.cleanRowH(raw.rh) !== 50) floor.rh = window.Jjim.cleanRowH(raw.rh);
     const bn = window.Jjim.cleanBlockName(raw.bn);
     if (bn) floor.bn = bn;
     if (Array.isArray(raw.blocks) && raw.blocks.length) {
@@ -221,9 +222,10 @@ function cleanFloors(rawFloors) {
         const b = toInt(item && item.b, -1);
         if (b < 1 || b > 99 || used[b]) throw userError('bad-request', '구역을 읽지 못했습니다.');
         used[b] = true;
-        const block = window.Jjim.makeBlock(b, item.n, item.shape, toInt(item.angle, 120), toInt(item.rows, 4), toInt(item.cols, 8), item.align, item.aisles, toInt(item.x, 0), toInt(item.y, 0), item.rot, item.flip === true);
+        const block = window.Jjim.makeBlock(b, item.n, item.shape, toInt(item.angle, 120), toInt(item.rows, 4), toInt(item.cols, 8), item.align, item.aisles, toInt(item.x, 0), toInt(item.y, 0), item.rot, item.flip === true, item.rh);
         const out = { b, n: block.n, shape: block.shape, angle: block.angle, rows: block.rows, cols: block.cols, x: block.x, y: block.y, rot: block.rot };
         if (block.flip) out.flip = true;
+        if (block.shape === 'grid' && block.rh !== 50) out.rh = block.rh;
         if (block.shape === 'arc' && block.align === 'line') out.align = 'line';
         if (block.aisles.length) out.aisles = block.aisles;
         return out;
@@ -233,6 +235,7 @@ function cleanFloors(rawFloors) {
       const sl = Math.min(Math.max(toInt(raw.sl, 0), -20000), 20000);
       const sr = Math.min(Math.max(toInt(raw.sr, 0), -20000), 20000);
       if (sr - sl >= 20) Object.assign(floor, { stage: 'custom', sl, sr });
+      if (sr - sl >= 20 && raw.sy !== undefined && raw.sh !== undefined) Object.assign(floor, window.Jjim.cleanStageBox(raw.sy, raw.sh));
     }
     return floor;
   });
@@ -251,6 +254,7 @@ function buildState(state, device, isAdmin) {
     canAlign: true,
     canAisle: true,
     canBlocks: true,
+    canRowH: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',

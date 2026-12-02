@@ -166,15 +166,15 @@
   },
   {
    "key": "찜함",
-   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / app.js:2470: : seat.state === 'taken' ? (seat.name || t('찜함')) / app.js:2479: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
+   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / app.js:2474: : seat.state === 'taken' ? (seat.name || t('찜함')) / app.js:2483: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
   },
   {
    "key": "빈자리",
-   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2479: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
+   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2483: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
   },
   {
    "key": "내 자리",
-   "context": "화면 글자 div#statsRow.stats > div.stat.accent > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2109: text: floorLabel(position) + (mine ? ' · ' + t('내 자리') : ''), checked: floor.f === viewFloorId, run: () => {"
+   "context": "화면 글자 div#statsRow.stats > div.stat.accent > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2110: text: floorLabel(position) + (mine ? ' · ' + t('내 자리') : ''), checked: floor.f === viewFloorId, run: () => {"
   },
   {
    "key": "예약됨",
@@ -186,7 +186,7 @@
   },
   {
    "key": "책상",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2500: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2504: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "장의자",
@@ -194,7 +194,7 @@
   },
   {
    "key": "보조",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2471: : seat.kind === 'extra' ? t('보조') : ''; / app.js:2500: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2475: : seat.kind === 'extra' ? t('보조') : ''; / app.js:2504: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "출입문",
@@ -206,7 +206,7 @@
   },
   {
    "key": "앞 (강단)",
-   "context": "화면 글자 div#boardZoom.board-zoom > div#boardInner.board-inner > div#frontBand.front / app.js:2216: band.textContent = t('앞 (강단)');"
+   "context": "화면 글자 div#boardZoom.board-zoom > div#boardInner.board-inner > div#frontBand.front / app.js:2220: band.textContent = t('앞 (강단)');"
   },
   {
    "key": "아직 좌석표가 없어요.",
@@ -278,7 +278,7 @@
   },
   {
    "key": "의자",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title / app.js:2500: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title / app.js:2504: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "1인 의자",
@@ -366,7 +366,7 @@
   },
   {
    "key": "길이",
-   "context": "화면 글자 div#stageToolPanel.free-help > div.stepper > span#stageStepLabel / app.js:1838: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
+   "context": "화면 글자 div#stageToolPanel.free-help > div.stepper > span#stageStepLabel / app.js:1839: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
   },
   {
    "key": "구역",
@@ -458,7 +458,7 @@
   },
   {
    "key": "칸",
-   "context": "화면 글자 div#editorPanel.editor > div.stepper > span#colsLabel / app.js:1845: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
+   "context": "화면 글자 div#editorPanel.editor > div.stepper > span#colsLabel / app.js:1846: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
   },
   {
    "key": "밑그림",
@@ -470,7 +470,7 @@
   },
   {
    "key": "밑그림 올리기",
-   "context": "화면 글자 div.row.tiles > button#underlayButton.btn.small > span#underlayButtonLabel / app.js:1857: $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');"
+   "context": "화면 글자 div.row.tiles > button#underlayButton.btn.small > span#underlayButtonLabel / app.js:1858: $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');"
   },
   {
    "key": "밑그림 지우기",
@@ -562,7 +562,7 @@
   },
   {
    "key": "어두운 화면으로",
-   "context": "title 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / aria-label 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / app.js:3277: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로'));"
+   "context": "title 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / aria-label 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / app.js:3281: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로'));"
   },
   {
    "key": "예: 김찜콩",
@@ -726,7 +726,7 @@
   },
   {
    "key": "{n}층",
-   "context": "app.js:537: return t('{n}층', { n: position + 1 }); / app.js:2310: return match ? t('{n}층', { n: Number(match[1]) }) + ' ' + match[2] : label;"
+   "context": "app.js:537: return t('{n}층', { n: position + 1 }); / app.js:2314: return match ? t('{n}층', { n: Number(match[1]) }) + ' ' + match[2] : label;"
   },
   {
    "key": "같은 이름이 있어서 '{name}'(으)로 적었어요.",
@@ -870,7 +870,7 @@
   },
   {
    "key": "비밀번호 바꾸기",
-   "context": "app.js:887: $('pinTitle').textContent = setting ? (hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기')) : t('내 자리 되찾기'); / app.js:1817: $('pinButton').textContent = hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기');"
+   "context": "app.js:887: $('pinTitle').textContent = setting ? (hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기')) : t('내 자리 되찾기'); / app.js:1818: $('pinButton').textContent = hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기');"
   },
   {
    "key": "기록을 지우거나 기기를 바꿨을 때 이 이름과 비밀번호로 내 자리를 되찾아요. 생일처럼 남이 짐작하기 쉬운 번호는 피해 주세요.",
@@ -998,7 +998,7 @@
   },
   {
    "key": "이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.",
-   "context": "app.js:1150: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:1455: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:1681: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
+   "context": "app.js:1150: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:1455: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:1682: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
   },
   {
    "key": "'{name}' 구역을 더했어요. [구역 옮기기] 로 자리를 잡고 의자를 그리세요.",
@@ -1062,255 +1062,259 @@
   },
   {
    "key": "그림대로 의자 {n}개를 그렸어요. 밑그림과 비교해 보고 다르면 고친 뒤 [저장] 하세요.",
-   "context": "app.js:1474: say(t('그림대로 의자 {n}개를 그렸어요. 밑그림과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }));"
+   "context": "app.js:1474: say(t('그림대로 의자 {n}개를 그렸어요. 밑그림과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }) +"
+  },
+  {
+   "key": "시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.",
+   "context": "app.js:1475: (lastState && !lastState.canRowH ? ' ' + t('시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.') : ''));"
   },
   {
    "key": "밑그림을 지웠어요.",
-   "context": "app.js:1507: say(t('밑그림을 지웠어요.'));"
+   "context": "app.js:1508: say(t('밑그림을 지웠어요.'));"
   },
   {
    "key": "① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.",
-   "context": "app.js:1531: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')] / app.js:1532: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
+   "context": "app.js:1532: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')] / app.js:1533: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
   },
   {
    "key": "② 첫 줄 가운데쯤 의자를 누르세요.",
-   "context": "app.js:1531: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
+   "context": "app.js:1532: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
   },
   {
    "key": "③ 첫 줄 다른 쪽 끝 의자를 누르세요.",
-   "context": "app.js:1531: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
+   "context": "app.js:1532: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
   },
   {
    "key": "④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.",
-   "context": "app.js:1531: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
+   "context": "app.js:1532: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
   },
   {
    "key": "② 첫 줄 다른 쪽 끝 의자를 누르세요.",
-   "context": "app.js:1532: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
+   "context": "app.js:1533: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
   },
   {
    "key": "③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.",
-   "context": "app.js:1532: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
+   "context": "app.js:1533: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
   },
   {
    "key": "도면에서 센 수와 다르면 고쳐 주세요.",
-   "context": "app.js:1570: ? t('도면에서 센 수와 다르면 고쳐 주세요.')"
+   "context": "app.js:1571: ? t('도면에서 센 수와 다르면 고쳐 주세요.')"
   },
   {
    "key": "도면에서 첫 줄 의자 수와 줄 수를 세어 적어 주세요. 처음 한 번은 이 수로 도면 크기를 의자 간격에 맞춰요.",
-   "context": "app.js:1571: : t('도면에서 첫 줄 의자 수와 줄 수를 세어 적어 주세요. 처음 한 번은 이 수로 도면 크기를 의자 간격에 맞춰요.');"
+   "context": "app.js:1572: : t('도면에서 첫 줄 의자 수와 줄 수를 세어 적어 주세요. 처음 한 번은 이 수로 도면 크기를 의자 간격에 맞춰요.');"
   },
   {
    "key": "'{name}' 구역 바꾸기",
-   "context": "app.js:1577: $('traceThisButton').textContent = t(\"'{name}' 구역 바꾸기\", { name: editorBlockName(draft.block) });"
+   "context": "app.js:1578: $('traceThisButton').textContent = t(\"'{name}' 구역 바꾸기\", { name: editorBlockName(draft.block) });"
   },
   {
    "key": "첫 줄 의자 수는 2~{n}개로 적어 주세요.",
-   "context": "app.js:1595: if (!Number.isInteger(seats) || seats < 2 || seats > MAX_COLS) return showTraceMessage(t('첫 줄 의자 수는 2~{n}개로 적어 주세요.', { n: MAX_COLS }));"
+   "context": "app.js:1596: if (!Number.isInteger(seats) || seats < 2 || seats > MAX_COLS) return showTraceMessage(t('첫 줄 의자 수는 2~{n}개로 적어 주세요.', { n: MAX_COLS }));"
   },
   {
    "key": "줄 수는 1~{n}줄로 적어 주세요.",
-   "context": "app.js:1596: if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return showTraceMessage(t('줄 수는 1~{n}줄로 적어 주세요.', { n: MAX_ROWS }));"
+   "context": "app.js:1597: if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return showTraceMessage(t('줄 수는 1~{n}줄로 적어 주세요.', { n: MAX_ROWS }));"
   },
   {
    "key": "누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.",
-   "context": "app.js:1608: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.')); / app.js:1643: say(t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.'));"
+   "context": "app.js:1609: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.')); / app.js:1644: say(t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.'));"
   },
   {
    "key": "첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.",
-   "context": "app.js:1608: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.'));"
+   "context": "app.js:1609: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.'));"
   },
   {
    "key": "기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.",
-   "context": "app.js:1616: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.')); / app.js:1650: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.'));"
+   "context": "app.js:1617: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.')); / app.js:1651: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.'));"
   },
   {
    "key": "도면 크기를 맞추지 못했어요. 의자 수와 누른 자리를 다시 확인해 주세요.",
-   "context": "app.js:1629: say(t('도면 크기를 맞추지 못했어요. 의자 수와 누른 자리를 다시 확인해 주세요.'));"
+   "context": "app.js:1630: say(t('도면 크기를 맞추지 못했어요. 의자 수와 누른 자리를 다시 확인해 주세요.'));"
   },
   {
    "key": "구역 바꾸기",
-   "context": "app.js:1658: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
+   "context": "app.js:1659: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
   },
   {
    "key": "'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?",
-   "context": "app.js:1658: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
+   "context": "app.js:1659: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
   },
   {
    "key": "'{name}' 구역에 의자 {n}개를 깔았어요. 다른 구역도 같은 방법으로 누르세요.",
-   "context": "app.js:1674: say(t(\"'{name}' 구역에 의자 {n}개를 깔았어요. 다른 구역도 같은 방법으로 누르세요.\", { name: editorBlockName(draft.block), n: draft.blk.cells.size }));"
+   "context": "app.js:1675: say(t(\"'{name}' 구역에 의자 {n}개를 깔았어요. 다른 구역도 같은 방법으로 누르세요.\", { name: editorBlockName(draft.block), n: draft.blk.cells.size }));"
   },
   {
    "key": "이름이 없거나 겹치는 구역이 있어요. 구역 이름을 고친 뒤 저장해 주세요.",
-   "context": "app.js:1692: say(t('이름이 없거나 겹치는 구역이 있어요. 구역 이름을 고친 뒤 저장해 주세요.'));"
+   "context": "app.js:1693: say(t('이름이 없거나 겹치는 구역이 있어요. 구역 이름을 고친 뒤 저장해 주세요.'));"
   },
   {
    "key": "의자를 하나 이상 그려 주세요.",
-   "context": "app.js:1698: say(t('의자를 하나 이상 그려 주세요.'));"
+   "context": "app.js:1699: say(t('의자를 하나 이상 그려 주세요.'));"
   },
   {
    "key": "배치도 저장",
-   "context": "app.js:1711: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return; / app.js:1718: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
+   "context": "app.js:1712: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return; / app.js:1719: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
   },
   {
    "key": "지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?",
-   "context": "app.js:1711: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return;"
+   "context": "app.js:1712: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return;"
   },
   {
    "key": "이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?",
-   "context": "app.js:1718: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
+   "context": "app.js:1719: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
   },
   {
    "key": "배치도 저장하는 중…",
-   "context": "app.js:1722: say(t('배치도 저장하는 중…'));"
+   "context": "app.js:1723: say(t('배치도 저장하는 중…'));"
   },
   {
    "key": "배치도를 저장했어요.",
-   "context": "app.js:1736: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
+   "context": "app.js:1737: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
   },
   {
    "key": "배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.",
-   "context": "app.js:1736: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
+   "context": "app.js:1737: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
   },
   {
    "key": "좌석 예약",
-   "context": "app.js:1768: $('roomName').textContent = (state && state.room) || store.conn.room || t('좌석 예약'); / links.js:131: const name = title ? title + ' ' + t('좌석 예약') : t('좌석 예약');"
+   "context": "app.js:1769: $('roomName').textContent = (state && state.room) || store.conn.room || t('좌석 예약'); / links.js:131: const name = title ? title + ' ' + t('좌석 예약') : t('좌석 예약');"
   },
   {
    "key": "{n}% 찼어요",
-   "context": "app.js:1782: $('reservedCount').textContent = open ? t('{n}% 찼어요', { n: percent }) : '';"
+   "context": "app.js:1783: $('reservedCount').textContent = open ? t('{n}% 찼어요', { n: percent }) : '';"
   },
   {
    "key": "불러오는 중",
-   "context": "app.js:1785: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:1786: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "공개 전",
-   "context": "app.js:1785: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:1786: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "예약 중",
-   "context": "app.js:1785: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:1786: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "예약 시간 아님",
-   "context": "app.js:1785: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:1786: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "배치도에 없는 자리의 내 예약 {n}개 — 관리자가 배치도를 한 번 저장하면 정리돼요",
-   "context": "app.js:1793: const ghostText = t('배치도에 없는 자리의 내 예약 {n}개 — 관리자가 배치도를 한 번 저장하면 정리돼요', { n: ghosts });"
+   "context": "app.js:1794: const ghostText = t('배치도에 없는 자리의 내 예약 {n}개 — 관리자가 배치도를 한 번 저장하면 정리돼요', { n: ghosts });"
   },
   {
    "key": "불러오는 중…",
-   "context": "app.js:1799: $('statusText').textContent = state ? statusText(state) : t('불러오는 중…');"
+   "context": "app.js:1800: $('statusText').textContent = state ? statusText(state) : t('불러오는 중…');"
   },
   {
    "key": "{n}회차",
-   "context": "app.js:1807: $('sessionText').textContent = t('{n}회차', { n: state.session || 1 });"
+   "context": "app.js:1808: $('sessionText').textContent = t('{n}회차', { n: state.session || 1 });"
   },
   {
    "key": "이 기기에서 비밀번호를 정해 뒀어요.",
-   "context": "app.js:1818: $('pinState').textContent = hasPin() ? t('이 기기에서 비밀번호를 정해 뒀어요.') : '';"
+   "context": "app.js:1819: $('pinState').textContent = hasPin() ? t('이 기기에서 비밀번호를 정해 뒀어요.') : '';"
   },
   {
    "key": "넓이",
-   "context": "app.js:1838: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
+   "context": "app.js:1839: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
   },
   {
    "key": "첫 줄 자리",
-   "context": "app.js:1845: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
+   "context": "app.js:1846: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
   },
   {
    "key": "밑그림 바꾸기",
-   "context": "app.js:1857: $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');"
+   "context": "app.js:1858: $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');"
   },
   {
    "key": "{name} 구역",
-   "context": "app.js:1863: const floor = (draft.floorCount > 1 ? floorLabel(draft.current) + ' · ' : '') + (draft.blocks.length > 1 ? t('{name} 구역', { name: editorBlockName(draft.block) }) + ' · ' : '');"
+   "context": "app.js:1864: const floor = (draft.floorCount > 1 ? floorLabel(draft.current) + ' · ' : '') + (draft.blocks.length > 1 ? t('{name} 구역', { name: editorBlockName(draft.block) }) + ' · ' : '');"
   },
   {
    "key": "{rows}줄 · 첫 줄 {cols}자리 · {angle}° · 의자 {n}개",
-   "context": "app.js:1865: ? floor + t('{rows}줄 · 첫 줄 {cols}자리 · {angle}° · 의자 {n}개', { rows: draft.rows, cols: draft.cols, angle: draft.angle, n: draft.seatCount })"
+   "context": "app.js:1866: ? floor + t('{rows}줄 · 첫 줄 {cols}자리 · {angle}° · 의자 {n}개', { rows: draft.rows, cols: draft.cols, angle: draft.angle, n: draft.seatCount })"
   },
   {
    "key": "판 {rows}줄 × {cols}칸 · 의자 {n}개",
-   "context": "app.js:1866: : floor + t('판 {rows}줄 × {cols}칸 · 의자 {n}개', { rows: draft.rows, cols: draft.cols, n: draft.seatCount });"
+   "context": "app.js:1867: : floor + t('판 {rows}줄 × {cols}칸 · 의자 {n}개', { rows: draft.rows, cols: draft.cols, n: draft.seatCount });"
   },
   {
    "key": "먼저 [밑그림 올리기] 로 그림을 깔아 주세요.",
-   "context": "app.js:1887: say(t('먼저 [밑그림 올리기] 로 그림을 깔아 주세요.'));"
+   "context": "app.js:1888: say(t('먼저 [밑그림 올리기] 로 그림을 깔아 주세요.'));"
   },
   {
    "key": "[+ 구역] 으로 구역을 더하면 옮길 수 있어요.",
-   "context": "app.js:1891: say(t('[+ 구역] 으로 구역을 더하면 옮길 수 있어요.'));"
+   "context": "app.js:1892: say(t('[+ 구역] 으로 구역을 더하면 옮길 수 있어요.'));"
   },
   {
    "key": "옮길 구역을 누른 채 끌어요.",
-   "context": "app.js:1899: if (tool === 'move') say(t('옮길 구역을 누른 채 끌어요.'));"
+   "context": "app.js:1900: if (tool === 'move') say(t('옮길 구역을 누른 채 끌어요.'));"
   },
   {
    "key": "도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.",
-   "context": "app.js:1900: if (isTraceTool()) say(t('도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.'));"
+   "context": "app.js:1901: if (isTraceTool()) say(t('도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.'));"
   },
   {
    "key": "그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.",
-   "context": "app.js:1903: say(t('그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.'));"
+   "context": "app.js:1904: say(t('그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.'));"
   },
   {
    "key": "지금 그려 둔 의자 · 물건을 다시 감쌌어요.",
-   "context": "app.js:2052: say(t('지금 그려 둔 의자 · 물건을 다시 감쌌어요.'));"
+   "context": "app.js:2053: say(t('지금 그려 둔 의자 · 물건을 다시 감쌌어요.'));"
   },
   {
    "key": "외벽을 없앴어요. [저장] 해야 반영돼요.",
-   "context": "app.js:2061: say(t('외벽을 없앴어요. [저장] 해야 반영돼요.'));"
+   "context": "app.js:2062: say(t('외벽을 없앴어요. [저장] 해야 반영돼요.'));"
   },
   {
    "key": "+ 층",
-   "context": "app.js:2093: specs.push({ text: t('+ 층'), cls: 'ghosty', run: addFloor });"
+   "context": "app.js:2094: specs.push({ text: t('+ 층'), cls: 'ghosty', run: addFloor });"
   },
   {
    "key": "{floor} 지우기",
-   "context": "app.js:2094: if (draft.floorCount > 1) specs.push({ text: t('{floor} 지우기', { floor: floorLabel(draft.current) }), run: removeFloor });"
+   "context": "app.js:2095: if (draft.floorCount > 1) specs.push({ text: t('{floor} 지우기', { floor: floorLabel(draft.current) }), run: removeFloor });"
   },
   {
    "key": "무대",
-   "context": "app.js:2279: stage.textContent = t('무대');"
+   "context": "app.js:2283: stage.textContent = t('무대');"
   },
   {
    "key": "앉을 수 없는 자리",
-   "context": "app.js:2479: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
+   "context": "app.js:2483: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
   },
   {
    "key": "장",
-   "context": "app.js:2500: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "app.js:2504: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "기본",
-   "context": "app.js:2535: return block.n || (index === 0 ? t('기본') : '?');"
+   "context": "app.js:2539: return block.n || (index === 0 ? t('기본') : '?');"
   },
   {
    "key": "통로는 {n}개까지 그을 수 있어요.",
-   "context": "app.js:2623: say(t('통로는 {n}개까지 그을 수 있어요.', { n: MAX_AISLES }));"
+   "context": "app.js:2627: say(t('통로는 {n}개까지 그을 수 있어요.', { n: MAX_AISLES }));"
   },
   {
    "key": "이 물건 지우기",
-   "context": "app.js:2755: remove.title = t('이 물건 지우기');"
+   "context": "app.js:2759: remove.title = t('이 물건 지우기');"
   },
   {
    "key": "꼭짓점은 {n}개까지예요.",
-   "context": "app.js:2806: say(t('꼭짓점은 {n}개까지예요.', { n: MAX_WALL_POINTS }));"
+   "context": "app.js:2810: say(t('꼭짓점은 {n}개까지예요.', { n: MAX_WALL_POINTS }));"
   },
   {
    "key": "'{name}' 구역을 고쳐요.",
-   "context": "app.js:3062: say(t(\"'{name}' 구역을 고쳐요.\", { name: editorBlockName(other) }));"
+   "context": "app.js:3066: say(t(\"'{name}' 구역을 고쳐요.\", { name: editorBlockName(other) }));"
   },
   {
    "key": "체험자",
-   "context": "app.js:3138: if (!$('nameInput').value.trim()) $('nameInput').value = t('체험자');"
+   "context": "app.js:3142: if (!$('nameInput').value.trim()) $('nameInput').value = t('체험자');"
   },
   {
    "key": "밝은 화면으로",
-   "context": "app.js:3277: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로')); / app.js:3278: $('themeButton').title = dark ? t('밝은 화면으로') : t('어두운 화면으로');"
+   "context": "app.js:3281: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로')); / app.js:3282: $('themeButton').title = dark ? t('밝은 화면으로') : t('어두운 화면으로');"
   },
   {
    "key": "{n}명",
@@ -1358,7 +1362,7 @@
   },
   {
    "key": "답을 읽지 못했어요.",
-   "context": "api.js:69: return fail('bad-response', t('답을 읽지 못했어요.')); / api.js:149: if (full.layoutSame) return fail('bad-response', t('답을 읽지 못했어요.'));"
+   "context": "api.js:69: return fail('bad-response', t('답을 읽지 못했어요.')); / api.js:150: if (full.layoutSame) return fail('bad-response', t('답을 읽지 못했어요.'));"
   },
   {
    "key": "확인 번호: {code} — 화면에 보이는 번호가 이것과 다르면 연결하지 마세요.",
@@ -1370,27 +1374,27 @@
   },
   {
    "key": "구역은 한 층에 {n}개까지 만들 수 있어요.",
-   "context": "geometry.js:538: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:550: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:575: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });"
+   "context": "geometry.js:564: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:576: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:601: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });"
   },
   {
    "key": "구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.",
-   "context": "geometry.js:540: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:552: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:576: if (!this.nextBlockId()) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
+   "context": "geometry.js:566: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:578: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:602: if (!this.nextBlockId()) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
   },
   {
    "key": "좌석은 {n}개까지 만들 수 있어요.",
-   "context": "geometry.js:553: if (this.seatCount + source.cells.size > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:582: if (others + count > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:805: if (this.seatCount + added > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });"
+   "context": "geometry.js:579: if (this.seatCount + source.cells.size > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:608: if (others + count > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:844: if (this.seatCount + added > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });"
   },
   {
    "key": "층은 {n}개까지 만들 수 있어요.",
-   "context": "geometry.js:681: if (this.floors.length >= MAX_FLOORS) return t('층은 {n}개까지 만들 수 있어요.', { n: MAX_FLOORS });"
+   "context": "geometry.js:719: if (this.floors.length >= MAX_FLOORS) return t('층은 {n}개까지 만들 수 있어요.', { n: MAX_FLOORS });"
   },
   {
    "key": "층을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.",
-   "context": "geometry.js:684: if (id > MAX_FLOOR_ID) return t('층을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
+   "context": "geometry.js:722: if (id > MAX_FLOOR_ID) return t('층을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
   },
   {
    "key": "물건은 {n}개까지 놓을 수 있어요.",
-   "context": "geometry.js:767: if (this.itemCount >= MAX_ITEMS) return t('물건은 {n}개까지 놓을 수 있어요.', { n: MAX_ITEMS });"
+   "context": "geometry.js:806: if (this.itemCount >= MAX_ITEMS) return t('물건은 {n}개까지 놓을 수 있어요.', { n: MAX_ITEMS });"
   },
   {
    "key": "찜콩 체험관 (demo)",

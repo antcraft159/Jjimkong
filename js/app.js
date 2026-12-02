@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const { blockOfSeat, blocksOf, makeBlock, cleanBlockName, BLOCK_NAME_MAX, MAX_BLOCKS } = window.Jjim;
-const { SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { cleanRowH, cleanStageBox, SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -494,7 +494,7 @@ function applyState(state) {
   const known = new Map();
   for (const floor of state.floors) {
     const id = floor.f | 0;
-    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, align: normalizeAlign(floor.align), aisles: Array.isArray(floor.aisles) ? floor.aisles : [], bn: cleanBlockName(floor.bn), blocks: Array.isArray(floor.blocks) ? floor.blocks : [] });
+    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, ...cleanStageBox(floor.sy, floor.sh), rh: cleanRowH(floor.rh), align: normalizeAlign(floor.align), aisles: Array.isArray(floor.aisles) ? floor.aisles : [], bn: cleanBlockName(floor.bn), blocks: Array.isArray(floor.blocks) ? floor.blocks : [] });
   }
   for (const id of [...new Set(seats.map(seat => seat.f))].sort((a, b) => a - b)) {
     if (!known.has(id)) known.set(id, { f: id, shape: 'grid', angle: 0, rows: 0, cols: 0, blocks: [] });
@@ -1446,7 +1446,7 @@ async function pickUnderlay(event) {
 async function drawFromImage(context, width, height, src) {
   let plan = null;
   try {
-    plan = recognizeLayout(context.getImageData(0, 0, width, height).data, width, height);
+    plan = recognizeLayout(context.getImageData(0, 0, width, height).data, width, height, { rowH: !lastState || lastState.canRowH });
   } catch (e) {
     plan = null;
   }
@@ -1463,7 +1463,7 @@ async function drawFromImage(context, width, height, src) {
     : t('그림에서 의자 {n}개를 찾았어요. 그림과 똑같이 그릴까요? [아니요] 를 누르면 밑그림만 깔아요.', { n: plan.placed });
   if (!await confirmBox(t('그림대로 그리기'), text)) return false;
   if (!draft || draft !== before || draft.cur !== floor || busy) return true;
-  const error = draft.replaceFloor(plan.blocks);
+  const error = draft.replaceFloor(plan);
   if (error) {
     say(error);
     return false;
@@ -1471,7 +1471,8 @@ async function drawFromImage(context, width, height, src) {
   saveUnderlay({ src, ...plan.underlay, o: 0.4, k: 1 });
   tool = 'chair';
   afterFloorChange();
-  say(t('그림대로 의자 {n}개를 그렸어요. 밑그림과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }));
+  say(t('그림대로 의자 {n}개를 그렸어요. 밑그림과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }) +
+    (lastState && !lastState.canRowH ? ' ' + t('시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.') : ''));
   render();
   return true;
 }
@@ -2190,7 +2191,10 @@ function frontRect(geo, cells, floor) {
   const stage = floor ? floor.stage : 'full';
   if (geo.isArc || stage === 'none') return null;
   const bottom = -FRONT_GAP;
-  if (stage === 'custom' && floor.sr - floor.sl >= STAGE_MIN) return { left: floor.sl, right: floor.sr, top: bottom - FRONT_HEIGHT, bottom };
+  if (stage === 'custom' && floor.sr - floor.sl >= STAGE_MIN) {
+    const box = cleanStageBox(floor.sy, floor.sh);
+    return { left: floor.sl, right: floor.sr, top: box.sy - box.sh, bottom: box.sy };
+  }
   if (cells.length === 0) return null;
   let left = Infinity, right = -Infinity;
   for (const { row, col } of cells) {
@@ -2355,14 +2359,14 @@ function viewParts(floor, cells) {
   const base = groups.get(0);
   const parts = [{
     b: 0, name: floor.bn || '', seats: base, cells: slotsOf(base),
-    geo: new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, rowsOf(base)), Math.max(floor.cols, 1), floor.align, floor.aisles)
+    geo: new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, rowsOf(base)), Math.max(floor.cols, 1), floor.align, floor.aisles).setRowH(floor.rh)
   }];
   for (const [b, list] of groups) {
     if (b === 0) continue;
     const raw = metas.get(b) || {};
     const arc = normalizeShape(raw.shape) === 'arc';
     const block = makeBlock(b, raw.n, raw.shape, raw.angle, Math.max(raw.rows | 0, rowsOf(list)), arc ? raw.cols | 0 : Math.max(raw.cols | 0, colsOf(list)),
-      raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip === true);
+      raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip === true, raw.rh);
     parts.push({ b, name: block.n, seats: list, cells: slotsOf(list), geo: SeatGeometry.forFloor(block) });
   }
   return parts;
@@ -2410,7 +2414,7 @@ function buildSeats() {
   const floor = floors.find(item => item.f === viewFloorId) || { shape: 'grid', angle: 0, rows: 0, cols: 0, blocks: [] };
   const parts = viewParts(floor, cells);
   const geo = parts[0].geo;
-  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + geo.aisles.join('/') + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' +
+  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + geo.aisles.join('/') + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' + floor.sy + ':' + floor.sh + ':' + floor.rh + ':' +
     cells.map(seat => seat.id + '/' + seat.r + '/' + seat.c + '/' + seat.label + '/' + seat.kind + '/' + seat.bench).join('|') + '#' +
     JSON.stringify([things, outline, floor.bn || '', floor.blocks || []]);
 

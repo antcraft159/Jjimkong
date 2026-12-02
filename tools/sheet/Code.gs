@@ -285,6 +285,7 @@ function buildState(device, isAdmin, knownLayoutKey) {
     canAlign: true,
     canAisle: true,
     canBlocks: true,
+    canRowH: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -958,6 +959,11 @@ function cleanBlockName(raw) {
   return Array.from(text).slice(0, 3).join('').toUpperCase();
 }
 
+function cleanRowH(raw) {
+  var rh = toInt(raw, 50);
+  return rh > 0 ? Math.min(Math.max(rh, 40), 300) : 50;
+}
+
 function cleanBlocks(rawBlocks) {
   if (!Array.isArray(rawBlocks)) {
     return [];
@@ -997,6 +1003,12 @@ function cleanBlocks(rawBlocks) {
 
     if (raw.flip === true) {
       block.flip = true;
+    }
+
+    var rh = cleanRowH(raw.rh);
+
+    if (shape === 'grid' && rh !== 50) {
+      block.rh = rh;
     }
 
     if (shape === 'arc' && raw.align === 'line') {
@@ -1060,6 +1072,12 @@ function cleanFloors(rawFloors) {
       floor.stage = raw.stage;
     }
 
+    var rowH = cleanRowH(raw.rh);
+
+    if (shape === 'grid' && rowH !== 50) {
+      floor.rh = rowH;
+    }
+
     var bn = cleanBlockName(raw.bn);
 
     if (bn !== '') {
@@ -1080,6 +1098,11 @@ function cleanFloors(rawFloors) {
         floor.stage = 'custom';
         floor.sl = sl;
         floor.sr = sr;
+
+        if (raw.sy !== undefined && raw.sh !== undefined) {
+          floor.sy = Math.min(Math.max(toInt(raw.sy, -10), -20000), 20000);
+          floor.sh = Math.min(Math.max(toInt(raw.sh, 28), 10), 2000);
+        }
       }
     }
 
