@@ -1387,7 +1387,7 @@ function underlayCorners(value) {
 }
 
 function drawUnderlay(value) {
-  if (!value) return;
+  if (!value || value.off) return;
   const image = document.createElement('img');
   image.className = 'underlay';
   image.alt = '';
@@ -1498,6 +1498,17 @@ function scaleUnderlay(factor) {
 
 function fadeUnderlay(delta) {
   changeUnderlay(value => { value.o = Math.round(clamp((Number(value.o) || 0.4) + delta, 0.1, 0.9) * 10) / 10; });
+}
+
+function toggleUnderlay() {
+  const value = underlay();
+  if (!draft || busy || !value) return;
+  const off = !value.off;
+  if (!saveUnderlay({ ...value, off })) return;
+  if (off && (tool === 'under' || isTraceTool())) tool = 'chair';
+  tracePoints = [];
+  say(off ? t('도면을 숨겼어요. 다시 보려면 [도면 보이기] 를 누르세요.') : t('도면을 다시 보여요.'));
+  render();
 }
 
 function clearUnderlay() {
@@ -1854,9 +1865,13 @@ function syncEditorControls() {
   $('blockRotValue').textContent = draft.blk.rot + '°';
   $('flipBlockButton').setAttribute('aria-pressed', String(!!draft.blk.flip));
   const under = underlay();
-  $('underlayTools').hidden = !under;
+  $('underlayTools').hidden = !under || !!under.off;
   $('underlayButtonLabel').textContent = under ? t('도면 바꾸기') : t('도면 올리기');
   $('underlayClearButton').hidden = !under;
+  $('underlayHideButton').hidden = !under;
+  $('underlayHideButton').setAttribute('aria-pressed', String(!!(under && under.off)));
+  $('underlayHideLabel').textContent = under && under.off ? t('도면 보이기') : t('도면 숨기기');
+  $('underlayHideIcon').setAttribute('href', under && under.off ? '#i-eye' : '#i-eyeoff');
   $('traceHint').hidden = !isTraceTool();
   $('traceHint').textContent = isTraceTool() ? traceStepText() : '';
   $('underlayValue').textContent = under ? Math.round((Number(under.o) || 0.4) * 100) + '%' : '';
@@ -1879,7 +1894,7 @@ function afterFloorChange() {
   if (tool === 'outline' && !draft.cur.outline) tool = 'chair';
   if (tool === 'aisle' && draft.shape !== 'arc') tool = 'chair';
   if (tool === 'move' && draft.blocks.length < 2) tool = 'chair';
-  if ((tool === 'under' || isTraceTool()) && !underlay()) tool = 'chair';
+  if ((tool === 'under' || isTraceTool()) && (!underlay() || underlay().off)) tool = 'chair';
   tracePoints = [];
 }
 
@@ -3243,6 +3258,7 @@ function wire() {
   $('underlayButton').addEventListener('click', () => $('underlayFile').click());
   $('underlayFile').addEventListener('change', pickUnderlay);
   $('underlayClearButton').addEventListener('click', clearUnderlay);
+  $('underlayHideButton').addEventListener('click', toggleUnderlay);
   $('traceForm').addEventListener('submit', submitTrace);
   $('traceTarget').addEventListener('click', event => {
     const pill = event.target.closest('[data-target]');
