@@ -2857,6 +2857,10 @@ function onFreeUp() {
   render();
 }
 
+let userZoom = 1;
+const ZOOM_MIN = 0.2;
+const ZOOM_MAX = 3;
+
 function updateZoom() {
   const inner = $('boardInner');
   const zoomBox = $('boardZoom');
@@ -2870,10 +2874,68 @@ function updateZoom() {
   const canFit = !editing() || !matchMedia('(pointer: coarse)').matches;
   let fit = width > 0 ? availableWidth / width : 1;
   if (wide && height > 0 && availableHeight > 0) fit = Math.min(fit, availableHeight / height);
-  zoom = canFit && availableWidth > 0 ? clamp(fit, MIN_ZOOM, wide ? MAX_ZOOM : 1) : 1;
+  const base = canFit && availableWidth > 0 ? clamp(fit, MIN_ZOOM, wide ? MAX_ZOOM : 1) : 1;
+  zoom = clamp(base * userZoom, ZOOM_MIN, ZOOM_MAX);
+  userZoom = zoom / base;
   inner.style.transform = zoom !== 1 ? `scale(${zoom})` : '';
   zoomBox.style.width = Math.ceil(width * zoom) + 'px';
   zoomBox.style.height = Math.ceil(height * zoom) + 'px';
+  const shown = isConnected() && width > 0 && !$('boardZoom').hidden && seatsShown();
+  $('zoomControls').hidden = !shown;
+  $('zoomValue').textContent = Math.round(zoom * 100) + '%';
+  $('zoomControls').querySelector('[data-zoom="out"]').disabled = zoom <= ZOOM_MIN + 1e-3;
+  $('zoomControls').querySelector('[data-zoom="in"]').disabled = zoom >= ZOOM_MAX - 1e-3;
+  $('zoomControls').querySelector('[data-zoom="fit"]').setAttribute('aria-pressed', String(Math.abs(userZoom - 1) < 1e-3));
+}
+
+function seatsShown() {
+  return !!$('board').firstChild;
+}
+
+function zoomAt(next, clientX, clientY) {
+  const box = $('boardScroll');
+  const area = box.getBoundingClientRect();
+  const x = clientX ?? area.left + box.clientWidth / 2;
+  const y = clientY ?? area.top + box.clientHeight / 2;
+  const before = $('boardInner').getBoundingClientRect();
+  const old = zoom;
+  const px = (x - before.left) / old;
+  const py = (y - before.top) / old;
+  userZoom = next;
+  updateZoom();
+  if (zoom === old) return;
+  const after = $('boardInner').getBoundingClientRect();
+  box.scrollLeft += after.left + px * zoom - x;
+  box.scrollTop += after.top + py * zoom - y;
+}
+
+let pinch = null;
+
+function wireZoom() {
+  $('zoomControls').addEventListener('click', event => {
+    const button = event.target.closest('[data-zoom]');
+    if (!button) return;
+    const action = button.dataset.zoom;
+    zoomAt(action === 'fit' ? 1 : userZoom * (action === 'in' ? 1.25 : 0.8));
+  });
+  $('boardScroll').addEventListener('wheel', event => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    zoomAt(userZoom * Math.exp(-clamp(event.deltaY, -60, 60) * 0.01), event.clientX, event.clientY);
+  }, { passive: false });
+  const spread = touches => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+  $('boardScroll').addEventListener('touchstart', event => {
+    if (event.touches.length === 2) pinch = { distance: spread(event.touches) || 1, start: userZoom };
+  }, { passive: true });
+  $('boardScroll').addEventListener('touchmove', event => {
+    if (!pinch || event.touches.length !== 2) return;
+    event.preventDefault();
+    const [a, b] = event.touches;
+    zoomAt(pinch.start * spread(event.touches) / pinch.distance, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+  }, { passive: false });
+  $('boardScroll').addEventListener('touchend', event => {
+    if (event.touches.length < 2) pinch = null;
+  });
 }
 
 // ───────────── 끌어서 칠하기 ─────────────
@@ -3161,6 +3223,7 @@ function wire() {
   window.addEventListener('hashchange', readHash);
   window.addEventListener('storage', onStoreChanged);
   new ResizeObserver(() => { if (isConnected()) updateZoom(); }).observe($('boardScroll'));
+  wireZoom();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
   window.addEventListener('focus', () => { if (!refreshing) refresh(true); });
   window.addEventListener('beforeunload', event => {

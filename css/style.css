@@ -665,3 +665,24 @@ dialog p { color: var(--text2); }
 .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 15px; height: 15px; flex: none; margin-right: 5px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .btn .ic { margin-right: 0; vertical-align: 0; }
+.board-panel { position: relative; }
+.board-scroll { touch-action: pan-x pan-y; }
+.zoom-ctl { position: absolute; right: 12px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
+.zoom-ctl[hidden] { display: none; }
+.zoom-btn { font: inherit; min-width: 32px; height: 30px; padding: 0 6px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font-size: 1.05rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.zoom-btn:hover:not(:disabled) { background: var(--surface2); }
+.zoom-btn:disabled { opacity: .35; cursor: default; }
+.zoom-btn.zoom-fit { min-width: 54px; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--text2); }
+.zoom-btn.zoom-fit[aria-pressed="false"] { color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.tiles > :is(.pill, .btn) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 72px; margin: 0; padding: 10px 4px 8px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface2); color: var(--text2);
+  font-size: .72rem; font-weight: 600; line-height: 1.2; text-align: center; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; box-shadow: none;
+}
+.tiles > :is(.pill, .btn) .ic { width: 26px; height: 26px; margin: 0; vertical-align: 0; stroke-width: 1.6; }
+.tiles > :is(.pill, .btn):hover:not(:disabled, [aria-checked="true"], [aria-pressed="true"]) { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.tiles > :is(.pill, .btn):is([aria-checked="true"], [aria-pressed="true"]) { background: var(--info); border-color: var(--info); color: #fff; }
+.tiles > :is(.pill, .btn):disabled { opacity: .4; }
+.tiles > [hidden] { display: none; }
