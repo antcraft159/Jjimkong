@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const { blockOfSeat, blocksOf, makeBlock, cleanBlockName, BLOCK_NAME_MAX, MAX_BLOCKS } = window.Jjim;
-const { SeatGeometry, LayoutDraft, measureTrace, fitTrace, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -1429,15 +1429,51 @@ async function pickUnderlay(event) {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const src = canvas.toDataURL('image/jpeg', 0.72);
+  if (await drawFromImage(context, canvas.width, canvas.height, src)) return;
+  if (!draft) return;
 
   const parts = draftParts();
   const box = boundsOf(parts.map(part => ({ geo: part.geo, cells: allSlots(part.geo) })), [], 0);
   const w = Math.max(400, box.maxX - box.minX);
-  const value = { src: canvas.toDataURL('image/jpeg', 0.72), x: Math.round(box.minX), y: Math.round(box.minY), w: Math.round(w), h: Math.round(w * canvas.height / canvas.width), o: 0.4 };
+  const value = { src, x: Math.round(box.minX), y: Math.round(box.minY), w: Math.round(w), h: Math.round(w * canvas.height / canvas.width), o: 0.4 };
   if (!saveUnderlay(value)) return;
   tool = 'under';
   say(t('밑그림을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));
   render();
+}
+
+async function drawFromImage(context, width, height, src) {
+  let plan = null;
+  try {
+    plan = recognizeLayout(context.getImageData(0, 0, width, height).data, width, height);
+  } catch (e) {
+    plan = null;
+  }
+  if (!plan || plan.error || plan.placed < 6) return false;
+  if (plan.blocks.length > 1 && lastState && !lastState.canBlocks) {
+    say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+    return false;
+  }
+  const before = draft;
+  const floor = draft.cur;
+  const had = draft.currentFloorSeatCount > 0 || floor.items.length > 0 || !!floor.outline;
+  const text = had
+    ? t('그림에서 의자 {n}개를 찾았어요. 지금 층의 의자 · 구역 · 외벽 · 물건을 모두 지우고 그림과 똑같이 그릴까요? [아니요] 를 누르면 밑그림만 깔아요.', { n: plan.placed })
+    : t('그림에서 의자 {n}개를 찾았어요. 그림과 똑같이 그릴까요? [아니요] 를 누르면 밑그림만 깔아요.', { n: plan.placed });
+  if (!await confirmBox(t('그림대로 그리기'), text)) return false;
+  if (!draft || draft !== before || draft.cur !== floor || busy) return true;
+  const error = draft.replaceFloor(plan.blocks);
+  if (error) {
+    say(error);
+    return false;
+  }
+  saveUnderlay({ src, ...plan.underlay, o: 0.4, k: 1 });
+  tool = 'chair';
+  afterFloorChange();
+  say(t('그림대로 의자 {n}개를 그렸어요. 밑그림과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }));
+  render();
+  return true;
 }
 
 function changeUnderlay(change) {

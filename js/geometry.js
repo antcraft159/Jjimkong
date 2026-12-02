@@ -618,6 +618,49 @@ class LayoutDraft {
     this.blk.n = cleanBlockName(name);
   }
 
+  replaceFloor(plan) {
+    const floor = this.cur;
+    const extra = plan.length - 1;
+    const free = [];
+    const used = new Set([...floor.usedBlocks, ...floor.blocks.map(block => block.b)]);
+    for (let b = 1; b <= MAX_BLOCK_ID && free.length < extra; b++) if (!used.has(b)) free.push(b);
+    if (free.length < extra) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
+    for (const block of floor.blocks) floor.usedBlocks.add(block.b);
+    let room = MAX_SEATS - (this.seatCount - this.currentFloorSeatCount);
+    const fill = (target, spec) => {
+      const geo = floorGeometry(target);
+      target.cells = new Map();
+      for (const [row, col] of spec.cells) {
+        if (room <= 0 || !geo.contains(row, col)) continue;
+        target.cells.set(key(row, col), { kind: 'chair', bench: '', blocked: false });
+        room--;
+      }
+    };
+    const base = plan[0];
+    floor.shape = normalizeShape(base.shape);
+    floor.angle = floor.shape === 'arc' ? clamp(base.angle | 0, MIN_ANGLE, MAX_ANGLE) : 0;
+    floor.rows = clamp(base.rows | 0, 1, MAX_ROWS);
+    floor.cols = clamp(base.cols | 0, 1, MAX_COLS);
+    floor.align = 'fill';
+    floor.aisles = floor.shape === 'arc' ? normalizeAisles(base.aisles, floor.angle) : [];
+    floor.stage = 'full';
+    floor.sl = 0;
+    floor.sr = 0;
+    floor.items = [];
+    floor.outline = null;
+    fill(floor, base);
+    floor.blocks = [];
+    plan.slice(1).forEach((spec, i) => {
+      const block = makeBlock(free[i], '', spec.shape, spec.angle, spec.rows, spec.cols, 'fill', spec.aisles, spec.x, spec.y, spec.rot, false);
+      floor.blocks.push(block);
+      floor.usedBlocks.add(block.b);
+      block.n = this.nextBlockName();
+      fill(block, spec);
+    });
+    this.block = 0;
+    return null;
+  }
+
   moveBlock(x, y) {
     if (this.blk === this.cur) return;
     this.blk.x = clampCoord(x);
