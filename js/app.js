@@ -72,8 +72,9 @@ function setBusy(value) {
   document.body.classList.toggle('busy', value);
   ['connectButton', 'refreshButton', 'editLayoutButton', 'nextSessionButton', 'saveLayoutButton', 'cancelEditButton',
     'publishedToggle', 'showNamesToggle', 'maxLimitToggle', 'maxMinus', 'maxPlus'].forEach(id => { $(id).disabled = value; });
-  $('editorPanel').querySelectorAll('button').forEach(b => { b.disabled = value; });
+  $('editorPanel').querySelectorAll('button, input').forEach(b => { b.disabled = value; });
   updateConnectButton();
+  if (!value && draft) syncEditorControls();
 }
 
 function needsName() {
@@ -209,6 +210,7 @@ async function dropConnection() {
   seats = [];
   floors = [];
   draft = null;
+  endDrag();
   pendingMax = null;
   viewFloorChosen = false;
   setBusy(false);
@@ -216,6 +218,23 @@ async function dropConnection() {
   $('toast').hidden = true;
   $('connectMessage').hidden = true;
   await onConnectionChanged();
+}
+
+let connDrift = false;
+
+function endDrag() {
+  freeDrag = null;
+  activePointer = null;
+  dragStart = null;
+  hidePreview();
+}
+
+async function afterEditEnds() {
+  endDrag();
+  if (!connDrift) return false;
+  connDrift = false;
+  await onStoreChanged({ key: STORE_KEY });
+  return true;
 }
 
 async function onStoreChanged(event) {
@@ -235,9 +254,11 @@ async function onStoreChanged(event) {
   const sameConn = oldConn && store.conn && oldConn.url === store.conn.url && oldConn.adminKey === store.conn.adminKey;
   if (!sameConn && draft) {
     store.conn = oldConn;
+    connDrift = true;
     render();
     return;
   }
+  connDrift = false;
   if (sameConn) {
     store.conn = oldConn;
     if (myId() !== oldId) await refresh(true);
@@ -254,6 +275,7 @@ async function onStoreChanged(event) {
   seats = [];
   floors = [];
   draft = null;
+  endDrag();
   pendingMax = null;
   viewFloorChosen = false;
   setBusy(false);
@@ -960,6 +982,7 @@ function showQr() {
 function beginEdit() {
   if (!isAdmin() || !lastState || busy) return;
   draft = LayoutDraft.fromSeats(lastState.seats, lastState.floors, lastState.items, lastState.walls);
+  pruneUnderlays();
   selectedItem = -1;
   selectedVertex = -1;
   const position = draft.toFloors().findIndex(floor => floor.f === viewFloorId);
@@ -989,6 +1012,7 @@ async function cancelEdit() {
   if (busy) return;
   draft = null;
   say('');
+  if (await afterEditEnds()) return;
   render();
   await refresh(true);
 }
@@ -1111,6 +1135,7 @@ async function removeFloor() {
     if (!await confirmBox(t('층 지우기'), t('{floor}에 그린 외벽 · 물건도 함께 지워져요. 지울까요?', { floor: name }))) return;
   }
   if (!draft || draft.cur !== floor) return;
+  if (underlay()) saveUnderlay(null);
   draft.removeCurrentFloor();
   afterFloorChange();
   say(t('{floor}을 지웠어요. [저장] 해야 반영돼요.', { floor: name }));
@@ -1204,6 +1229,10 @@ async function removeBlock() {
 function renameBlock() {
   if (!draft) return;
   const input = $('blockNameInput');
+  if (busy) {
+    input.value = draft.blk.n;
+    return;
+  }
   const name = cleanBlockName(input.value);
   if (name === draft.blk.n || !blocksSupported()) {
     input.value = draft.blk.n;
@@ -1247,25 +1276,38 @@ function flipBlock() {
   render();
 }
 
-function buildBlockPanel() {
-  const panel = $('blockPanel');
-  panel.textContent = '';
-  draft.blocks.forEach((block, index) => {
-    const pill = document.createElement('button');
-    pill.type = 'button';
-    pill.className = 'pill';
-    pill.textContent = editorBlockName(index);
-    pill.setAttribute('aria-checked', String(index === draft.block));
-    pill.addEventListener('click', () => { if (!busy) selectBlock(index); });
-    panel.appendChild(pill);
+function syncPills(panel, specs) {
+  if (!panel.pillActions) {
+    panel.addEventListener('click', event => {
+      const pill = event.target.closest('button.pill');
+      if (!pill || pill.parentNode !== panel) return;
+      const run = panel.pillActions[[...panel.children].indexOf(pill)];
+      if (run) run();
+    });
+  }
+  panel.pillActions = specs.map(spec => spec.run);
+  while (panel.children.length > specs.length) panel.lastChild.remove();
+  specs.forEach((spec, index) => {
+    let pill = panel.children[index];
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.type = 'button';
+      panel.appendChild(pill);
+    }
+    pill.className = 'pill' + (spec.cls ? ' ' + spec.cls : '');
+    if (pill.textContent !== spec.text) pill.textContent = spec.text;
+    pill.setAttribute('aria-checked', String(!!spec.checked));
+    pill.disabled = !!spec.disabled;
   });
-  const add = document.createElement('button');
-  add.type = 'button';
-  add.className = 'pill ghosty';
-  add.textContent = t('+ 구역');
-  add.disabled = busy || draft.blocks.length > MAX_BLOCKS;
-  add.addEventListener('click', addBlock);
-  panel.appendChild(add);
+}
+
+function buildBlockPanel() {
+  const specs = draft.blocks.map((block, index) => ({
+    text: editorBlockName(index), checked: index === draft.block, disabled: busy,
+    run: () => { if (!busy) selectBlock(index); }
+  }));
+  specs.push({ text: t('+ 구역'), cls: 'ghosty', disabled: busy || draft.blocks.length > MAX_BLOCKS, run: addBlock });
+  syncPills($('blockPanel'), specs);
 }
 
 function onBlockDown(event) {
@@ -1318,6 +1360,25 @@ function saveUnderlay(value) {
     say(t('밑그림이 너무 커서 이 브라우저에 담지 못했어요. 다른 층의 밑그림을 지우거나 더 작은 그림으로 해 주세요.'));
     return false;
   }
+}
+
+function pruneUnderlays() {
+  if (!store.conn || !draft) return;
+  const prefix = store.conn.url + '#';
+  const ids = new Set(draft.floors.map(floor => String(floor.id)));
+  const all = { ...readUnderlays() };
+  let changed = false;
+  for (const key of Object.keys(all)) {
+    if (key.startsWith(prefix) && !ids.has(key.slice(prefix.length))) {
+      delete all[key];
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  try {
+    localStorage.setItem(UNDER_KEY, JSON.stringify(all));
+    underCache = all;
+  } catch (e) { /* 개인 창 등 */ }
 }
 
 function underlayCorners(value) {
@@ -1476,6 +1537,7 @@ async function saveLayoutNow() {
   viewFloorChosen = true;
   draft = null;
   say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));
+  if (await afterEditEnds()) return;
   render();
   await refresh(false);
 }
@@ -1813,49 +1875,44 @@ function deleteSelected() {
 
 function buildFloorPanel() {
   const panel = $('floorPanel');
-  panel.textContent = '';
-
-  const addPill = (text, checked, onClick) => {
-    const pill = document.createElement('button');
-    pill.type = 'button';
-    pill.className = 'pill';
-    pill.textContent = text;
-    pill.setAttribute('aria-checked', String(checked));
-    pill.addEventListener('click', onClick);
-    panel.appendChild(pill);
-    return pill;
-  };
+  const specs = [];
 
   if (editing()) {
     for (let position = 0; position < draft.floorCount; position++) {
-      addPill(floorLabel(position), position === draft.current, () => {
-        if (busy || position === draft.current) return;
-        draft.selectFloor(position);
-        afterFloorChange();
-        render();
+      specs.push({
+        text: floorLabel(position), checked: position === draft.current, run: () => {
+          if (busy || !draft || position === draft.current || position >= draft.floorCount) return;
+          draft.selectFloor(position);
+          afterFloorChange();
+          render();
+        }
       });
     }
-    const add = addPill(t('+ 층'), false, addFloor);
-    add.classList.add('ghosty');
-    if (draft.floorCount > 1) addPill(t('{floor} 지우기', { floor: floorLabel(draft.current) }), false, removeFloor);
+    specs.push({ text: t('+ 층'), cls: 'ghosty', run: addFloor });
+    if (draft.floorCount > 1) specs.push({ text: t('{floor} 지우기', { floor: floorLabel(draft.current) }), run: removeFloor });
+    syncPills(panel, specs);
     panel.hidden = false;
     return;
   }
 
   if (floors.length <= 1 || seats.length === 0) {
+    syncPills(panel, []);
     panel.hidden = true;
     return;
   }
 
   floors.forEach((floor, position) => {
     const mine = seats.some(seat => seat.f === floor.f && seat.state === 'mine');
-    addPill(floorLabel(position) + (mine ? ' · ' + t('내 자리') : ''), floor.f === viewFloorId, () => {
-      if (floor.f === viewFloorId) return;
-      viewFloorId = floor.f;
-      viewFloorChosen = true;
-      render();
+    specs.push({
+      text: floorLabel(position) + (mine ? ' · ' + t('내 자리') : ''), checked: floor.f === viewFloorId, run: () => {
+        if (floor.f === viewFloorId) return;
+        viewFloorId = floor.f;
+        viewFloorChosen = true;
+        render();
+      }
     });
   });
+  syncPills(panel, specs);
   panel.hidden = false;
 }
 
@@ -2580,7 +2637,7 @@ function onFreeDown(event) {
       return true;
     }
     selectedItem = draft.cur.items.length - 1;
-    freeDrag = { type: 'item', dx: 0, dy: 0 };
+    freeDrag = { type: 'item', dx: 0, dy: 0, created: true };
   }
   drawFree();
   return true;
@@ -2600,6 +2657,7 @@ function onFreeMove(event) {
   }
   const point = boardPoint(event);
   if (freeDrag.type === 'stage') {
+    if (draft.cur.stage !== 'custom') setCustomStage(freeDrag.rect.left, freeDrag.rect.right);
     const x = Math.round(point.x / 5) * 5;
     if (freeDrag.side === 'l') draft.cur.sl = Math.min(x, draft.cur.sr - STAGE_MIN);
     else draft.cur.sr = Math.max(x, draft.cur.sl + STAGE_MIN);
@@ -2697,6 +2755,10 @@ let activePointer = null;
 
 function onPointerDown(event) {
   if (!editing() || busy || $('panToggle').checked || event.button !== 0) return;
+  if (document.activeElement === $('blockNameInput')) {
+    renameBlock();
+    $('blockNameInput').blur();
+  }
   if (activePointer !== null) {
     if (event.pointerId !== activePointer) onPointerCancel();
     return;
@@ -2705,8 +2767,7 @@ function onPointerDown(event) {
     const handle = event.target.closest('.stage-handle');
     const rect = handle && editorFrontRect();
     if (rect) {
-      setCustomStage(rect.left, rect.right);
-      freeDrag = { type: 'stage', side: handle.dataset.side };
+      freeDrag = { type: 'stage', side: handle.dataset.side, rect };
       activePointer = event.pointerId;
       $('board').setPointerCapture(event.pointerId);
       event.preventDefault();
@@ -2745,6 +2806,10 @@ function onPointerDown(event) {
 
 function onPointerMove(event) {
   if (event.pointerId !== activePointer) return;
+  if (!draft) {
+    endDrag();
+    return;
+  }
   if (freeDrag) {
     onFreeMove(event);
     return;
@@ -2774,7 +2839,12 @@ function onPointerUp(event) {
 function onPointerCancel(event) {
   if (event && event.pointerId !== activePointer) return;
   activePointer = null;
-  if (freeDrag && ['aisle', 'block', 'under'].includes(freeDrag.type)) {
+  if (freeDrag && freeDrag.type === 'item' && freeDrag.created && draft && draft.cur.items[selectedItem]) {
+    draft.removeItem(selectedItem);
+    selectedItem = -1;
+    freeDrag = null;
+    render();
+  } else if (freeDrag && ['aisle', 'block', 'under'].includes(freeDrag.type)) {
     freeDrag = null;
     render();
   } else if (freeDrag) onFreeUp();

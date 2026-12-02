@@ -657,3 +657,5 @@ dialog p { color: var(--text2); }
 .seat .lb.long { font-size: 10px; letter-spacing: -.03em; }
 .seat .lb.longer { font-size: 9px; letter-spacing: -.05em; }
 #blockTools .row, #underlayTools .seg { margin-top: 8px; }
+#blockPoseBox .stepper { flex-wrap: wrap; }
+#blockPoseBox .stepper-ctl { flex-wrap: wrap; justify-content: flex-end; }
