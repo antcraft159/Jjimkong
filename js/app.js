@@ -1246,7 +1246,7 @@ function renameBlock() {
   }
   if (name && draft.blocks.some((block, index) => index !== draft.block && block.n === name)) {
     input.value = draft.blk.n;
-    say(t("'{name}' 이름의 구역이 이미 있어요. 자리 이름이 겹치지 않게 다른 이름을 써 주세요.", { name }));
+    say(t("'{name}' 이름의 구역이 이미 있어요. 다른 이름을 써 주세요.", { name }));
     return;
   }
   draft.setBlockName(name);
@@ -2383,11 +2383,9 @@ function buildSeats() {
     geometry = geo;
     builtKey = shapeKey;
     const front = frontRect(geo, parts[0].cells, floor);
-    const names = blockNames(parts, -1, front);
-    layOut(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front), ...names.map(name => [name.x, name.y])]);
+    layOut(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front)]);
     drawOutline(outline, false);
     drawFront(front);
-    drawBlockNames(names);
 
     for (const part of parts) {
       const benchCells = new Set(part.seats.filter(seat => seat.kind === 'pew' && seat.bench).map(seat => seat.r + ',' + seat.c + ',' + seat.bench));

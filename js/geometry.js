@@ -362,10 +362,6 @@ function blocksOf(floor) {
   return [floor, ...(floor.blocks || [])];
 }
 
-function blockLabel(name, row, number) {
-  return name + '-' + row + '-' + number;
-}
-
 const key = (row, col) => row + ',' + col;
 const clampCoord = value => clamp(Math.round(value), -COORD_LIMIT, COORD_LIMIT);
 
@@ -839,6 +835,7 @@ class LayoutDraft {
 
     this.floors.forEach((floor, position) => {
       const prefix = manyFloors ? floorName(position) + ' ' : '';
+      let rowIndex = -1;
       for (const block of blocksOf(floor)) {
         const entries = [...block.cells.entries()]
           .map(([k, cell]) => {
@@ -847,7 +844,6 @@ class LayoutDraft {
           })
           .sort((a, b) => a.row - b.row || a.col - b.col);
 
-        let rowIndex = -1;
         let lastRow = null;
         let number = 1;
 
@@ -869,7 +865,7 @@ class LayoutDraft {
             r: row,
             c: col,
             f: floor.id,
-            label: prefix + (block.n ? blockLabel(block.n, rowIndex + 1, number++) : rowName(rowIndex) + (number++)),
+            label: prefix + rowName(rowIndex) + (number++),
             blocked: cell.blocked,
             kind: cell.kind,
             bench
