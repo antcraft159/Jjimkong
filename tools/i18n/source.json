@@ -182,7 +182,7 @@
   },
   {
    "key": "앉을 수 없음",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#toolPanel.seg > button.pill"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill"
   },
   {
    "key": "책상",
@@ -190,7 +190,7 @@
   },
   {
    "key": "장의자",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#toolPanel.seg > button.pill / 의자 종류: 여러 명이 앉는 긴 의자(pew)"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill / 의자 종류: 여러 명이 앉는 긴 의자(pew)"
   },
   {
    "key": "보조",
@@ -198,11 +198,11 @@
   },
   {
    "key": "출입문",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#itemPanel.seg > button.pill / 배치도 물건 이름: 출입문(door)"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button.pill / 배치도 물건 이름: 출입문(door)"
   },
   {
    "key": "창문",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#itemPanel.seg > button.pill / 배치도 물건 이름: 창문(window)"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button.pill / 배치도 물건 이름: 창문(window)"
   },
   {
    "key": "앞 (강단)",
@@ -282,19 +282,19 @@
   },
   {
    "key": "1인 의자",
-   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg > button.pill / 의자 종류: 혼자 앉는 의자"
+   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill / 의자 종류: 혼자 앉는 의자"
   },
   {
    "key": "책상 의자",
-   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg > button.pill / 의자 종류: 책상이 붙은 의자"
+   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill / 의자 종류: 책상이 붙은 의자"
   },
   {
    "key": "보조 의자",
-   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg > button.pill / 의자 종류: 임시로 놓는 보조 의자"
+   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill / 의자 종류: 임시로 놓는 보조 의자"
   },
   {
    "key": "통로 (지우기)",
-   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg > button.pill"
+   "context": "화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill"
   },
   {
    "key": "외벽 · 물건",
@@ -302,27 +302,27 @@
   },
   {
    "key": "외벽",
-   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg > button.pill"
+   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button.pill"
   },
   {
    "key": "강대상",
-   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg > button#stageToolButton.pill / 배치도 물건 이름: 설교자가 서는 받침대(pulpit/lectern)"
+   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button#stageToolButton.pill / 배치도 물건 이름: 설교자가 서는 받침대(pulpit/lectern)"
   },
   {
    "key": "에어컨",
-   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg > button.pill / 배치도 물건 이름: 에어컨"
+   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button.pill / 배치도 물건 이름: 에어컨"
   },
   {
    "key": "TV · 화면",
-   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg > button.pill / 배치도 물건 이름: TV/프로젝터 화면"
+   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button.pill / 배치도 물건 이름: TV/프로젝터 화면"
   },
   {
    "key": "스피커",
-   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg > button.pill / 배치도 물건 이름: 스피커"
+   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button.pill / 배치도 물건 이름: 스피커"
   },
   {
    "key": "기둥",
-   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg > button.pill / 배치도 물건 이름: 기둥(pillar)"
+   "context": "화면 글자 div#editorPanel.editor > div#itemPanel.seg.tiles > button.pill / 배치도 물건 이름: 기둥(pillar)"
   },
   {
    "key": "동그라미(꼭짓점)를 끌어 옮기세요. 변 가운데 작은 점을 끌면 꼭짓점이 생겨요. 꼭짓점을 두 번 누르면 지워져요.",
@@ -382,11 +382,11 @@
   },
   {
    "key": "구역 옮기기",
-   "context": "화면 글자 div#blockPoseBox > div.seg.row > button.pill"
+   "context": "화면 글자 div#blockPoseBox > div.seg.row.tiles > button.pill"
   },
   {
    "key": "좌우 뒤집기",
-   "context": "화면 글자 div#blockPoseBox > div.seg.row > button#flipBlockButton.btn.small"
+   "context": "화면 글자 div#blockPoseBox > div.seg.row.tiles > button#flipBlockButton.btn.small"
   },
   {
    "key": "돌리기",
@@ -394,15 +394,15 @@
   },
   {
    "key": "복사",
-   "context": "화면 글자 div#blockTools.free-help > div.row > button#copyBlockButton.btn.small"
+   "context": "화면 글자 div#blockTools.free-help > div.row.tiles > button#copyBlockButton.btn.small"
   },
   {
    "key": "뒤집어 복사",
-   "context": "화면 글자 div#blockTools.free-help > div.row > button#mirrorBlockButton.btn.small"
+   "context": "화면 글자 div#blockTools.free-help > div.row.tiles > button#mirrorBlockButton.btn.small"
   },
   {
    "key": "구역 지우기",
-   "context": "화면 글자 div#blockTools.free-help > div.row > button#removeBlockButton.btn.small.ghost / app.js:1221: if (block.cells.size > 0 && !await confirmBox(t('구역 지우기'), t(\"'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?\", { name, n: block.cells.size }))) return;"
+   "context": "화면 글자 div#blockTools.free-help > div.row.tiles > button#removeBlockButton.btn.small.ghost / app.js:1221: if (block.cells.size > 0 && !await confirmBox(t('구역 지우기'), t(\"'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?\", { name, n: block.cells.size }))) return;"
   },
   {
    "key": "모양",
@@ -410,15 +410,15 @@
   },
   {
    "key": "네모",
-   "context": "화면 글자 div#editorPanel.editor > div#shapePanel.seg > button.pill"
+   "context": "화면 글자 div#editorPanel.editor > div#shapePanel.seg.tiles > button.pill"
   },
   {
    "key": "부채꼴",
-   "context": "화면 글자 div#editorPanel.editor > div#shapePanel.seg > button.pill"
+   "context": "화면 글자 div#editorPanel.editor > div#shapePanel.seg.tiles > button.pill"
   },
   {
    "key": "원형",
-   "context": "화면 글자 div#editorPanel.editor > div#shapePanel.seg > button.pill"
+   "context": "화면 글자 div#editorPanel.editor > div#shapePanel.seg.tiles > button.pill"
   },
   {
    "key": "각도",
@@ -442,11 +442,11 @@
   },
   {
    "key": "통로 긋기",
-   "context": "화면 글자 div#alignBox > div.seg > button.pill"
+   "context": "화면 글자 div#alignBox > div.seg.tiles > button.pill"
   },
   {
    "key": "통로 없애기",
-   "context": "화면 글자 div#alignBox > div.seg > button#clearAislesButton.btn.small.ghost / app.js:1087: if (!await confirmBox(t('통로 없애기'), t('그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.'))) return;"
+   "context": "화면 글자 div#alignBox > div.seg.tiles > button#clearAislesButton.btn.small.ghost / app.js:1087: if (!await confirmBox(t('통로 없애기'), t('그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.'))) return;"
   },
   {
    "key": "무대에서 뒤로 곧게 뻗는 통로예요. 빈 곳을 누르면 생기고, 통로 선을 끌면 옮겨지고, 한 번 누르면 지워져요.",
@@ -470,27 +470,27 @@
   },
   {
    "key": "밑그림 올리기",
-   "context": "화면 글자 div.row > button#underlayButton.btn.small > span#underlayButtonLabel / app.js:1821: $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');"
+   "context": "화면 글자 div.row.tiles > button#underlayButton.btn.small > span#underlayButtonLabel / app.js:1821: $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');"
   },
   {
    "key": "밑그림 지우기",
-   "context": "화면 글자 div#editorPanel.editor > div.row > button#underlayClearButton.btn.small.ghost"
-  },
-  {
-   "key": "밑그림 옮기기",
-   "context": "화면 글자 div#underlayTools > div.seg > button.pill"
+   "context": "화면 글자 div#editorPanel.editor > div.row.tiles > button#underlayClearButton.btn.small.ghost"
   },
   {
    "key": "도면의 의자 몇 개를 누르면 그 자리에 구역이 생겨요.",
    "context": "화면 글자 div#editorPanel.editor > div#underlayTools > p.muted"
   },
   {
+   "key": "밑그림 옮기기",
+   "context": "화면 글자 div#underlayTools > div.seg.tiles > button.pill"
+  },
+  {
    "key": "네모 구역 따라 만들기",
-   "context": "화면 글자 div#underlayTools > div.seg > button.pill"
+   "context": "화면 글자 div#underlayTools > div.seg.tiles > button.pill"
   },
   {
    "key": "부채꼴 구역 따라 만들기",
-   "context": "화면 글자 div#underlayTools > div.seg > button.pill"
+   "context": "화면 글자 div#underlayTools > div.seg.tiles > button.pill"
   },
   {
    "key": "크기",
@@ -562,7 +562,7 @@
   },
   {
    "key": "어두운 화면으로",
-   "context": "title 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / aria-label 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / app.js:3178: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로'));"
+   "context": "title 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / aria-label 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / app.js:3241: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로'));"
   },
   {
    "key": "예: 김찜콩",
@@ -571,6 +571,18 @@
   {
    "key": "초대 링크나 https://script.google.com/macros/s/…/exec",
    "context": "placeholder 속성 div.panel > label.field > textarea#codeInput"
+  },
+  {
+   "key": "축소",
+   "context": "title 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn / aria-label 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn"
+  },
+  {
+   "key": "화면에 맞추기",
+   "context": "title 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn.zoom-fit / aria-label 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn.zoom-fit"
+  },
+  {
+   "key": "확대",
+   "context": "title 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn / aria-label 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn"
   },
   {
    "key": "관리자 공지의 확인 번호와 같아야 진짜 좌석 예약이에요",
@@ -586,7 +598,7 @@
   },
   {
    "key": "도구",
-   "context": "aria-label 속성 div#adminPanel.panel.admin > div#editorPanel.editor > div#toolPanel.seg"
+   "context": "aria-label 속성 div#adminPanel.panel.admin > div#editorPanel.editor > div#toolPanel.seg.tiles"
   },
   {
    "key": "구역 이름",
@@ -1274,15 +1286,15 @@
   },
   {
    "key": "'{name}' 구역을 고쳐요.",
-   "context": "app.js:2964: say(t(\"'{name}' 구역을 고쳐요.\", { name: editorBlockName(other) }));"
+   "context": "app.js:3026: say(t(\"'{name}' 구역을 고쳐요.\", { name: editorBlockName(other) }));"
   },
   {
    "key": "체험자",
-   "context": "app.js:3040: if (!$('nameInput').value.trim()) $('nameInput').value = t('체험자');"
+   "context": "app.js:3102: if (!$('nameInput').value.trim()) $('nameInput').value = t('체험자');"
   },
   {
    "key": "밝은 화면으로",
-   "context": "app.js:3178: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로')); / app.js:3179: $('themeButton').title = dark ? t('밝은 화면으로') : t('어두운 화면으로');"
+   "context": "app.js:3241: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로')); / app.js:3242: $('themeButton').title = dark ? t('밝은 화면으로') : t('어두운 화면으로');"
   },
   {
    "key": "{n}명",
