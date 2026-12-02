@@ -47,6 +47,7 @@ var SEAT_KINDS = ['chair', 'desk', 'pew', 'extra'];
 
 var SEAT_SHAPES = ['grid', 'arc'];
 var MAX_FLOORS = 9;
+var MAX_BLOCKS = 16;
 
 var MAX_NAME_LENGTH = 20;
 var MAX_SEATS = 2000;
@@ -283,6 +284,7 @@ function buildState(device, isAdmin, knownLayoutKey) {
     canUnlimit: true,
     canAlign: true,
     canAisle: true,
+    canBlocks: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -682,7 +684,7 @@ function saveLayout(rawSeats, rawFloors, rawItems, rawWalls) {
       throw userError('bad-request', '없는 층의 자리가 있습니다: ' + id);
     }
 
-    rows.push([id, row, col, safeCell(sliceChars(String(raw.label || id), 8)), raw.blocked === true, kind, bench, floor]);
+    rows.push([id, row, col, safeCell(sliceChars(String(raw.label || id), 12)), raw.blocked === true, kind, bench, floor]);
   });
 
   var items = Array.isArray(rawItems) ? cleanItems(rawItems, floors, true) : null;
@@ -945,6 +947,68 @@ function cleanAisles(rawAisles, angle) {
   });
 }
 
+function cleanBlockName(raw) {
+  var text = String(raw || '').replace(/[^A-Za-z0-9가-힣]/g, '');
+  return Array.from(text).slice(0, 3).join('').toUpperCase();
+}
+
+function cleanBlocks(rawBlocks) {
+  if (!Array.isArray(rawBlocks)) {
+    return [];
+  }
+
+  if (rawBlocks.length > MAX_BLOCKS) {
+    throw userError('too-many', '구역은 한 층에 ' + (MAX_BLOCKS + 1) + '개까지 만들 수 있습니다.');
+  }
+
+  var seen = {};
+
+  return rawBlocks.map(function (raw) {
+    var b = toInt(raw && raw.b, -1);
+
+    if (b < 1 || b > 99 || seen[b]) {
+      throw userError('bad-request', '구역을 읽지 못했습니다.');
+    }
+
+    seen[b] = true;
+    var shape = SEAT_SHAPES.indexOf(String(raw.shape || '')) >= 0 ? String(raw.shape) : 'grid';
+    var rot = Math.round(Number(raw.rot) || 0) % 360;
+
+    if (rot > 180) { rot -= 360; }
+    if (rot <= -180) { rot += 360; }
+
+    var block = {
+      b: b,
+      n: cleanBlockName(raw.n),
+      shape: shape,
+      angle: shape === 'arc' ? Math.min(Math.max(toInt(raw.angle, 120), 30), 360) : 0,
+      rows: Math.min(Math.max(toInt(raw.rows, 4), 1), 99),
+      cols: Math.min(Math.max(toInt(raw.cols, 8), 1), 99),
+      x: Math.min(Math.max(toInt(raw.x, 0), -20000), 20000),
+      y: Math.min(Math.max(toInt(raw.y, 0), -20000), 20000),
+      rot: rot
+    };
+
+    if (raw.flip === true) {
+      block.flip = true;
+    }
+
+    if (shape === 'arc' && raw.align === 'line') {
+      block.align = 'line';
+    }
+
+    if (shape === 'arc') {
+      var aisles = cleanAisles(raw.aisles, block.angle);
+
+      if (aisles.length > 0) {
+        block.aisles = aisles;
+      }
+    }
+
+    return block;
+  });
+}
+
 function cleanFloors(rawFloors) {
   if (!Array.isArray(rawFloors)) {
     return [];
@@ -988,6 +1052,18 @@ function cleanFloors(rawFloors) {
 
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) {
       floor.stage = raw.stage;
+    }
+
+    var bn = cleanBlockName(raw.bn);
+
+    if (bn !== '') {
+      floor.bn = bn;
+    }
+
+    var blocks = cleanBlocks(raw.blocks);
+
+    if (blocks.length > 0) {
+      floor.blocks = blocks;
     }
 
     if (shape === 'grid' && raw.stage === 'custom') {
