@@ -343,7 +343,7 @@ textarea { resize: vertical; font-size: .88rem; word-break: break-all; }
   transition: border-color .12s, background .12s, transform .12s;
 }
 button.seat:hover { border-color: var(--accent); transform: translateY(-1px); }
-.seat .lb { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.seat .lb { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .seat .nm { font-size: 10px; max-width: 54px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat .txt { display: flex; flex-direction: column; align-items: center; }
 .seat.desk { border-top-width: 4px; }
@@ -654,5 +654,6 @@ dialog p { color: var(--text2); }
 .board[data-tool="move"], .board[data-tool="under"] { cursor: grab; }
 .stepper .btn.small[data-turn] { width: auto; padding: 0 7px; }
 .block-input { width: 72px; text-align: center; text-transform: uppercase; font-weight: 700; }
-.seat .lb.long { font-size: 10px; letter-spacing: -.02em; }
+.seat .lb.long { font-size: 10px; letter-spacing: -.03em; }
+.seat .lb.longer { font-size: 9px; letter-spacing: -.05em; }
 #blockTools .row, #underlayTools .seg { margin-top: 8px; }

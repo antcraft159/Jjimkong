@@ -147,25 +147,41 @@ class SeatGeometry {
     const sections = this.sectionsOf(row);
     const first = this.line && row > 0 ? this.sectionsOf(0) : null;
     const pitch = CELL_W / this.rowRadius(row);
-    angles = [];
-    sections.forEach((section, i) => {
+    const counts = sections.map((section, i) => {
       let count = section.count;
       if (first && count > 0 && (count - first[i].count) % 2 !== 0) count--;
+      return count;
+    });
+    let total = counts.reduce((sum, count) => sum + count, 0);
+    while (total > MAX_ARC_SEATS) {
+      const i = counts.indexOf(Math.max(...counts));
+      const step = first && counts[i] >= 2 ? 2 : 1;
+      counts[i] -= step;
+      total -= step;
+    }
+    angles = [];
+    sections.forEach((section, i) => {
       const center = (section.lo + section.hi) / 2;
-      for (let k = 0; k < count && angles.length < MAX_ARC_SEATS; k++) angles.push(center + (k + 0.5 - count / 2) * pitch);
+      for (let k = 0; k < counts[i]; k++) angles.push(center + (k + 0.5 - counts[i] / 2) * pitch);
     });
     this.rowAngles.set(row, angles);
     return angles;
   }
 
-  nearestCol(row, phi) {
+  nearestCol(row, phi, skip = null) {
     let col = -1;
     let best = Infinity;
-    this.anglesOf(row).forEach((a, i) => {
-      const gap = angleGap(a, phi);
+    for (let i = 0; i < this.capacity(row); i++) {
+      if (skip && skip.has(i)) continue;
+      const gap = angleGap(this.angleOf(row, i), phi);
       if (gap < best) { best = gap; col = i; }
-    });
+    }
     return col;
+  }
+
+  inAisle(row, phi) {
+    const half = AISLE_W / 2 / this.rowRadius(row);
+    return this.aisles.some(deg => angleGap(deg * Math.PI / 180, phi) < half);
   }
 
   aisleSpan() {
@@ -632,15 +648,18 @@ class LayoutDraft {
     const entries = [...blk.cells.entries()]
       .map(([k, cell]) => [...k.split(',').map(Number), cell])
       .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const taken = new Map();
     for (const [row, col, cell] of entries) {
       const phi = before.angleOf(row, col);
-      const best = after.nearestCol(row, phi);
-      const target = key(row, best);
-      if (best < 0 || angleGap(after.angleOf(row, best), phi) > CELL_W / 2 / after.rowRadius(row) || moved.has(target)) {
+      if (!taken.has(row)) taken.set(row, new Set());
+      const used = taken.get(row);
+      const best = after.inAisle(row, phi) ? -1 : after.nearestCol(row, phi, used);
+      if (best < 0) {
         lost++;
         continue;
       }
-      moved.set(target, cell);
+      used.add(best);
+      moved.set(key(row, best), cell);
     }
     blk.cells = moved;
     return lost;

@@ -692,6 +692,12 @@ function saveLayout(rawSeats, rawFloors, rawItems, rawWalls) {
 
   var seatTab = sheet(TAB_SEATS);
   clearBody(seatTab);
+
+  if (rows.length > 0) {
+    ensureRows(seatTab, rows.length + 1);
+    seatTab.getRange(2, 4, rows.length, 1).setNumberFormat('@');
+  }
+
   writeBody(seatTab, rows);
 
   var blocked = {};

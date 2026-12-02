@@ -457,7 +457,7 @@ function applyState(state) {
       name = reservation.name || '';
     }
     return {
-      id: seat.id, r: seat.r | 0, c: seat.c | 0, f: seat.f | 0, label: String(seat.label || seat.id),
+      id: seat.id, r: seat.r | 0, c: seat.c | 0, f: seat.f | 0, label: localLabel(String(seat.label || seat.id)), short: shortLabel(String(seat.label || seat.id)),
       kind: normalizeKind(seat.kind), bench: seat.bench || '', state: stateName, name
     };
   });
@@ -2039,9 +2039,29 @@ function addCell(geo, row, col, content, b = 0) {
   return { cell, rotation };
 }
 
+const FLOOR_PREFIX = /^(\d+)층 (.+)$/;
+
 function shortLabel(label) {
-  const space = label.indexOf(' ');
-  return space > 0 && label.slice(0, space).endsWith('층') ? label.slice(space + 1) : label;
+  const match = FLOOR_PREFIX.exec(label);
+  return match ? match[2] : label;
+}
+
+function localLabel(label) {
+  const match = FLOOR_PREFIX.exec(label);
+  return match ? t('{n}층', { n: Number(match[1]) }) + ' ' + match[2] : label;
+}
+
+let centerPending = false;
+
+function centerBoard() {
+  if (!centerPending) return;
+  requestAnimationFrame(() => {
+    const scroll = $('boardScroll');
+    if (!centerPending || editing() || scroll.clientWidth === 0) return;
+    centerPending = false;
+    const spare = scroll.scrollWidth - scroll.clientWidth;
+    if (spare > 0) scroll.scrollLeft = spare / 2;
+  });
 }
 
 function buildBoard() {
@@ -2058,6 +2078,7 @@ function buildBoard() {
   $('emptyText').hidden = hasAnything;
   $('boardZoom').hidden = !hasAnything;
   updateZoom();
+  centerBoard();
 }
 
 const slotsOf = list => list.map(seat => ({ row: seat.r, col: seat.c }));
@@ -2166,13 +2187,7 @@ function buildSeats() {
 
     drawThings(things, outline, false);
 
-    if (geo.isArc) {
-      requestAnimationFrame(() => {
-        const scroll = $('boardScroll');
-        const spare = scroll.scrollWidth - scroll.clientWidth;
-        if (spare > 0) scroll.scrollLeft = spare / 2;
-      });
-    }
+    centerPending = parts.some(part => part.geo.isArc);
   }
 
   for (const seat of cells) {
@@ -2189,8 +2204,9 @@ function buildSeats() {
     txt.textContent = '';
     const lb = document.createElement('span');
     lb.className = 'lb';
-    lb.textContent = seat.state === 'blocked' ? '×' : shortLabel(seat.label);
-    lb.classList.toggle('long', lb.textContent.length > 5);
+    lb.textContent = seat.state === 'blocked' ? '×' : seat.short;
+    lb.classList.toggle('long', lb.textContent.length > 5 && lb.textContent.length <= 7);
+    lb.classList.toggle('longer', lb.textContent.length > 7);
     txt.appendChild(lb);
 
     const sub = seat.state === 'mine' ? (seat.name || t('내 자리'))
