@@ -683,6 +683,6 @@ dialog p { color: var(--text2); }
 }
 .tiles > :is(.pill, .btn) .ic { width: 26px; height: 26px; margin: 0; vertical-align: 0; stroke-width: 1.6; }
 .tiles > :is(.pill, .btn):hover:not(:disabled, [aria-checked="true"], [aria-pressed="true"]) { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
-.tiles > :is(.pill, .btn):is([aria-checked="true"], [aria-pressed="true"]) { background: var(--info); border-color: var(--info); color: #fff; }
+.tiles > :is(.pill, .btn):is([aria-checked="true"], [aria-pressed="true"]) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .tiles > :is(.pill, .btn):disabled { opacity: .4; }
 .tiles > [hidden] { display: none; }
