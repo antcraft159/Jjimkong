@@ -1818,7 +1818,7 @@ function syncEditorControls() {
   $('flipBlockButton').setAttribute('aria-pressed', String(!!draft.blk.flip));
   const under = underlay();
   $('underlayTools').hidden = !under;
-  $('underlayButton').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');
+  $('underlayButtonLabel').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');
   $('underlayClearButton').hidden = !under;
   $('traceHint').hidden = !isTraceTool();
   $('traceHint').textContent = isTraceTool() ? traceStepText() : '';
