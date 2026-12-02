@@ -574,6 +574,42 @@ class LayoutDraft {
     return null;
   }
 
+  traceBlock(spec, asNew) {
+    if (asNew) {
+      if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });
+      if (!this.nextBlockId()) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');
+    }
+    const geo = new SeatGeometry(spec.shape, spec.angle, spec.rows, spec.cols);
+    let count = 0;
+    for (let row = 0; row < geo.rows; row++) count += geo.capacity(row);
+    const others = this.seatCount - (asNew ? 0 : this.blk.cells.size);
+    if (others + count > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });
+    if (asNew) {
+      const b = this.nextBlockId();
+      this.cur.blocks.push(makeBlock(b, this.nextBlockName(), 'grid', 0, 1, 1, 'fill', [], 0, 0, 0, false));
+      this.cur.usedBlocks.add(b);
+      this.block = this.cur.blocks.length;
+    }
+    const blk = this.blk;
+    blk.shape = geo.isArc ? 'arc' : 'grid';
+    blk.angle = geo.angle;
+    blk.rows = geo.rows;
+    blk.cols = geo.cols;
+    blk.align = 'fill';
+    blk.aisles = [];
+    if (blk !== this.cur) {
+      blk.x = clampCoord(spec.x);
+      blk.y = clampCoord(spec.y);
+      blk.rot = normalizeRot(spec.rot);
+      blk.flip = !!spec.flip;
+    }
+    blk.cells = new Map();
+    for (let row = 0; row < geo.rows; row++) {
+      for (let col = 0; col < geo.capacity(row); col++) blk.cells.set(key(row, col), { kind: 'chair', bench: '', blocked: false });
+    }
+    return null;
+  }
+
   removeBlock() {
     if (this.block === 0) return 0;
     const lost = this.blk.cells.size;
@@ -845,5 +881,81 @@ class LayoutDraft {
     return result;
   }
 }
-Object.assign(window.Jjim = window.Jjim || {}, { CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft, blockOfSeat, blocksOf, makeBlock, cleanBlockName, normalizeRot, MAX_BLOCKS, BLOCK_NAME_MAX });
+function circleThrough(a, b, c) {
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  if (Math.abs(d) < 1e-6) return null;
+  const sa = a.x * a.x + a.y * a.y;
+  const sb = b.x * b.x + b.y * b.y;
+  const sc = c.x * c.x + c.y * c.y;
+  const x = (sa * (b.y - c.y) + sb * (c.y - a.y) + sc * (a.y - b.y)) / d;
+  const y = (sa * (c.x - b.x) + sb * (a.x - c.x) + sc * (b.x - a.x)) / d;
+  return { x, y, r: Math.hypot(a.x - x, a.y - y) };
+}
+
+function measureTrace(kind, points) {
+  const [p1, p2] = points;
+  if (kind !== 'arc') {
+    const length = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    if (length < 1) return { error: 'short' };
+    const u = { x: (p2.x - p1.x) / length, y: (p2.y - p1.y) / length };
+    let v = { x: -u.y, y: u.x };
+    let depth = (points[2].x - p1.x) * v.x + (points[2].y - p1.y) * v.y;
+    const flip = depth < 0;
+    if (flip) {
+      v = { x: -v.x, y: -v.y };
+      depth = -depth;
+    }
+    return { kind: 'grid', length, depth, u, v, flip, span: length };
+  }
+  const circle = circleThrough(p1, p2, points[2]);
+  if (!circle || circle.r > COORD_LIMIT / 2) return { error: 'flat' };
+  const at = p => Math.atan2(p.y - circle.y, p.x - circle.x);
+  const a1 = at(p1);
+  const mod = value => ((value % TWO_PI) + TWO_PI) % TWO_PI;
+  const d13 = mod(at(points[2]) - a1);
+  const ccw = mod(at(p2) - a1) < d13;
+  const theta = ccw ? d13 : TWO_PI - d13;
+  const mid = a1 + (ccw ? 1 : -1) * theta / 2;
+  const m = { x: Math.cos(mid), y: Math.sin(mid) };
+  const back = Math.hypot(points[3].x - circle.x, points[3].y - circle.y);
+  return { kind: 'arc', circle, theta, m, depth: Math.max(0, back - circle.r), span: circle.r * theta };
+}
+
+function fitTrace(kind, points, seats, rows) {
+  const n = clamp(seats | 0, 1, MAX_ARC_SEATS);
+  rows = clamp(rows | 0, 1, MAX_ROWS);
+  const m = measureTrace(kind, points);
+  if (m.error) return m;
+  const p1 = points[0];
+
+  if (m.kind === 'grid') {
+    const cols = Math.min(n, MAX_COLS);
+    const rot = normalizeRot(Math.atan2(m.u.y, m.u.x) * 180 / Math.PI + (m.flip ? 180 : 0));
+    const geo = new SeatGeometry('grid', 0, rows, cols).setPose(0, 0, rot, m.flip);
+    const center = geo.toWorld(cols * CELL_W / 2, CELL_H / 2);
+    const target = { x: p1.x + m.u.x * m.length / 2, y: p1.y + m.u.y * m.length / 2 };
+    return { shape: 'grid', angle: 0, rows, cols, x: target.x - center.x, y: target.y - center.y, rot, flip: m.flip };
+  }
+
+  const sweep = n > 1 ? m.theta * n / (n - 1) : m.theta;
+  if (sweep * 180 / Math.PI < MIN_ANGLE - 8) return { error: 'flat' };
+  let angle = clamp(Math.round(sweep * 180 / Math.PI), MIN_ANGLE, MAX_ANGLE);
+  let cols = 1;
+  let best = Infinity;
+  for (let a = MIN_ANGLE; a <= MAX_ANGLE; a++) {
+    for (let c = 1; c <= MAX_COLS; c++) {
+      const geo = new SeatGeometry('arc', a, 1, c);
+      const miss = Math.abs(geo.capacity(0) - n) * 1000 + Math.abs(geo.rowRadius(0) - m.circle.r);
+      if (miss < best) { best = miss; angle = a; cols = c; }
+    }
+  }
+  const rot = normalizeRot(Math.atan2(-m.m.x, m.m.y) * 180 / Math.PI);
+  const turn = rot * Math.PI / 180;
+  const flip = (p1.x - m.circle.x) * Math.cos(turn) + (p1.y - m.circle.y) * Math.sin(turn) > 0;
+  const radius = new SeatGeometry('arc', angle, rows, cols).rowRadius(0);
+  const shift = m.circle.r - radius;
+  return { shape: 'arc', angle, rows, cols, x: m.circle.x + m.m.x * shift, y: m.circle.y + m.m.y * shift, rot, flip };
+}
+
+Object.assign(window.Jjim = window.Jjim || {}, { measureTrace, fitTrace, CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft, blockOfSeat, blocksOf, makeBlock, cleanBlockName, normalizeRot, MAX_BLOCKS, BLOCK_NAME_MAX });
 })();

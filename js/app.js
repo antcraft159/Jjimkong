@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const { blockOfSeat, blocksOf, makeBlock, cleanBlockName, BLOCK_NAME_MAX, MAX_BLOCKS } = window.Jjim;
-const { SeatGeometry, LayoutDraft, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { SeatGeometry, LayoutDraft, measureTrace, fitTrace, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -983,6 +983,7 @@ function beginEdit() {
   if (!isAdmin() || !lastState || busy) return;
   draft = LayoutDraft.fromSeats(lastState.seats, lastState.floors, lastState.items, lastState.walls);
   pruneUnderlays();
+  tracePoints = [];
   selectedItem = -1;
   selectedVertex = -1;
   const position = draft.toFloors().findIndex(floor => floor.f === viewFloorId);
@@ -1465,7 +1466,8 @@ function fadeUnderlay(delta) {
 function clearUnderlay() {
   if (!draft || busy || !underlay()) return;
   if (!saveUnderlay(null)) return;
-  if (tool === 'under') tool = 'chair';
+  if (tool === 'under' || isTraceTool()) tool = 'chair';
+  tracePoints = [];
   say(t('밑그림을 지웠어요.'));
   render();
 }
@@ -1476,6 +1478,165 @@ function onUnderDown(event) {
   if (!value || point.x < value.x || point.x > value.x + value.w || point.y < value.y || point.y > value.y + value.h) return false;
   freeDrag = { type: 'under', cx: event.clientX, cy: event.clientY, dx: 0, dy: 0 };
   return true;
+}
+
+// ───────────── 도면 따라 구역 만들기 ─────────────
+
+let tracePoints = [];
+let traceTarget = 'new';
+let traceAnswer = null;
+
+function isTraceTool(name = tool) {
+  return name === 'trace' || name === 'traceArc';
+}
+
+function traceStepText() {
+  const steps = tool === 'traceArc'
+    ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]
+    : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];
+  return steps[Math.min(tracePoints.length, steps.length - 1)];
+}
+
+function onTraceDown(event) {
+  if (!underlay()) return false;
+  tracePoints.push(boardPoint(event));
+  if (tracePoints.length >= (tool === 'traceArc' ? 4 : 3)) finishTrace();
+  else render();
+  return true;
+}
+
+function drawTraceMarks() {
+  if (!isTraceTool()) return;
+  tracePoints.forEach((point, index) => {
+    const mark = document.createElement('div');
+    mark.className = 'free trace-mark';
+    mark.textContent = String(index + 1);
+    mark.style.left = point.x + offsetX + 'px';
+    mark.style.top = point.y + offsetY + 'px';
+    $('board').appendChild(mark);
+  });
+}
+
+function showTraceMessage(text) {
+  $('traceMessage').textContent = text;
+  $('traceMessage').hidden = !text;
+}
+
+function syncTraceTarget() {
+  $('traceTarget').querySelectorAll('[data-target]').forEach(pill => pill.setAttribute('aria-checked', String(pill.dataset.target === traceTarget)));
+}
+
+function askTrace(measure, value, baseOk) {
+  const scaled = value.k === 1;
+  $('traceSeatsInput').value = scaled ? Math.max(2, Math.round(measure.span / CELL_W) + 1) : '';
+  $('traceRowsInput').value = measure.depth < CELL_H / 2 ? 1 : value.rp > 0 ? Math.max(1, Math.round(measure.depth / value.rp) + 1) : '';
+  $('traceText').textContent = scaled
+    ? t('도면에서 센 수와 다르면 고쳐 주세요.')
+    : t('도면에서 첫 줄 의자 수와 줄 수를 세어 적어 주세요. 처음 한 번은 이 수로 도면 크기를 의자 간격에 맞춰요.');
+  const canNew = blocksSupported();
+  const canThis = draft.block !== 0 || baseOk;
+  traceTarget = canNew && (draft.blk.cells.size > 0 || !canThis) ? 'new' : 'this';
+  $('traceTarget').querySelector('[data-target="new"]').hidden = !canNew;
+  $('traceThisButton').hidden = !canThis;
+  $('traceThisButton').textContent = t("'{name}' 구역 바꾸기", { name: editorBlockName(draft.block) });
+  syncTraceTarget();
+  showTraceMessage('');
+  traceAnswer = null;
+  const dialog = $('traceDialog');
+  dialog.returnValue = '';
+  dialog.showModal();
+  ($('traceSeatsInput').value ? $('traceRowsInput') : $('traceSeatsInput')).focus();
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes' ? traceAnswer : null), { once: true });
+  });
+}
+
+function submitTrace(event) {
+  if (event.submitter && event.submitter.value !== 'yes') return;
+  event.preventDefault();
+  const seats = Number($('traceSeatsInput').value);
+  const rows = Number($('traceRowsInput').value);
+  if (!Number.isInteger(seats) || seats < 2 || seats > MAX_COLS) return showTraceMessage(t('첫 줄 의자 수는 2~{n}개로 적어 주세요.', { n: MAX_COLS }));
+  if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return showTraceMessage(t('줄 수는 1~{n}줄로 적어 주세요.', { n: MAX_ROWS }));
+  traceAnswer = { seats, rows, asNew: traceTarget === 'new' };
+  $('traceDialog').close('yes');
+}
+
+async function finishTrace() {
+  const kind = tool === 'traceArc' ? 'arc' : 'grid';
+  const points = tracePoints.slice();
+  tracePoints = [];
+  const value = underlay();
+  let measure = measureTrace(kind, points);
+  if (!value || measure.error) {
+    if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.'));
+    render();
+    return;
+  }
+  render();
+  const pose = fitTrace(kind, points, 10, 2);
+  const baseOk = !pose.error && !pose.flip && Math.abs(pose.rot) <= 3;
+  if (!baseOk && draft.block === 0 && !blocksSupported()) {
+    say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.'));
+    return;
+  }
+  const before = draft;
+  const answer = await askTrace(measure, value, baseOk);
+  if (!answer || !draft || draft !== before || busy || underlay() !== value) return;
+
+  const next = { ...value };
+  let pts = points;
+  if (next.k !== 1) {
+    const factor = CELL_W * (answer.seats - 1) / measure.span;
+    const w = value.w * factor;
+    if (!(w >= 100 && w <= 20000)) {
+      say(t('도면 크기를 맞추지 못했어요. 의자 수와 누른 자리를 다시 확인해 주세요.'));
+      return;
+    }
+    const origin = points[0];
+    const scale = point => ({ x: origin.x + (point.x - origin.x) * factor, y: origin.y + (point.y - origin.y) * factor });
+    pts = points.map(scale);
+    const corner = scale({ x: value.x, y: value.y });
+    Object.assign(next, { x: Math.round(corner.x), y: Math.round(corner.y), w: Math.round(w), h: Math.round(value.h * factor), k: 1 });
+    measure = measureTrace(kind, pts);
+  }
+  if (!(next.rp > 0) && answer.rows > 1 && measure.depth > 0) next.rp = measure.depth / (answer.rows - 1);
+
+  const spec = fitTrace(kind, pts, answer.seats, answer.rows);
+  if (spec.error) {
+    say(t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.'));
+    return;
+  }
+  const asNew = answer.asNew && blocksSupported();
+  const onBase = !asNew && draft.block === 0;
+  if (onBase) {
+    if (spec.flip || Math.abs(spec.rot) > 3) {
+      say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.'));
+      return;
+    }
+    next.x = Math.round(next.x - spec.x);
+    next.y = Math.round(next.y - spec.y);
+  }
+  const target = draft.blk;
+  if (!asNew && target.cells.size > 0 &&
+    !await confirmBox(t('구역 바꾸기'), t("'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?", { name: editorBlockName(draft.block), n: target.cells.size }))) return;
+  if (!draft || draft !== before || busy || draft.blk !== target || underlay() !== value) return;
+
+  const error = draft.traceBlock(spec, asNew);
+  if (error) {
+    say(error);
+    return;
+  }
+  if (onBase) {
+    for (const block of draft.cur.blocks) {
+      block.x = Math.round(block.x - spec.x);
+      block.y = Math.round(block.y - spec.y);
+    }
+  }
+  saveUnderlay(next);
+  afterBlockChange();
+  say(t("'{name}' 구역에 의자 {n}개를 깔았어요. 다른 구역도 같은 방법으로 누르세요.", { name: editorBlockName(draft.block), n: draft.blk.cells.size }));
+  render();
 }
 
 async function saveLayoutNow() {
@@ -1659,6 +1820,8 @@ function syncEditorControls() {
   $('underlayTools').hidden = !under;
   $('underlayButton').textContent = under ? t('밑그림 바꾸기') : t('밑그림 올리기');
   $('underlayClearButton').hidden = !under;
+  $('traceHint').hidden = !isTraceTool();
+  $('traceHint').textContent = isTraceTool() ? traceStepText() : '';
   $('underlayValue').textContent = under ? Math.round((Number(under.o) || 0.4) * 100) + '%' : '';
 
   const floor = (draft.floorCount > 1 ? floorLabel(draft.current) + ' · ' : '') + (draft.blocks.length > 1 ? t('{name} 구역', { name: editorBlockName(draft.block) }) + ' · ' : '');
@@ -1679,11 +1842,12 @@ function afterFloorChange() {
   if (tool === 'outline' && !draft.cur.outline) tool = 'chair';
   if (tool === 'aisle' && draft.shape !== 'arc') tool = 'chair';
   if (tool === 'move' && draft.blocks.length < 2) tool = 'chair';
-  if (tool === 'under' && !underlay()) tool = 'chair';
+  if ((tool === 'under' || isTraceTool()) && !underlay()) tool = 'chair';
+  tracePoints = [];
 }
 
 function chooseTool(next) {
-  if (next === 'under' && !underlay()) {
+  if ((next === 'under' || isTraceTool(next)) && !underlay()) {
     say(t('먼저 [밑그림 올리기] 로 그림을 깔아 주세요.'));
     return;
   }
@@ -1692,10 +1856,12 @@ function chooseTool(next) {
     return;
   }
   tool = next;
+  tracePoints = [];
   selectedItem = -1;
   selectedVertex = -1;
   if (tool === 'stage') draft.selectBlock(0);
   if (tool === 'move') say(t('옮길 구역을 누른 채 끌어요.'));
+  if (isTraceTool()) say(t('도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.'));
   if (tool === 'outline' && !draft.cur.outline) {
     draft.setOutline(defaultOutline());
     say(t('그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.'));
@@ -2347,6 +2513,7 @@ function drawFree() {
   drawOutline(draft.cur.outline, tool === 'outline');
   drawThings(draft.cur.items, draft.cur.outline, isItemKind(tool));
   drawAisles();
+  drawTraceMarks();
 }
 
 function previewAisles() {
@@ -2774,6 +2941,10 @@ function onPointerDown(event) {
     }
     return;
   }
+  if (isTraceTool()) {
+    if (onTraceDown(event)) event.preventDefault();
+    return;
+  }
   if (tool === 'aisle' || tool === 'outline' || tool === 'move' || tool === 'under' || isItemKind(tool)) {
     const down = { aisle: onAisleDown, move: onBlockDown, under: onUnderDown }[tool] || onFreeDown;
     if (down(event)) {
@@ -2972,6 +3143,13 @@ function wire() {
   $('underlayButton').addEventListener('click', () => $('underlayFile').click());
   $('underlayFile').addEventListener('change', pickUnderlay);
   $('underlayClearButton').addEventListener('click', clearUnderlay);
+  $('traceForm').addEventListener('submit', submitTrace);
+  $('traceTarget').addEventListener('click', event => {
+    const pill = event.target.closest('[data-target]');
+    if (!pill) return;
+    traceTarget = pill.dataset.target;
+    syncTraceTarget();
+  });
   $('underlayTools').addEventListener('click', event => {
     const size = event.target.closest('[data-under-size]');
     if (size) scaleUnderlay(Number(size.dataset.underSize));
