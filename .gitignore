@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Python (tools/i18n)
+__pycache__/
+*.pyc
+
+# Playwright 산출물
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/

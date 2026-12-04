@@ -126,13 +126,24 @@ function setLang(code) {
   location.replace(url.toString());
 }
 
+// 브라우저가 이 언어의 날짜 형식을 모르면(몽골 · 네팔 · 키르기스 · 크메르어 등) 기기 언어로 바뀌어 나오므로,
+// 그때는 어느 언어로도 읽히는 숫자 형식으로 적는다.
+function dateLocale() {
+  try { return Intl.DateTimeFormat.supportedLocalesOf([LOCALE]).length > 0 ? LOCALE : ''; } catch (e) { return ''; }
+}
+
+const DATE_LOCALE = dateLocale();
+const two = n => String(n).padStart(2, '0');
+
 function formatDate(date) {
+  const plain = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
+  if (!DATE_LOCALE) return plain;
   try {
-    return new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
+    return new Intl.DateTimeFormat(DATE_LOCALE, { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
   } catch (e) {
-    return date.toLocaleString();
+    return plain;
   }
 }
 
-Object.assign(window.Jjim = window.Jjim || {}, { LANGS, LANG, LOCALE, t, tm, translatePage, setLang, formatDate, withLang });
+Object.assign(window.Jjim = window.Jjim || {}, { LANGS, LANG, LOCALE, DATE_LOCALE, t, tm, translatePage, setLang, formatDate, withLang });
 })();

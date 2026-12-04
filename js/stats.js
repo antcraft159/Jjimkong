@@ -1,6 +1,7 @@
 (() => {
 'use strict';
-const { t, LANG, DEMO_URL } = window.Jjim;
+const { t, DATE_LOCALE, DEMO_URL } = window.Jjim;
+const NUM_LOCALE = DATE_LOCALE || 'en-US'; // 브라우저가 모르는 언어면 기기 언어로 바뀌지 않게 숫자만 쓴다
 const STATS_URL = 'https://script.google.com/macros/s/AKfycbxPjLY9YLtlFlJBE5Tbe_QlxKvpCsEYCnTjKVSRwzUb6cf4jGa9q4c4h7EcGiiY5XNe/exec';
 const COUNTED_KEY = 'jjimkong.counted';
 
@@ -57,13 +58,15 @@ async function countUse(url, admin) {
 
 function monthLabel(key) {
   const [y, m] = key.split('-').map(Number);
-  try { return new Intl.DateTimeFormat(LANG, { month: 'short' }).format(new Date(y, m - 1, 15)); }
+  if (!DATE_LOCALE) return String(m);
+  try { return new Intl.DateTimeFormat(DATE_LOCALE, { month: 'short' }).format(new Date(y, m - 1, 15)); }
   catch (e) { return String(m); }
 }
 
 function fullMonth(key) {
   const [y, m] = key.split('-').map(Number);
-  try { return new Intl.DateTimeFormat(LANG, { year: 'numeric', month: 'long' }).format(new Date(y, m - 1, 15)); }
+  if (!DATE_LOCALE) return key;
+  try { return new Intl.DateTimeFormat(DATE_LOCALE, { year: 'numeric', month: 'long' }).format(new Date(y, m - 1, 15)); }
   catch (e) { return key; }
 }
 
@@ -126,8 +129,8 @@ async function loadStats() {
     const data = await response.json();
     if (!data.ok || !Array.isArray(data.months) || !Array.isArray(data.user) || !Array.isArray(data.sheet)) return;
     const sum = list => list.reduce((a, b) => a + b, 0);
-    const people = n => t('{n}명', { n: n.toLocaleString(LANG) });
-    const sheets = n => t('{n}개', { n: n.toLocaleString(LANG) });
+    const people = n => t('{n}명', { n: n.toLocaleString(NUM_LOCALE) });
+    const sheets = n => t('{n}개', { n: n.toLocaleString(NUM_LOCALE) });
     document.getElementById('usageUserTotal').textContent = people(sum(data.user));
     document.getElementById('usageSheetTotal').textContent = sheets(sum(data.sheet));
     drawChart(document.getElementById('usageUserBox'), data.months, data.user, people);

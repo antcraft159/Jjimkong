@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const { DEMO_ADMIN_KEY, t } = window.Jjim;
-// 구글 없이 화면을 시험하는 가짜 좌석 예약 서버. 응답 · 오류 문구는 Hagah Tools/seat-reservation/Code.gs 와 같아야 한다.
+// 구글 없이 화면을 시험하는 가짜 좌석 예약 서버. 응답 · 오류 문구는 tools/sheet/Code.gs 와 같아야 한다.
 
 
 const STORAGE_KEY = 'jjimkong.demo5';
@@ -14,6 +14,12 @@ const MAX_SEATS = 2000;
 const ITEM_KINDS = ['pulpit', 'door', 'window', 'ac', 'tv', 'speaker', 'pillar'];
 const MAX_ITEMS = 300;
 const MAX_WALL_POINTS = 64;
+const ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'nextSession'];
+const PIN_FAIL_PER_NAME = 5;
+const PIN_FAIL_SECONDS = 600;
+const PIN_LOCK_STEPS = [600, 1800, 3600, 18000];
+const PIN_LEVEL_SECONDS = 21600;
+const HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u115F\u1160\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u2064\u2066-\u206F\u3164\uFEFF\uFFA0]/g;
 
 let memory = null;
 
@@ -141,6 +147,10 @@ function toPositiveInt(value, fallback) {
   return number < 0 ? fallback : number;
 }
 
+function tidyText(text) {
+  return String(text || '').replace(HIDDEN_CHARS, '').normalize('NFC');
+}
+
 function sliceChars(text, count) {
   return Array.from(String(text || '')).slice(0, count).join('');
 }
@@ -155,7 +165,7 @@ function cleanDevice(value) {
 }
 
 function cleanName(value) {
-  const text = sliceChars(String(value || '').replace(/[\r\n\t]/g, ' ').trim(), MAX_NAME_LENGTH).trim();
+  const text = sliceChars(tidyText(String(value || '').replace(/[\r\n\t]/g, ' ')).trim(), MAX_NAME_LENGTH).trim();
   if (!text) throw userError('no-name', '이름을 먼저 적어 주세요.');
   return text;
 }
@@ -189,6 +199,49 @@ function findReservation(state, seatId) {
   return state.reservations.find(r => r.seat === seatId) || null;
 }
 
+function cleanRowH(raw) {
+  const rh = toInt(raw, 50);
+  return rh > 0 ? Math.min(Math.max(rh, 40), 300) : 50;
+}
+
+// 아래 숫자 다듬기는 Code.gs 의 cleanBlocks · cleanFloors 와 한 줄씩 같다(범위 밖 값 · 소수도 서버와 같은 답이 나오게).
+function cleanBlocks(rawBlocks) {
+  if (!Array.isArray(rawBlocks)) return [];
+  if (rawBlocks.length > window.Jjim.MAX_BLOCKS) throw userError('too-many', '구역은 한 층에 ' + (window.Jjim.MAX_BLOCKS + 1) + '개까지 만들 수 있습니다.');
+
+  const used = {};
+  return rawBlocks.map(raw => {
+    const b = toInt(raw && raw.b, -1);
+    if (b < 1 || b > 99 || used[b]) throw userError('bad-request', '구역을 읽지 못했습니다.');
+    used[b] = true;
+    const shape = SEAT_SHAPES.indexOf(String(raw.shape || '')) >= 0 ? String(raw.shape) : 'grid';
+    const turn = Number(raw.rot);
+    let rot = Number.isFinite(turn) ? Math.round(turn) % 360 : 0;
+    if (rot > 180) rot -= 360;
+    if (rot <= -180) rot += 360;
+    const block = {
+      b,
+      n: window.Jjim.cleanBlockName(raw.n),
+      shape,
+      angle: shape === 'arc' ? Math.min(Math.max(toInt(raw.angle, 120), 30), 360) : 0,
+      rows: Math.min(Math.max(toInt(raw.rows, 4), 1), 99),
+      cols: Math.min(Math.max(toInt(raw.cols, 8), 1), 99),
+      x: Math.min(Math.max(toInt(raw.x, 0), -20000), 20000),
+      y: Math.min(Math.max(toInt(raw.y, 0), -20000), 20000),
+      rot
+    };
+    if (raw.flip === true) block.flip = true;
+    const rh = cleanRowH(raw.rh);
+    if (shape === 'grid' && rh !== 50) block.rh = rh;
+    if (shape === 'arc' && raw.align === 'line') block.align = 'line';
+    if (shape === 'arc') {
+      const aisles = window.Jjim.normalizeAisles(raw.aisles, block.angle);
+      if (aisles.length) block.aisles = aisles;
+    }
+    return block;
+  });
+}
+
 function cleanFloors(rawFloors) {
   if (!Array.isArray(rawFloors)) return [];
   if (rawFloors.length > MAX_FLOORS) throw userError('too-many', '층은 ' + MAX_FLOORS + '개까지 만들 수 있습니다.');
@@ -207,41 +260,55 @@ function cleanFloors(rawFloors) {
       cols: Math.min(Math.max(toInt(raw.cols, 16), 1), 99)
     };
     if (shape === 'arc' && raw.align === 'line') floor.align = 'line';
-    if (shape === 'arc' && Array.isArray(raw.aisles)) {
+    if (shape === 'arc') {
       const aisles = window.Jjim.normalizeAisles(raw.aisles, floor.angle);
       if (aisles.length) floor.aisles = aisles;
     }
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) floor.stage = raw.stage;
-    if (shape === 'grid' && window.Jjim.cleanRowH(raw.rh) !== 50) floor.rh = window.Jjim.cleanRowH(raw.rh);
+    const rowH = cleanRowH(raw.rh);
+    if (shape === 'grid' && rowH !== 50) floor.rh = rowH;
     const bn = window.Jjim.cleanBlockName(raw.bn);
     if (bn) floor.bn = bn;
-    if (Array.isArray(raw.blocks) && raw.blocks.length) {
-      if (raw.blocks.length > window.Jjim.MAX_BLOCKS) throw userError('too-many', '구역은 한 층에 ' + (window.Jjim.MAX_BLOCKS + 1) + '개까지 만들 수 있습니다.');
-      const used = {};
-      floor.blocks = raw.blocks.map(item => {
-        const b = toInt(item && item.b, -1);
-        if (b < 1 || b > 99 || used[b]) throw userError('bad-request', '구역을 읽지 못했습니다.');
-        used[b] = true;
-        const block = window.Jjim.makeBlock(b, item.n, item.shape, toInt(item.angle, 120), toInt(item.rows, 4), toInt(item.cols, 8), item.align, item.aisles, toInt(item.x, 0), toInt(item.y, 0), item.rot, item.flip === true, item.rh);
-        const out = { b, n: block.n, shape: block.shape, angle: block.angle, rows: block.rows, cols: block.cols, x: block.x, y: block.y, rot: block.rot };
-        if (block.flip) out.flip = true;
-        if (block.shape === 'grid' && block.rh !== 50) out.rh = block.rh;
-        if (block.shape === 'arc' && block.align === 'line') out.align = 'line';
-        if (block.aisles.length) out.aisles = block.aisles;
-        return out;
-      });
-    }
+    const blocks = cleanBlocks(raw.blocks);
+    if (blocks.length) floor.blocks = blocks;
     if (shape === 'grid' && raw.stage === 'custom') {
       const sl = Math.min(Math.max(toInt(raw.sl, 0), -20000), 20000);
       const sr = Math.min(Math.max(toInt(raw.sr, 0), -20000), 20000);
-      if (sr - sl >= 20) Object.assign(floor, { stage: 'custom', sl, sr });
-      if (sr - sl >= 20 && raw.sy !== undefined && raw.sh !== undefined) Object.assign(floor, window.Jjim.cleanStageBox(raw.sy, raw.sh));
+      if (sr - sl >= 20) {
+        Object.assign(floor, { stage: 'custom', sl, sr });
+        if (raw.sy !== undefined && raw.sh !== undefined) {
+          floor.sy = Math.min(Math.max(toInt(raw.sy, -10), -20000), 20000);
+          floor.sh = Math.min(Math.max(toInt(raw.sh, 28), 10), 2000);
+        }
+      }
     }
     return floor;
   });
 }
 
-function buildState(state, device, isAdmin) {
+function layoutKey(version, seats, floors, items, walls) {
+  const extra = items.length > 0 || walls.length > 0;
+  const text = JSON.stringify(extra ? [seats, floors, items, walls] : [seats, floors]);
+  let a = 0x811c9dc5;
+  let b = 5381;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    a = Math.imul(a ^ code, 16777619);
+    b = (Math.imul(b, 33) + code) | 0;
+  }
+  return version + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
+function readLayout(state) {
+  const settings = state.settings;
+  const seats = state.seats.map(s => ({ id: s.id, r: s.r, c: s.c, f: s.f, label: s.label, blocked: s.blocked, kind: s.kind, bench: s.bench }));
+  const floors = Array.isArray(settings.floors) ? settings.floors.map(f => ({ ...f })) : [];
+  const items = Array.isArray(state.items) ? state.items.map(item => ({ ...item })) : [];
+  const walls = Array.isArray(state.walls) ? state.walls.map(wall => ({ f: wall.f, points: wall.points.map(p => p.slice()) })) : [];
+  return { seats, floors, items, walls, key: layoutKey(toPositiveInt(settings.layoutVersion, 0), seats, floors, items, walls) };
+}
+
+function buildState(state, device, isAdmin, knownLayoutKey) {
   const settings = state.settings;
   const published = settings.published === true;
   const result = {
@@ -270,10 +337,18 @@ function buildState(state, device, isAdmin) {
 
   if (!published && !isAdmin) return result;
 
-  result.seats = state.seats.map(s => ({ id: s.id, r: s.r, c: s.c, f: s.f, label: s.label, blocked: s.blocked, kind: s.kind, bench: s.bench }));
-  result.floors = Array.isArray(settings.floors) ? settings.floors.map(f => ({ ...f })) : [];
-  result.items = Array.isArray(state.items) ? state.items.map(item => ({ ...item })) : [];
-  result.walls = Array.isArray(state.walls) ? state.walls.map(wall => ({ f: wall.f, points: wall.points.map(p => p.slice()) })) : [];
+  const layout = readLayout(state);
+  result.layoutKey = layout.key;
+
+  if (knownLayoutKey !== '' && knownLayoutKey === result.layoutKey) {
+    result.layoutSame = true;
+  } else {
+    result.seats = layout.seats;
+    result.floors = layout.floors;
+    result.items = layout.items;
+    result.walls = layout.walls;
+  }
+
   result.taken = state.reservations.map(r => {
     const mine = device !== '' && r.device === device;
     const item = { seat: r.seat, mine };
@@ -287,10 +362,10 @@ function buildState(state, device, isAdmin) {
 
 function reserve(state, device, rawName, seatId, isAdmin) {
   requireDevice(device);
-  const name = uniqueName(state, device, cleanName(rawName));
   requireOpen(state.settings, isAdmin);
 
   const seat = findSeat(state, seatId);
+  const name = uniqueName(state, device, cleanName(rawName));
   const existing = findReservation(state, seatId);
 
   if (existing) {
@@ -314,10 +389,10 @@ function reserve(state, device, rawName, seatId, isAdmin) {
 
 function move(state, device, rawName, fromSeatId, toSeatId, isAdmin) {
   requireDevice(device);
-  const name = uniqueName(state, device, cleanName(rawName));
   requireOpen(state.settings, isAdmin);
 
   const seat = findSeat(state, toSeatId);
+  const name = uniqueName(state, device, cleanName(rawName));
   const mine = findReservation(state, fromSeatId);
 
   if (!mine || mine.device !== device) throw userError('not-mine', '내 자리만 바꿀 수 있어요. 좌석표를 새로 불러올게요.');
@@ -350,7 +425,10 @@ function cancel(state, device, seatId) {
 
 function rename(state, device, rawName) {
   requireDevice(device);
-  const name = uniqueName(state, device, cleanName(rawName));
+  const cleaned = cleanName(rawName);
+  const seated = state.reservations.some(r => r.device === device);
+  // 이름을 숨기는 방에서 예약 없는 기기에게 "그 이름은 이미 있다"를 알려 주지 않는다. 실제 예약 때 reserve 가 다시 겹침을 본다.
+  const name = !seated && state.settings.showNames === false ? cleaned : uniqueName(state, device, cleaned);
   state.reservations.forEach(r => { if (r.device === device) r.name = name; });
   const pinNames = state.pinNames || {};
   const oldKey = Object.keys(pinNames).find(key => pinNames[key] === device);
@@ -370,7 +448,7 @@ function requirePin(pin) {
 const NAME_LETTERS = 'BCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function nameKey(name) {
-  return plainName(name).replace(/\s+/g, '').toLowerCase();
+  return tidyText(plainName(name)).replace(/[\s\u200C\u200D]+/g, '').toLowerCase(); // 폭 없는 이음 문자는 이름엔 남기고(네팔어 등) 견줄 때만 뺀다
 }
 
 function uniqueName(state, device, name) {
@@ -387,15 +465,50 @@ function uniqueName(state, device, name) {
 }
 
 function pinKey(name, pin) {
-  return plainName(name).replace(/\s+/g, '').toLowerCase() + '|' + pin;
+  return nameKey(name) + '|' + pin;
+}
+
+function pinGuard(state, name) {
+  const guards = state.pinGuards = state.pinGuards || {};
+  const tag = nameKey(name);
+  const entry = guards[tag] || {};
+  const now = Date.now();
+
+  if (entry.lockUntil > now) {
+    const error = userError('pin-locked', '틀린 횟수가 많아요. 10분 뒤에 다시 해 주세요.');
+    error.retryAfter = Math.ceil((entry.lockUntil - now) / 1000);
+    throw error;
+  }
+
+  const fails = entry.failUntil > now ? toInt(entry.fails, 0) : 0;
+  const level = entry.levelUntil > now ? Math.max(toInt(entry.level, 0), 0) : 0;
+
+  return {
+    fail() {
+      const at = Date.now();
+      if (fails + 1 < PIN_FAIL_PER_NAME) {
+        guards[tag] = { fails: fails + 1, failUntil: at + PIN_FAIL_SECONDS * 1000, level, levelUntil: entry.levelUntil || 0 };
+      } else {
+        const seconds = PIN_LOCK_STEPS[Math.min(level, PIN_LOCK_STEPS.length - 1)];
+        guards[tag] = { lockUntil: at + seconds * 1000, level: level + 1, levelUntil: at + PIN_LEVEL_SECONDS * 1000 };
+      }
+      save(state);
+    },
+    clear() {
+      delete guards[tag];
+      save(state);
+    }
+  };
 }
 
 function setPin(state, device, rawName, pin) {
   requireDevice(device);
   const name = uniqueName(state, device, cleanName(rawName));
   requirePin(pin);
+  const guard = state.reservations.some(r => r.device === device) ? null : pinGuard(state, name);
   state.pins = state.pins || {};
   const key = pinKey(name, pin);
+  if (state.pins[key] && state.pins[key] !== device && guard) guard.fail();
   if (state.pins[key] && state.pins[key] !== device) throw userError('pin-used', '같은 이름에 같은 비밀번호를 쓰는 분이 있어요. 다른 번호를 골라 주세요.');
   for (const other of Object.keys(state.pins)) if (state.pins[other] === device) delete state.pins[other];
   state.pins[key] = device;
@@ -409,8 +522,13 @@ function setPin(state, device, rawName, pin) {
 function reclaim(state, rawName, pin) {
   const name = cleanName(rawName);
   requirePin(pin);
+  const guard = pinGuard(state, name);
   const device = (state.pins || {})[pinKey(name, pin)];
-  if (!device) throw userError('pin-wrong', '이름이나 비밀번호가 맞지 않아요. 비밀번호를 정할 때 쓴 이름 그대로 적어 주세요.');
+  if (!device) {
+    guard.fail();
+    throw userError('pin-wrong', '이름이나 비밀번호가 맞지 않아요. 비밀번호를 정할 때 쓴 이름 그대로 적어 주세요.');
+  }
+  guard.clear();
   return { ok: true, device };
 }
 
@@ -419,7 +537,9 @@ function cleanItems(rawItems, floors) {
   const floorIds = {};
   floors.forEach(floor => { floorIds[floor.f] = true; });
   return rawItems.map(raw => {
-    const item = { f: toInt(raw && raw.f, -1), kind: String((raw && raw.kind) || ''), x: Number(raw && raw.x), y: Number(raw && raw.y), a: Number((raw && raw.a) || 0) };
+    const item = Array.isArray(raw)
+      ? { f: toInt(raw[0], -1), kind: String(raw[1] || ''), x: Number(raw[2]), y: Number(raw[3]), a: Number(raw[4] || 0) }
+      : { f: toInt(raw && raw.f, -1), kind: String((raw && raw.kind) || ''), x: Number(raw && raw.x), y: Number(raw && raw.y), a: Number((raw && raw.a) || 0) };
     if (item.f < 0 || item.f > 99 || ITEM_KINDS.indexOf(item.kind) < 0 || (floors.length > 0 && !floorIds[item.f]) ||
       !Number.isFinite(item.x) || !Number.isFinite(item.y) || !Number.isFinite(item.a) || Math.abs(item.x) > 20000 || Math.abs(item.y) > 20000) {
       throw userError('bad-request', '배치도의 물건을 읽지 못했습니다.');
@@ -433,8 +553,9 @@ function cleanWalls(rawWalls, floors) {
   floors.forEach(floor => { floorIds[floor.f] = true; });
   const seen = {};
   return rawWalls.map(raw => {
-    const f = toInt(raw && raw.f, -1);
-    const points = Array.isArray(raw && raw.points) ? raw.points.map(p => {
+    const f = toInt(Array.isArray(raw) ? raw[0] : raw && raw.f, -1);
+    const rawPoints = Array.isArray(raw) ? raw[1] : raw && raw.points;
+    const points = Array.isArray(rawPoints) ? rawPoints.map(p => {
       const x = Number(Array.isArray(p) ? p[0] : NaN);
       const y = Number(Array.isArray(p) ? p[1] : NaN);
       return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) <= 20000 && Math.abs(y) <= 20000 ? [Math.round(x), Math.round(y)] : null;
@@ -447,8 +568,11 @@ function cleanWalls(rawWalls, floors) {
   });
 }
 
-function saveLayout(state, rawSeats, rawFloors, rawItems, rawWalls) {
+function saveLayout(state, rawSeats, rawFloors, rawItems, rawWalls, baseKey) {
   if (!Array.isArray(rawSeats)) throw userError('bad-request', '배치도를 읽지 못했습니다.');
+  if (baseKey !== undefined && baseKey !== null && String(baseKey) !== '' && String(baseKey) !== readLayout(state).key) {
+    throw userError('stale', '그 사이 다른 관리자가 배치도를 고쳤습니다. 새로 불러온 뒤 다시 고쳐 주세요.');
+  }
   if (rawSeats.length > MAX_SEATS) throw userError('too-many', '좌석은 ' + MAX_SEATS + '개까지 만들 수 있습니다.');
 
   const floors = cleanFloors(rawFloors);
@@ -457,6 +581,7 @@ function saveLayout(state, rawSeats, rawFloors, rawItems, rawWalls) {
 
   const seen = {};
   const seats = rawSeats.map(raw => {
+    if (raw === null || typeof raw !== 'object') raw = {};
     const id = String(raw.id || '').trim();
     const r = toInt(raw.r, -1);
     const c = toInt(raw.c, -1);
@@ -479,14 +604,19 @@ function saveLayout(state, rawSeats, rawFloors, rawItems, rawWalls) {
   const blocked = {};
   seats.forEach(s => { if (s.blocked) blocked[s.id] = true; });
 
+  const items = Array.isArray(rawItems) ? cleanItems(rawItems, floors) : null;
+  const walls = Array.isArray(rawWalls) ? cleanWalls(rawWalls, floors) : null;
+  const kept = state.reservations.filter(r => seen[r.seat] && !blocked[r.seat]);
+  const cancelled = state.reservations.length - kept.length;
+
   state.seats = seats;
-  state.reservations = state.reservations.filter(r => seen[r.seat] && !blocked[r.seat]);
+  state.reservations = kept;
   state.settings.floors = floors;
-  if (Array.isArray(rawItems)) state.items = cleanItems(rawItems, floors);
-  if (Array.isArray(rawWalls)) state.walls = cleanWalls(rawWalls, floors);
+  if (items) state.items = items;
+  if (walls) state.walls = walls;
   state.settings.layoutVersion = toPositiveInt(state.settings.layoutVersion, 0) + 1;
   save(state);
-  return { ok: true, count: seats.length };
+  return { ok: true, count: seats.length, cancelled };
 }
 
 function saveSettings(state, settings) {
@@ -514,8 +644,11 @@ function forceCancel(state, seatId, expectedName) {
   return { ok: true };
 }
 
-function nextSession(state) {
+function nextSession(state, expect) {
   const session = toPositiveInt(state.settings.session, 1);
+  if (expect !== undefined && expect !== null && Number(expect) !== session) {
+    return { ok: true, skipped: true, session, moved: 0 };
+  }
   const moved = state.reservations.length;
   const now = new Date().toISOString();
 
@@ -533,7 +666,7 @@ function handle(request) {
   const isAdmin = typeof request.admin === 'string' && request.admin === DEMO_ADMIN_KEY;
 
   switch (action) {
-    case 'state': return buildState(state, device, isAdmin);
+    case 'state': return buildState(state, device, isAdmin, String(request.layoutKey || ''));
     case 'reserve': return reserve(state, device, request.name, String(request.seat || ''), isAdmin);
     case 'move': return move(state, device, request.name, String(request.from || ''), String(request.seat || ''), isAdmin);
     case 'cancel': return cancel(state, device, String(request.seat || ''));
@@ -542,13 +675,14 @@ function handle(request) {
     case 'reclaim': return reclaim(state, request.name, request.pin);
   }
 
+  if (ADMIN_ACTIONS.indexOf(action) < 0) throw userError('bad-action', '모르는 요청입니다. 앱을 최신 판으로 올려 주세요.');
   if (!isAdmin) throw userError('not-admin', '관리자만 할 수 있습니다. 관리자 QR 로 다시 연결해 주세요.');
 
   switch (action) {
-    case 'saveLayout': return saveLayout(state, request.seats, request.floors, request.items, request.walls);
+    case 'saveLayout': return saveLayout(state, request.seats, request.floors, request.items, request.walls, request.baseKey);
     case 'saveSettings': return saveSettings(state, request.settings || {});
     case 'forceCancel': return forceCancel(state, String(request.seat || ''), request.name);
-    case 'nextSession': return nextSession(state);
+    case 'nextSession': return nextSession(state, request.expect);
   }
 
   throw userError('bad-action', '모르는 요청입니다. 앱을 최신 판으로 올려 주세요.');
@@ -557,10 +691,12 @@ function handle(request) {
 function handleDemo(body) {
   let result;
   try {
-    result = handle(body && typeof body === 'object' ? body : {});
+    result = body && typeof body === 'object'
+      ? handle(body)
+      : { ok: false, error: 'bad-request', message: '요청을 읽지 못했습니다.' };
   } catch (error) {
     result = error && error.userFacing
-      ? { ok: false, error: error.code, message: error.message }
+      ? Object.assign({ ok: false, error: error.code, message: error.message }, error.retryAfter > 0 ? { retryAfter: error.retryAfter } : {})
       : { ok: false, error: 'server', message: '서버에서 문제가 생겼습니다. 잠시 뒤 다시 해 주세요.' };
   }
   result.schema = SCHEMA_VERSION;
