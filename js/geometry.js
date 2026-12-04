@@ -26,6 +26,10 @@ const MAX_ITEMS = 300;
 const COORD_LIMIT = 20000;
 const MAX_WALL_POINTS = 64;
 const isItemKind = kind => ITEM_KINDS.includes(kind);
+// 강대상은 이제 물건이 아니라 단상(stage) 도구로 그린다. 옛 데이터를 읽을 수 있게 종류 목록에는 남겨 두되,
+// 새로 놓거나 편집기로 읽어 들이지는 않는다.
+const RETIRED_ITEMS = ['pulpit'];
+const isPlaceableItem = kind => isItemKind(kind) && !RETIRED_ITEMS.includes(kind);
 
 function normalizeKind(kind) {
   return KINDS.includes(kind) ? kind : 'chair';
@@ -81,6 +85,7 @@ class SeatGeometry {
     this.cols = Math.max(1, cols | 0);
     this.aisles = this.isArc ? normalizeAisles(aisles, this.angle) : [];
     this.rowAngles = new Map();
+    this.rowPitch = new Map();
     this.rowH = CELL_H;
     this.setPose(0, 0, 0, false);
 
@@ -158,6 +163,7 @@ class SeatGeometry {
       if (first && count > 0 && (count - first[i].count) % 2 !== 0) count--;
       return count;
     });
+    const wanted = counts.slice();
     let total = counts.reduce((sum, count) => sum + count, 0);
     while (total > MAX_ARC_SEATS) {
       const i = counts.indexOf(Math.max(...counts));
@@ -165,10 +171,14 @@ class SeatGeometry {
       counts[i] -= step;
       total -= step;
     }
+    // 한도(MAX_ARC_SEATS) 때문에 좌석을 덜어 낸 구간은 간격을 넓혀 구간 전체에 고르게 편다.
+    // 덜어 내지 않은 구간은 예전 식 그대로라 저장된 배치의 좌석 위치가 달라지지 않는다.
+    const spread = (this.countRadius + (row + 0.5) * CELL_H) / this.rowRadius(row);
     angles = [];
     sections.forEach((section, i) => {
       const center = (section.lo + section.hi) / 2;
-      for (let k = 0; k < counts[i]; k++) angles.push(center + (k + 0.5 - counts[i] / 2) * pitch);
+      const step = counts[i] < wanted[i] ? (section.hi - section.lo) * spread / counts[i] : pitch;
+      for (let k = 0; k < counts[i]; k++) angles.push(center + (k + 0.5 - counts[i] / 2) * step);
     });
     this.rowAngles.set(row, angles);
     return angles;
@@ -194,9 +204,24 @@ class SeatGeometry {
     return { from: Math.max(CELL_H, this.innerRadius - 12), to: this.rowRadius(this.rows - 1) + CELL_H / 2 + 12 };
   }
 
+  rawCount(row) {
+    return Math.floor(this.sweep * (this.countRadius + (row + 0.5) * CELL_H) / CELL_W + 1e-9);
+  }
+
   rawCapacity(row) {
-    const count = Math.floor(this.sweep * (this.countRadius + (row + 0.5) * CELL_H) / CELL_W + 1e-9);
-    return clamp(count, 1, MAX_ARC_SEATS);
+    return clamp(this.rawCount(row), 1, MAX_ARC_SEATS);
+  }
+
+  // 통로 없는 줄이 한도(MAX_ARC_SEATS)에 걸렸을 때의 좌석 간격(라디안). 안 걸린 줄은 0 = 예전 식 그대로.
+  // 걸린 줄은 한쪽으로 몰리지 않게, 한도가 없었다면 덮었을 폭 전체에 고르게 편다.
+  widePitch(row) {
+    let pitch = this.rowPitch.get(row);
+    if (pitch === undefined) {
+      const count = this.isArc && !this.aisles.length && row >= 0 && this.rawCount(row) > MAX_ARC_SEATS ? this.capacity(row) : 0;
+      pitch = count > 0 ? this.sweep * (this.countRadius + (row + 0.5) * CELL_H) / this.rowRadius(row) / count : 0;
+      this.rowPitch.set(row, pitch);
+    }
+    return pitch;
   }
 
   capacity(row) {
@@ -217,7 +242,13 @@ class SeatGeometry {
 
   angleOf(row, col) {
     if (!this.isArc) return 0;
-    if (this.aisles.length) return this.anglesOf(row)[col] || 0;
+    if (this.aisles.length) {
+      // 범위 밖 칸은 가장 가까운 유효 칸의 각도. (빈 줄이면 0)
+      const angles = this.anglesOf(row);
+      return angles.length ? angles[clamp(col | 0, 0, angles.length - 1)] : 0;
+    }
+    const wide = this.widePitch(row);
+    if (wide) return (col + 0.5 - this.capacity(row) / 2) * wide;
     return (col + 0.5 - this.capacity(row) / 2) * CELL_W / this.rowRadius(row);
   }
 
@@ -256,7 +287,8 @@ class SeatGeometry {
         col = this.nearestCol(row, phi);
         if (col < 0 || (!clampToBoard && angleGap(this.angleOf(row, col), phi) > CELL_W / 2 / this.rowRadius(row))) return null;
       } else {
-        col = Math.floor(phi * this.rowRadius(row) / CELL_W + this.capacity(row) / 2);
+        const wide = this.widePitch(row);
+        col = wide ? Math.floor(phi / wide + this.capacity(row) / 2) : Math.floor(phi * this.rowRadius(row) / CELL_W + this.capacity(row) / 2);
       }
     }
 
@@ -338,13 +370,34 @@ function blockOfSeat(id) {
 const MAX_BLOCKS = 16;
 const MAX_BLOCK_ID = 99;
 const BLOCK_NAME_MAX = 3;
+const BLOCK_MARK_MAX = 3; // 글자 하나에 붙는 부호 수 한도
 
+// 글자 · 숫자와 그에 붙는 부호(태국어 · 힌디어 모음 부호 등)만 남긴다. 어느 나라 글자든 된다.
+// 먼저 NFC 로 합치고 대문자로 바꾼 뒤(ß → SS 처럼 길어질 수 있다), 부호는 앞 글자에 붙여 글자 수로 자른다.
+// 그래서 결과를 다시 넣어도 그대로다. 서버(tools/sheet/Code.gs 의 cleanBlockName)와 똑같아야 한다.
 function cleanBlockName(name) {
-  return [...String(name || '').replace(/[^A-Za-z0-9가-힣]/g, '')].slice(0, BLOCK_NAME_MAX).join('').toUpperCase();
+  const strip = text => text.replace(/[^\p{L}\p{N}\p{M}]/gu, '');
+  const text = strip(strip(String(name || '').normalize('NFC')).toUpperCase().normalize('NFC'));
+  let out = '';
+  let letters = 0;
+  let marks = 0;
+  for (const ch of text) {
+    if (/\p{M}/u.test(ch)) {
+      if (letters === 0 || marks >= BLOCK_MARK_MAX) continue;
+      marks++;
+    } else {
+      if (letters >= BLOCK_NAME_MAX) break;
+      letters++;
+      marks = 0;
+    }
+    out += ch;
+  }
+  return out;
 }
 
 function normalizeRot(rot) {
-  let value = Math.round(Number(rot) || 0) % 360;
+  const turn = Number(rot);
+  let value = Number.isFinite(turn) ? Math.round(turn) % 360 : 0;
   if (value > 180) value -= 360;
   if (value <= -180) value += 360;
   return value;
@@ -357,7 +410,7 @@ function makeBlock(b, name, shape, angle, rows, cols, align, aisles, x, y, rot, 
     angle: arc ? clamp(angle | 0, MIN_ANGLE, MAX_ANGLE) : 0,
     rows: clamp(rows > 0 ? rows | 0 : 4, 1, MAX_ROWS), cols: clamp(cols > 0 ? cols | 0 : 8, 1, MAX_COLS),
     align: 'fill', aisles: [], cells: new Map(),
-    x: clampCoord(x || 0), y: clampCoord(y || 0), rot: normalizeRot(rot), flip: !!flip
+    x: clampCoord(x), y: clampCoord(y), rot: normalizeRot(rot), flip: !!flip
   };
   block.align = arc ? normalizeAlign(align) : 'fill';
   block.aisles = arc ? normalizeAisles(aisles, block.angle) : [];
@@ -379,7 +432,7 @@ const STAGE_H = 28;
 function cleanStageBox(sy, sh) {
   const y = Math.round(Number(sy));
   const h = Math.round(Number(sh));
-  return { sy: Number.isFinite(y) && sy !== null && sy !== undefined ? clamp(y, -20000, 20000) : -STAGE_GAP, sh: Number.isFinite(h) && h > 0 ? clamp(h, 10, 2000) : STAGE_H };
+  return { sy: Number.isFinite(y) && sy !== null && sy !== undefined ? clamp(y, -COORD_LIMIT, COORD_LIMIT) : -STAGE_GAP, sh: Number.isFinite(h) && h > 0 ? clamp(h, 10, 2000) : STAGE_H };
 }
 
 function blocksOf(floor) {
@@ -387,16 +440,69 @@ function blocksOf(floor) {
 }
 
 const key = (row, col) => row + ',' + col;
-const clampCoord = value => clamp(Math.round(value), -COORD_LIMIT, COORD_LIMIT);
+// 숫자가 아니거나 무한대면 0.
+const clampCoord = value => {
+  const number = Number(value);
+  return Number.isFinite(number) ? clamp(Math.round(number), -COORD_LIMIT, COORD_LIMIT) : 0;
+};
+const cleanTurn = value => {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.round(number) : 0;
+};
 
 function makeFloor(id, shape, angle, rows, cols, stage = 'full', sl = 0, sr = 0, align = 'fill', aisles = []) {
   const arc = shape === 'arc';
   return { id, b: 0, n: '', x: 0, y: 0, rot: 0, flip: false, rh: CELL_H, sy: -STAGE_GAP, sh: STAGE_H, shape, angle, rows, cols, stage, sl, sr, align: arc ? normalizeAlign(align) : 'fill', aisles: arc ? normalizeAisles(aisles, angle) : [], cells: new Map(), items: [], outline: null, blocks: [], usedBlocks: new Set() };
 }
 
+// 층(기준 구역)이든 더한 구역이든 같은 모양 정보(shape·angle·rows·cols·align·aisles·rh·x·y·rot·flip)를 가지므로
+// 둘 다 이 함수로 좌석 위치 계산기를 만든다. 이름은 '층'이지만 구역 하나의 계산기다.
 function floorGeometry(block) {
   return SeatGeometry.forFloor(block);
 }
+
+// 판(geometry) 밖에 놓인 칸의 열쇠 목록.
+function outsideKeys(cells, geometry) {
+  return [...cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number)));
+}
+
+// 구역의 모든 칸(의자가 없는 칸 포함) 중심 좌표.
+function boardPoints(block) {
+  const geo = floorGeometry(block);
+  const points = [];
+  for (let row = 0; row < geo.rows; row++) {
+    for (let col = 0; col < geo.capacity(row); col++) points.push(geo.place(row, col));
+  }
+  return points;
+}
+
+function boxOf(points) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const { x, y } of points) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+// 두 구역의 칸이 실제로 포개지는지(칸 중심이 한 칸 너비보다 가까운 쌍이 있는지).
+function boardsCollide(a, b) {
+  const near = CELL_W - 0.5;
+  const boxA = boxOf(a);
+  const boxB = boxOf(b);
+  if (boxA.minX > boxB.maxX + near || boxB.minX > boxA.maxX + near || boxA.minY > boxB.maxY + near || boxB.minY > boxA.maxY + near) return false;
+  for (const p of a) {
+    if (p.x < boxB.minX - near || p.x > boxB.maxX + near || p.y < boxB.minY - near || p.y > boxB.maxY + near) continue;
+    for (const q of b) {
+      if (Math.abs(p.x - q.x) < near && Math.abs(p.y - q.y) < near && Math.hypot(p.x - q.x, p.y - q.y) < near) return true;
+    }
+  }
+  return false;
+}
+
+const toCellIndex = value => {
+  const number = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  return Number.isInteger(number) && number >= 0 ? number : -1;
+};
 
 class LayoutDraft {
   constructor() {
@@ -405,6 +511,9 @@ class LayoutDraft {
     this.current = 0;
     this.block = 0;
     this.nextBench = 1;
+    // fromSeats 가 읽어 들이지 못하고 버린 좌석(편집기 한도 밖·깨진 값). 읽기 전용: 호출부가 경고하는 데 쓴다.
+    this.dropped = 0;
+    this.droppedIds = [];
   }
 
   get cur() { return this.floors[this.current]; }
@@ -425,8 +534,20 @@ class LayoutDraft {
   static fromSeats(seats, floors, items = [], walls = []) {
     const draft = new LayoutDraft();
     draft.floors = [];
+    const isObject = value => !!value && typeof value === 'object';
+    const rawSeats = Array.isArray(seats) ? seats : [];
+    // 깨진 좌석(객체가 아님, 줄·칸이 0 이상 정수가 아님)은 걸러 낸다. src = 원래 목록에서의 자리.
+    const goodSeats = [];
+    rawSeats.forEach((seat, src) => {
+      if (!isObject(seat)) return;
+      const r = toCellIndex(seat.r);
+      const c = toCellIndex(seat.c);
+      if (r >= 0 && c >= 0) goodSeats.push({ src, id: seat.id, r, c, f: seat.f | 0, kind: seat.kind, bench: seat.bench, blocked: seat.blocked });
+    });
+    const kept = new Set();
 
-    for (const meta of floors || []) {
+    for (const meta of Array.isArray(floors) ? floors : []) {
+      if (!isObject(meta)) continue;
       const id = meta.f | 0;
       if (id < 0 || draft.floors.some(floor => floor.id === id) || draft.floors.length >= MAX_FLOORS) continue;
       const shape = normalizeShape(meta.shape);
@@ -434,11 +555,11 @@ class LayoutDraft {
         id,
         shape,
         shape === 'arc' ? clamp(meta.angle | 0, MIN_ANGLE, MAX_ANGLE) : 0,
-        clamp(meta.rows > 0 ? meta.rows : DEFAULT_ROWS, 1, MAX_ROWS),
-        clamp(meta.cols > 0 ? meta.cols : DEFAULT_COLS, 1, MAX_COLS),
+        clamp(meta.rows > 0 ? meta.rows | 0 : DEFAULT_ROWS, 1, MAX_ROWS),
+        clamp(meta.cols > 0 ? meta.cols | 0 : DEFAULT_COLS, 1, MAX_COLS),
         ['rows', 'none', 'custom'].includes(meta.stage) ? meta.stage : 'full',
-        clampCoord(meta.sl || 0),
-        clampCoord(meta.sr || 0),
+        clampCoord(meta.sl),
+        clampCoord(meta.sr),
         meta.align,
         meta.aisles));
       const floor = draft.floors[draft.floors.length - 1];
@@ -447,15 +568,16 @@ class LayoutDraft {
       if (floor.stage === 'custom') Object.assign(floor, cleanStageBox(meta.sy, meta.sh));
       const used = new Set();
       for (const raw of Array.isArray(meta.blocks) ? meta.blocks : []) {
-        const b = raw && raw.b | 0;
+        if (!isObject(raw)) continue;
+        const b = raw.b | 0;
         if (b < 1 || b > MAX_BLOCK_ID || used.has(b) || floor.blocks.length >= MAX_BLOCKS) continue;
         used.add(b);
         floor.blocks.push(makeBlock(b, raw.n, raw.shape, raw.angle, raw.rows, raw.cols, raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip, raw.rh));
       }
     }
 
-    const seatFloors = [...new Set(seats.map(seat => seat.f | 0))].sort((a, b) => a - b);
-    const validItems = (items || []).filter(item => item && isItemKind(item.kind) && Number.isFinite(item.x) && Number.isFinite(item.y));
+    const seatFloors = [...new Set(goodSeats.map(seat => seat.f))].sort((a, b) => a - b);
+    const validItems = (Array.isArray(items) ? items : []).filter(item => isObject(item) && isPlaceableItem(item.kind) && Number.isFinite(item.x) && Number.isFinite(item.y));
     for (const id of seatFloors) {
       if (id >= 0 && draft.floors.every(floor => floor.id !== id) && draft.floors.length < MAX_FLOORS) {
         draft.floors.push(makeFloor(id, 'grid', 0, DEFAULT_ROWS, DEFAULT_COLS));
@@ -468,7 +590,8 @@ class LayoutDraft {
     const benchNames = new Map();
 
     for (const floor of draft.floors) {
-      const onFloorAll = seats.filter(seat => (seat.f | 0) === floor.id && seat.r >= 0 && seat.c >= 0 && seat.r < MAX_ROWS);
+      // 편집기 한도(MAX_ROWS 줄 · MAX_COLS 칸) 밖 좌석은 여기서 빠지고 draft.dropped 에 세어진다.
+      const onFloorAll = goodSeats.filter(seat => seat.f === floor.id && seat.r < MAX_ROWS);
       for (const b of new Set(onFloorAll.map(seat => blockOfSeat(seat.id)))) {
         if (b > 0 && !floor.blocks.some(block => block.b === b) && floor.blocks.length < MAX_BLOCKS) floor.blocks.push(makeBlock(b, '', 'grid', 0, DEFAULT_ROWS, DEFAULT_COLS));
       }
@@ -485,6 +608,7 @@ class LayoutDraft {
         }
 
         const geometry = floorGeometry(block);
+        const owner = new Map();
 
         for (const seat of onFloor) {
           if (!geometry.contains(seat.r, seat.c)) continue;
@@ -497,21 +621,32 @@ class LayoutDraft {
             bench = benchNames.get(benchKey);
           }
 
-          block.cells.set(key(seat.r, seat.c), { kind, bench, blocked: !!seat.blocked });
+          const cellKey = key(seat.r, seat.c);
+          if (owner.has(cellKey)) kept.delete(owner.get(cellKey));
+          owner.set(cellKey, seat.src);
+          kept.add(seat.src);
+          block.cells.set(cellKey, { kind, bench, blocked: !!seat.blocked });
         }
       }
 
-      const wall = (walls || []).find(entry => (entry.f | 0) === floor.id);
-      if (wall && Array.isArray(wall.points) && wall.points.length >= 3) {
-        floor.outline = wall.points.slice(0, MAX_WALL_POINTS).map(point => [Math.round(point[0]), Math.round(point[1])]);
+      const wall = (Array.isArray(walls) ? walls : []).find(entry => isObject(entry) && (entry.f | 0) === floor.id);
+      const points = wall && Array.isArray(wall.points)
+        ? wall.points.filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
+        : [];
+      if (points.length >= 3) {
+        floor.outline = points.slice(0, MAX_WALL_POINTS).map(point => [clampCoord(point[0]), clampCoord(point[1])]);
       }
 
       floor.items = validItems
         .filter(item => (item.f | 0) === floor.id)
-        .filter(item => item.kind !== 'pulpit')
         .slice(0, MAX_ITEMS)
-        .map(item => ({ kind: item.kind, x: Math.round(item.x), y: Math.round(item.y), a: Math.round(item.a || 0) }));
+        .map(item => ({ kind: item.kind, x: clampCoord(item.x), y: clampCoord(item.y), a: cleanTurn(item.a) }));
     }
+
+    rawSeats.forEach((seat, src) => {
+      if (!kept.has(src)) draft.droppedIds.push(isObject(seat) && seat.id !== undefined && seat.id !== null ? String(seat.id) : '');
+    });
+    draft.dropped = draft.droppedIds.length;
 
     return draft;
   }
@@ -520,7 +655,7 @@ class LayoutDraft {
     return 'b' + (this.nextBench++);
   }
 
-  // ── 층 ──
+  // ── 층 · 구역 ──
 
   selectFloor(position) {
     this.current = clamp(position, 0, this.floors.length - 1);
@@ -547,16 +682,7 @@ class LayoutDraft {
   }
 
   floorBounds() {
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const block of blocksOf(this.cur)) {
-      const geo = floorGeometry(block);
-      for (let row = 0; row < geo.rows; row++) {
-        for (let col = 0; col < geo.capacity(row); col++) {
-          const { x, y } = geo.place(row, col);
-          minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-        }
-      }
-    }
+    const { minX, minY, maxX, maxY } = boxOf(blocksOf(this.cur).flatMap(boardPoints));
     return minX > maxX ? { minX: 0, minY: 0, maxX: 0, maxY: 0 } : { minX, minY, maxX, maxY };
   }
 
@@ -580,7 +706,13 @@ class LayoutDraft {
     const copy = mirror
       ? makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, 2 * axis - source.x, source.y, -source.rot, !source.flip, source.rh)
       : makeBlock(b, this.nextBlockName(), source.shape, source.angle, source.rows, source.cols, source.align, source.aisles, source.x + CELL_W, source.y + CELL_H, source.rot, source.flip, source.rh);
-    if (mirror && copy.x === source.x && copy.y === source.y) copy.x += CELL_W * 2;
+    if (mirror) {
+      // 거울상이 원본과 포개질 때만(좌우 대칭인 부채꼴을 제 축으로 뒤집은 경우 등) 원본 오른쪽으로 비켜 놓는다.
+      // 포개지지 않으면 정확한 거울상 그대로 둔다.
+      const from = boardPoints(source);
+      const to = boardPoints(copy);
+      if (boardsCollide(from, to)) copy.x = clampCoord(copy.x + boxOf(from).maxX - boxOf(to).minX + CELL_W * 1.5);
+    }
     const benches = new Map();
     for (const [k, cell] of source.cells) {
       let bench = '';
@@ -740,13 +872,13 @@ class LayoutDraft {
 
   countLostByShape(shape, angle, align = this.blk.align) {
     const geometry = new SeatGeometry(shape, angle, this.blk.rows, this.blk.cols, align, this.blk.aisles);
-    return [...this.blk.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
+    return outsideKeys(this.blk.cells, geometry).length;
   }
 
   setShape(shape, angle, align = this.blk.align) {
     const blk = this.blk;
     blk.shape = normalizeShape(shape);
-    blk.angle = blk.shape === 'arc' ? clamp(angle, MIN_ANGLE, MAX_ANGLE) : 0;
+    blk.angle = blk.shape === 'arc' ? clamp(angle | 0, MIN_ANGLE, MAX_ANGLE) : 0;
     blk.align = blk.shape === 'arc' ? normalizeAlign(align) : 'fill';
     blk.aisles = blk.shape === 'arc' ? normalizeAisles(blk.aisles, blk.angle) : [];
     return this.removeOutside();
@@ -780,20 +912,13 @@ class LayoutDraft {
   }
 
   removeOutside() {
-    const geometry = this.geometry;
     const cells = this.blk.cells;
-    let removed = 0;
-    for (const k of [...cells.keys()]) {
-      const [row, col] = k.split(',').map(Number);
-      if (!geometry.contains(row, col)) {
-        cells.delete(k);
-        removed++;
-      }
-    }
-    return removed;
+    const outside = outsideKeys(cells, this.geometry);
+    outside.forEach(k => cells.delete(k));
+    return outside.length;
   }
 
-  // ── 칠하기 ──
+  // ── 칸 읽기 ──
 
   get(row, col) {
     return this.blk.cells.get(key(row, col)) || null;
@@ -802,9 +927,9 @@ class LayoutDraft {
   // ── 외벽 · 물건(칸에 매이지 않는 자유 좌표) ──
 
   addItem(kind, x, y, a) {
-    if (!isItemKind(kind)) return null;
+    if (!isPlaceableItem(kind)) return null;
     if (this.itemCount >= MAX_ITEMS) return t('물건은 {n}개까지 놓을 수 있어요.', { n: MAX_ITEMS });
-    this.cur.items.push({ kind, x: clampCoord(x), y: clampCoord(y), a: Math.round(a || 0) });
+    this.cur.items.push({ kind, x: clampCoord(x), y: clampCoord(y), a: cleanTurn(a) });
     return null;
   }
 
@@ -813,7 +938,7 @@ class LayoutDraft {
     if (!item) return;
     item.x = clampCoord(x);
     item.y = clampCoord(y);
-    item.a = Math.round(a || 0);
+    item.a = cleanTurn(a);
   }
 
   removeItem(index) {
@@ -821,8 +946,10 @@ class LayoutDraft {
   }
 
   setOutline(points) {
-    this.cur.outline = points ? points.slice(0, MAX_WALL_POINTS).map(point => [clampCoord(point[0]), clampCoord(point[1])]) : null;
+    this.cur.outline = Array.isArray(points) ? points.filter(Array.isArray).slice(0, MAX_WALL_POINTS).map(point => [clampCoord(point[0]), clampCoord(point[1])]) : null;
   }
+
+  // ── 칠하기 · 판 크기 ──
 
   apply(tool, row1, col1, row2, col2) {
     const cells = this.geometry.cellsBetween(row1, col1, row2, col2);
@@ -858,15 +985,15 @@ class LayoutDraft {
   }
 
   resize(rows, cols) {
-    this.blk.rows = clamp(rows, 1, MAX_ROWS);
-    this.blk.cols = clamp(cols, 1, MAX_COLS);
+    this.blk.rows = clamp(rows | 0, 1, MAX_ROWS);
+    this.blk.cols = clamp(cols | 0, 1, MAX_COLS);
     return this.removeOutside();
   }
 
   countOutside(rows, cols) {
     const blk = this.blk;
     const geometry = new SeatGeometry(blk.shape, blk.angle, rows, cols, blk.align, blk.aisles);
-    return [...blk.cells.keys()].filter(k => !geometry.contains(...k.split(',').map(Number))).length;
+    return outsideKeys(blk.cells, geometry).length;
   }
 
   // ── 저장 ──
@@ -962,6 +1089,9 @@ class LayoutDraft {
     return result;
   }
 }
+
+// ───────────── 따라 그리기(밑그림 위에 찍은 점으로 구역 맞추기) ─────────────
+
 function circleThrough(a, b, c) {
   const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
   if (Math.abs(d) < 1e-6) return null;
@@ -1020,7 +1150,8 @@ function fitTrace(kind, points, seats, rows) {
 
   const sweep = n > 1 ? m.theta * n / (n - 1) : m.theta;
   if (sweep * 180 / Math.PI < MIN_ANGLE - 8) return { error: 'flat' };
-  let angle = clamp(Math.round(sweep * 180 / Math.PI), MIN_ANGLE, MAX_ANGLE);
+  // 아래 훑기가 (각도, 칸 수) 를 반드시 한 번은 고른다. 여기 값은 자리만 잡아 둔 것.
+  let angle = MIN_ANGLE;
   let cols = 1;
   let best = Infinity;
   for (let a = MIN_ANGLE; a <= MAX_ANGLE; a++) {
@@ -1038,5 +1169,5 @@ function fitTrace(kind, points, seats, rows) {
   return { shape: 'arc', angle, rows, cols, x: m.circle.x + m.m.x * shift, y: m.circle.y + m.m.y * shift, rot, flip };
 }
 
-Object.assign(window.Jjim = window.Jjim || {}, { cleanRowH, cleanStageBox, STAGE_GAP, STAGE_H, measureTrace, fitTrace, CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft, blockOfSeat, blocksOf, makeBlock, cleanBlockName, normalizeRot, MAX_BLOCKS, BLOCK_NAME_MAX });
+Object.assign(window.Jjim = window.Jjim || {}, { cleanRowH, cleanStageBox, STAGE_GAP, STAGE_H, measureTrace, fitTrace, CELL_W, CELL_H, MAX_ARC_SEATS, MIN_ANGLE, MAX_ANGLE, MIN_DRAW_RADIUS, FAN_ANGLE, ROUND_ANGLE, KINDS, ITEMS, ITEM_KINDS, MAX_ITEMS, MAX_WALL_POINTS, isItemKind, isPlaceableItem, normalizeKind, normalizeShape, normalizeAlign, normalizeAisles, MAX_AISLES, kindName, SeatGeometry, MAX_ROWS, MAX_COLS, MAX_SEATS, MAX_FLOORS, DEFAULT_ROWS, DEFAULT_COLS, floorName, rowName, seatId, LayoutDraft, blockOfSeat, blocksOf, makeBlock, cleanBlockName, normalizeRot, MAX_BLOCKS, BLOCK_NAME_MAX });
 })();

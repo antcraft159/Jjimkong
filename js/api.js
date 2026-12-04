@@ -44,7 +44,7 @@ async function send(url, body) {
     if (error && error.name === 'AbortError') return fail('timeout', t('응답이 늦어요. 잠시 뒤 다시 해 주세요.'));
     if (navigator.onLine === false || reading) return fail('network', t('인터넷에 연결되어 있는지 확인해 주세요.'));
     if (await reachable(url)) return fail('gone', t('좌석 예약 서버와 연결하지 못했어요. 관리자에게 웹 앱 배포가 살아 있고 액세스 권한이 \'모든 사용자\' 인지 확인해 달라고 해 주세요.'));
-    return fail('network', t('좌석 예약 서버와 연결하지 못했어요. 관리자에게 웹 앱 배포가 살아 있고 액세스 권한이 \'모든 사용자\' 인지 확인해 달라고 해 주세요.'));
+    return fail('network', t('인터넷에 연결되어 있는지 확인해 주세요.')); // 구글에도 닿지 않으면 배포 문제가 아니라 내 인터넷 문제다
   } finally {
     clearTimeout(timer);
   }
@@ -58,7 +58,11 @@ async function send(url, body) {
   }
 
   if (!text.startsWith('{')) {
-    return fail('bad-response', t('좌석 예약 서버가 올바른 답을 주지 않았어요. 웹 앱 액세스 권한이 \'모든 사용자\' 인지 확인해 주세요.'));
+    // 로그인 화면이 오면 액세스 권한 문제, 그 밖의 HTML 은 구글이 붐벼서 내는 오류 화면이다.
+    if (/accounts\.google\.com|ServiceLogin|signin/i.test(text.slice(0, 4000))) {
+      return fail('bad-response', t('좌석 예약 서버가 올바른 답을 주지 않았어요. 웹 앱 액세스 권한이 \'모든 사용자\' 인지 확인해 주세요.'));
+    }
+    return fail('busy', t('지금 예약하는 분이 많아요. 잠시 뒤 다시 해 주세요.'));
   }
 
   try {
@@ -87,16 +91,26 @@ function post(connection, personId, action, extra = {}) {
   if (!connection) return Promise.resolve(fail('network', t('연결하지 못했어요.')));
   const body = { ...extra, action, device: personId };
   if (connection.adminKey) body.admin = connection.adminKey;
-  return send(connection.url, body);
+  // 어떤 경우에도 거절(reject)하지 않는다. 호출부가 잠금(setBusy)을 풀지 못하고 화면이 멈추는 일을 막는다.
+  return send(connection.url, body).catch(unreadable);
 }
+
+function unreadable(error) {
+  console.error(error);
+  return fail('bad-response', t('답을 읽지 못했어요.'));
+}
+
+// 배열이 아니거나 원소가 객체가 아닌 것은 버린다(시트를 손으로 고쳤거나 판이 다른 서버).
+const rows = list => (Array.isArray(list) ? list.filter(item => item && typeof item === 'object') : []);
 
 function normalize(state) {
   state.itemsSupported = Array.isArray(state.items);
-  state.items = state.itemsSupported ? state.items : [];
-  state.walls = Array.isArray(state.walls) ? state.walls : [];
-  state.seats = Array.isArray(state.seats) ? state.seats : [];
-  state.floors = Array.isArray(state.floors) ? state.floors : [];
-  state.taken = Array.isArray(state.taken) ? state.taken : [];
+  state.items = rows(state.items);
+  state.walls = rows(state.walls);
+  state.seats = rows(state.seats).filter(seat => typeof seat.id === 'string' || typeof seat.id === 'number');
+  state.floors = rows(state.floors);
+  state.taken = rows(state.taken);
+  state.canBlocks = state.canBlocks === true;
   state.canUnlimit = state.canUnlimit === true;
   state.canAlign = state.canAlign === true;
   state.canAisle = state.canAisle === true;
@@ -110,7 +124,11 @@ function localZone() {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
 }
 
-async function getState(connection, personId) {
+function getState(connection, personId) {
+  return loadState(connection, personId).catch(unreadable);
+}
+
+async function loadState(connection, personId) {
   let knownKey = null;
 
   if (layout && layout.url === connection.url) {
@@ -152,9 +170,11 @@ async function getState(connection, personId) {
   return normalize(full);
 }
 
-async function saveLayout(connection, personId, seats, floors, items, walls) {
+async function saveLayout(connection, personId, seats, floors, items, walls, baseKey) {
   forgetLayout();
-  const response = await post(connection, personId, 'saveLayout', { seats, floors, items, walls });
+  const extra = { seats, floors, items, walls };
+  if (baseKey) extra.baseKey = baseKey;
+  const response = await post(connection, personId, 'saveLayout', extra);
   forgetLayout();
   return response;
 }

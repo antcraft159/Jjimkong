@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const { blockOfSeat, blocksOf, makeBlock, cleanBlockName, BLOCK_NAME_MAX, MAX_BLOCKS } = window.Jjim;
-const { cleanRowH, cleanStageBox, SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, floorName, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { cleanRowH, cleanStageBox, SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -39,8 +39,22 @@ function loadStore() {
 
 const store = loadStore();
 
+let storeFailed = false;
+let storeWarned = false;
+
 function saveStore() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 개인 창 등 */ }
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    storeFailed = false;
+  } catch (e) {
+    storeFailed = true; // 개인 창 · 용량 초과 등. 연결되면 warnStoreFailed 가 한 번 알린다.
+  }
+}
+
+function warnStoreFailed() {
+  if (!storeFailed || storeWarned || !store.conn || store.conn.adminKey || store.conn.url === DEMO_URL) return;
+  storeWarned = true;
+  noticeBox(t('내 자리 지키기'), t('이 브라우저는 기록을 저장하지 못해요. 창을 닫으면 찜한 자리가 내 자리로 보이지 않을 수 있으니 비밀번호를 꼭 정해 두세요.'));
 }
 saveStore();
 
@@ -106,7 +120,8 @@ function say(text, fromRefresh = false) {
   clearTimeout(toastTimer);
   toast.textContent = text || '';
   toast.hidden = !text;
-  if (text && !/…$/.test(text)) toastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
+  // 긴 안내는 읽을 시간을 더 준다(5초 ~ 15초).
+  if (text && !/…$/.test(text)) toastTimer = setTimeout(() => { toast.hidden = true; }, clamp(5000 + (text.length - 40) * 70, 5000, 15000));
 }
 
 function noticeBox(title, text) {
@@ -121,7 +136,16 @@ function noticeBox(title, text) {
   return new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
 }
 
+let confirmQueue = Promise.resolve();
+
+// 확인 창은 하나뿐이라, 떠 있는 동안 또 부르면 앞의 것이 닫힌 뒤에 차례로 띄운다.
 function confirmBox(title, text) {
+  const run = confirmQueue.then(() => askConfirm(title, text));
+  confirmQueue = run.catch(() => {});
+  return run;
+}
+
+function askConfirm(title, text) {
   const dialog = $('confirmDialog');
   if (typeof dialog.showModal !== 'function') return Promise.resolve(window.confirm(title + '\n\n' + text));
   $('confirmTitle').textContent = title;
@@ -153,7 +177,7 @@ async function connect() {
   }
 
   const own = readOwnKey(pickLink($('codeInput').value));
-  if (own.key) store.persons[link.url] = own.key;
+  if (own.key && !(pendingOwn && pendingOwn.url === link.url)) pendingOwn = { url: link.url, key: own.key, name: own.name, prevName: $('nameInput').value.trim() };
   if (own.name && !$('nameInput').value.trim()) $('nameInput').value = own.name;
   store.name = $('nameInput').value.trim();
   saveStore();
@@ -188,7 +212,16 @@ async function connect() {
 
   const linked = pendingOwn && pendingOwn.url === candidate.url ? pendingOwn : null;
   pendingOwn = null;
-  if (linked && store.conn === candidate && await adoptPerson(linked.key, linked.name, OWN_LINK_DONE)) markKept(linked.url);
+  if (linked && store.conn === candidate) {
+    if (await adoptPerson(linked.key, linked.name, OWN_LINK_DONE, true)) markKept(linked.url);
+    else if (store.conn === candidate && linked.name && store.name === linked.name && linked.prevName !== linked.name) {
+      // 내 링크가 아니라고 했으면 링크에 적힌 이름(자리 주인의 이름)도 쓰지 않는다.
+      store.name = linked.prevName;
+      saveStore();
+      $('myNameInput').value = store.name;
+    }
+  }
+  warnStoreFailed();
 }
 
 async function disconnect() {
@@ -198,13 +231,24 @@ async function disconnect() {
     ? t('연결을 끊어도 찜해 둔 자리는 그대로 남아요. 이 브라우저에서 같은 코드로 다시 연결하면 내 자리로 보여요. 끊을까요?')
     : t('좌석 예약 연결을 끊을까요? 같은 코드로 언제든 다시 연결할 수 있어요.');
   const lose = draftChanged() ? ' ' + t('저장하지 않은 배치도 고친 내용도 사라져요.') : '';
+  const conn = store.conn;
   if (!await confirmBox(t('연결 끊기'), text + lose)) return;
+  if (conn !== store.conn) return; // 묻는 사이 다른 탭에서 연결이 바뀌었으면 그 연결은 끊지 않는다
   await dropConnection();
+}
+
+// 연결이 바뀌면 옛 연결을 두고 묻던 창(확인 · 비밀번호 · QR · 따라 그리기)은 닫는다. 확인 창은 '아니요'로 끝난다.
+function closeDialogs() {
+  for (const id of ['confirmDialog', 'pinDialog', 'qrDialog', 'traceDialog']) {
+    const dialog = $(id);
+    if (dialog.open && typeof dialog.close === 'function') dialog.close('');
+  }
 }
 
 async function dropConnection() {
   store.conn = null;
   saveStore();
+  closeDialogs();
   forgetLayout();
   lastState = null;
   seats = [];
@@ -270,6 +314,7 @@ async function onStoreChanged(event) {
     return;
   }
 
+  closeDialogs();
   forgetLayout();
   lastState = null;
   seats = [];
@@ -289,6 +334,8 @@ async function onStoreChanged(event) {
 
 async function onConnectionChanged() {
   goneCount = 0;
+  failStreak = 0;
+  loadFailed = false;
   connFingerprint = store.conn && store.conn.url !== DEMO_URL ? await fingerprint(store.conn.url) : '';
   render();
 }
@@ -321,6 +368,7 @@ async function readHash() {
     const url = memberUrlFromParams(hash);
     const own = readOwnKey('#' + hash);
     history.replaceState(null, '', location.pathname + location.search);
+    for (let i = 0; busy && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 250));
     if (!url) say(t('초대 링크를 읽지 못했어요. 링크가 잘렸을 수 있어요. 관리자에게 다시 받아 주세요.'));
     else if (own.key) await acceptMyLink(url, own.key, own.name);
     else acceptInvite(url);
@@ -344,9 +392,9 @@ async function acceptMyLink(url, key, name) {
   }
 
   if (!store.conn) {
+    pendingOwn = { url, key, name, prevName: store.name };
     if (name) store.name = name;
     saveStore();
-    pendingOwn = { url, key, name };
     $('nameInput').value = store.name;
     $('codeInput').value = url;
     updateCodeCheck();
@@ -354,13 +402,17 @@ async function acceptMyLink(url, key, name) {
     return;
   }
 
-  if (await adoptPerson(key, name, OWN_LINK_DONE)) markKept(url);
+  if (await adoptPerson(key, name, OWN_LINK_DONE, true)) markKept(url);
 }
 
-async function adoptPerson(personId, name, doneText) {
+// fromLink: 링크로 받은 기기 ID. 남이 만든 링크일 수 있어(보낸 사람이 그 ID 를 안다) 꼭 물어보고 바꾼다.
+async function adoptPerson(personId, name, doneText, fromLink = false) {
   const conn = store.conn;
   if (!conn) return false;
   if (personId !== idFor(conn.url)) {
+    if (fromLink && !await confirmBox(t('내 자리 링크'),
+      t('이 링크는 자리 주인만 갖고 있어야 해요. 내가 직접 만들어 둔 내 자리 링크가 맞나요? 남이 보내 준 링크라면 [아니요] 를 누르세요. 보낸 사람이 내 자리를 바꾸거나 취소할 수 있어요.'))) return false;
+    if (conn !== store.conn) return false;
     if (!lastState) await refresh(true);
     if (conn !== store.conn) return false;
     const hasMine = seats.some(seat => seat.state === 'mine');
@@ -390,15 +442,32 @@ async function updateCodeCheck() {
 // ───────────── 불러오기 ─────────────
 
 let timer = 0;
+let timerRun = 0;
+let failStreak = 0;
+let loadFailed = false;
+const MAX_BACKOFF = 8;
 
 function startTimer() {
   stopTimer();
-  const every = store.conn && store.conn.adminKey ? ADMIN_REFRESH_MS : REFRESH_MS;
-  timer = setInterval(() => { if (!document.hidden && !refreshing) refresh(true); }, every);
+  failStreak = 0;
+  scheduleTick(++timerRun);
+}
+
+// 실패가 이어지면 간격을 2배씩(최대 8배) 늘려 붐비는 서버를 더 누르지 않는다.
+function scheduleTick(run) {
+  const every = (store.conn && store.conn.adminKey ? ADMIN_REFRESH_MS : REFRESH_MS) * Math.min(MAX_BACKOFF, 2 ** failStreak);
+  timer = setTimeout(async () => {
+    try {
+      if (!document.hidden && !refreshing) await refresh(true);
+    } finally {
+      if (run === timerRun && store.conn) scheduleTick(run);
+    }
+  }, every);
 }
 
 function stopTimer() {
-  clearInterval(timer);
+  timerRun++;
+  clearTimeout(timer);
   timer = 0;
 }
 
@@ -435,7 +504,7 @@ async function refresh(quiet) {
   } finally {
     refreshing = false;
   }
-  if (!quiet) setBusy(false);
+  if (!quiet && conn === store.conn) setBusy(false); // 연결이 바뀌었으면 그쪽에서 이미 풀었다(새 연결의 잠금을 건드리지 않는다)
 
   if (sequence !== refreshSeq || conn !== store.conn || editing()) return;
 
@@ -450,13 +519,22 @@ async function refresh(quiet) {
       await dropGoneConnection();
       return;
     }
-    say(tm(state.message) || '', true);
+    failStreak++;
+    const first = !loadFailed;
+    loadFailed = true;
+    if (first || !quiet) say(tm(state.message) || '', true);
+    render();
     return;
   }
 
   goneCount = 0;
+  // 실패로 늘려 둔 간격은 되살아나면 바로 원래대로(늘어난 간격의 타이머가 한 번 더 기다리지 않게).
+  if (failStreak > 0 && timer) startTimer();
+  failStreak = 0;
+  loadFailed = false;
   if (messageFromRefresh) say('');
   applyState(state);
+  warnStoreFailed();
 }
 
 function applyState(state) {
@@ -559,7 +637,15 @@ function sameNameNote(name) {
   return name ? ' ' + t("같은 이름이 있어서 '{name}'(으)로 적었어요.", { name }) : '';
 }
 
-async function commitName() {
+let namePromise = null;
+
+function commitName() {
+  if (namePromise) return namePromise;
+  namePromise = commitNameNow().finally(() => { namePromise = null; });
+  return namePromise;
+}
+
+async function commitNameNow() {
   const conn = store.conn;
   if (!conn) return true;
   const name = $('myNameInput').value.trim();
@@ -570,6 +656,7 @@ async function commitName() {
     if (conn !== store.conn) return false;
     if (!response.ok) {
       say(t('이름을 바꾸지 못했어요.') + ' ' + (tm(response.message) || ''));
+      if (document.activeElement !== $('myNameInput')) $('myNameInput').value = store.name;
       return false;
     }
     store.name = name;
@@ -626,10 +713,17 @@ async function reserveOrMove(seat) {
     return;
   }
 
+  // 옮기면 원래 자리가 바로 풀려 남이 잡을 수 있으니, 잘못 누른 게 아닌지 먼저 묻는다.
+  const held = seats.filter(item => item.state === 'mine');
+  if (held.length > 0 && (lastState ? lastState.maxPerPerson : 1) === 1) {
+    if (!await confirmBox(t('자리 옮기기'), t('{from} 자리를 {seat} 로 옮길까요?', { from: held[0].label, seat: seat.label }))) return;
+    if (conn !== store.conn || busy || editing()) return;
+  }
+
   setBusy(true);
 
   if (!await commitName() || conn !== store.conn) {
-    setBusy(false);
+    if (conn === store.conn) setBusy(false);
     return;
   }
 
@@ -644,8 +738,8 @@ async function reserveOrMove(seat) {
     ? await post(conn, idFor(conn.url), 'move', { name: store.name, from: mine[0].id, seat: seat.id })
     : await post(conn, idFor(conn.url), 'reserve', { name: store.name, seat: seat.id });
 
+  if (conn !== store.conn) return; // 연결이 바뀌면 그쪽에서 잠금을 이미 풀었다
   setBusy(false);
-  if (conn !== store.conn) return;
 
   if (!response.ok && response.error === 'timeout') {
     await settleSlowRequest(conn, seat, isMove, waiting);
@@ -664,11 +758,13 @@ async function reserveOrMove(seat) {
   await refresh(true);
 }
 
+const SETTLE_TRIES = 3;
+
 async function settleSlowRequest(conn, seat, isMove, waiting) {
   setBusy(true);
   say(waiting);
   let done = false;
-  for (let i = 0; i < 5 && !done && conn === store.conn; i++) {
+  for (let i = 0; i < SETTLE_TRIES && !done && conn === store.conn; i++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
     if (conn !== store.conn) break;
     const state = await getState(conn, idFor(conn.url));
@@ -677,21 +773,21 @@ async function settleSlowRequest(conn, seat, isMove, waiting) {
     applyState(state);
     done = seats.some(item => item.id === seat.id && item.state === 'mine');
   }
-  setBusy(false);
   if (conn !== store.conn) return;
+  setBusy(false);
   say(done
     ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label }))
     : t('응답이 늦어요. 잠시 뒤 다시 해 주세요.'));
 }
 
 async function cancelMine(seat) {
-  if (!await confirmBox(t('찜 취소'), t('{seat} 예약을 취소할까요?', { seat: seat.label }))) return;
   const conn = store.conn;
-  if (!conn || busy) return;
+  if (!await confirmBox(t('찜 취소'), t('{seat} 예약을 취소할까요?', { seat: seat.label }))) return;
+  if (!conn || conn !== store.conn || busy) return;
   setBusy(true);
   const response = await post(conn, idFor(conn.url), 'cancel', { seat: seat.id });
-  setBusy(false);
   if (conn !== store.conn) return;
+  setBusy(false);
   say(response.ok ? t('{seat} 예약을 취소했어요.', { seat: seat.label }) : tm(response.message) || '');
   await refresh(true);
 }
@@ -700,15 +796,15 @@ async function forceCancel(seat) {
   const question = seat.name
     ? t('{name} 님의 {seat} 예약을 관리자 권한으로 취소할까요?', { name: seat.name, seat: seat.label })
     : t('{seat} 예약을 관리자 권한으로 취소할까요?', { seat: seat.label });
-  if (!await confirmBox(t('관리자 취소'), question)) return;
   const conn = store.conn;
-  if (!conn || busy) return;
+  if (!await confirmBox(t('관리자 취소'), question)) return;
+  if (!conn || conn !== store.conn || busy) return;
   setBusy(true);
   const extra = { seat: seat.id };
   if (seat.name) extra.name = seat.name;
   const response = await post(conn, idFor(conn.url), 'forceCancel', extra);
-  setBusy(false);
   if (conn !== store.conn) return;
+  setBusy(false);
   say(response.ok ? t('{seat} 예약을 취소했어요.', { seat: seat.label }) : tm(response.message) || '');
   await refresh(true);
 }
@@ -734,13 +830,18 @@ async function sendSettings(settings) {
   }
 
   refreshSeq++;
-  const response = await post(conn, idFor(conn.url), 'saveSettings', { settings });
+  const { before, ...toSend } = settings;
+  const response = await post(conn, idFor(conn.url), 'saveSettings', { settings: toSend });
   refreshSeq++;
   if (conn !== store.conn) return;
 
   if (!response.ok) {
-    if (settings.maxPerPerson !== undefined && pendingMax === settings.maxPerPerson) pendingMax = null;
+    if (settings.maxPerPerson !== undefined) {
+      if (pendingMax === settings.maxPerPerson) pendingMax = null;
+      if (lastState && settings.before !== undefined) lastState.maxPerPerson = settings.before;
+    }
     say(tm(response.message) || '');
+    render(); // 켜 둔 토글 · 숫자를 저장된 값으로 되돌린다
   } else if (settings.published !== undefined) {
     say(settings.published ? t('공개했어요. 이제 유저가 찜할 수 있어요.') : t('공개를 멈췄어요.'));
     if (lastState) {
@@ -783,11 +884,12 @@ async function toggleMaxLimit(limited) {
 }
 
 async function setMax(next) {
+  const before = pendingMax !== null ? undefined : lastState.maxPerPerson;
   pendingMax = next;
   lastState.maxPerPerson = next;
   showMax(next);
   try {
-    await saveSettings({ maxPerPerson: next });
+    await saveSettings({ maxPerPerson: next, before });
   } finally {
     if (pendingMax === next) pendingMax = null;
   }
@@ -796,9 +898,14 @@ async function setMax(next) {
 async function nextSession() {
   if (!store.conn || !isAdmin()) return;
   const count = seats.filter(seat => seat.state === 'taken' || seat.state === 'mine').length;
+  const conn = store.conn;
+  const expect = (lastState && lastState.session) | 0 || 1;
   if (!await confirmBox(t('다음 회차로'), t('지금 예약 {n}자리를 \'지난 예약\' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개 상태는 그대로예요. 할까요?', { n: count }))) return;
+  if (conn !== store.conn || busy || editing()) return;
   setBusy(true);
-  const response = await post(store.conn, myId(), 'nextSession');
+  // expect: 응답이 늦어 다시 눌러도, 이미 넘어간 회차면 서버가 한 번 더 넘기지 않는다.
+  const response = await post(conn, idFor(conn.url), 'nextSession', { expect });
+  if (conn !== store.conn) return;
   setBusy(false);
   say(response.ok ? t('다음 회차로 넘겼어요.') : tm(response.message) || '');
   await refresh(true);
@@ -876,7 +983,7 @@ function markKept(url) {
 }
 
 function needsKeepGate() {
-  return !!store.conn && !store.conn.adminKey && !store.kept[store.conn.url] && !store.pins[store.conn.url];
+  return !!store.conn && !store.conn.adminKey && store.conn.url !== DEMO_URL && !store.kept[store.conn.url] && !store.pins[store.conn.url];
 }
 
 let pinMode = 'set';
@@ -924,7 +1031,9 @@ async function submitPin(event) {
   if (!response.ok) {
     showPinMessage(response.error === 'bad-action'
       ? t('이 좌석 예약 시트가 아직 옛 판이라 비밀번호를 쓸 수 없어요. 관리자에게 시트를 새 판으로 배포해 달라고 해 주세요.')
-      : tm(response.message) || t('되지 않았어요. 다시 해 주세요.'));
+      : response.error === 'pin-locked' && response.retryAfter > 660
+        ? t('틀린 횟수가 많아요. {n}분 뒤에 다시 해 주세요.', { n: Math.ceil(response.retryAfter / 60) })
+        : tm(response.message) || t('되지 않았어요. 다시 해 주세요.'));
     return;
   }
   if (pinMode === 'reclaim' && !PERSON_PATTERN.test(String(response.device || ''))) {
@@ -982,6 +1091,7 @@ function showQr() {
 function beginEdit() {
   if (!isAdmin() || !lastState || busy) return;
   draft = LayoutDraft.fromSeats(lastState.seats, lastState.floors, lastState.items, lastState.walls);
+  draftBaseKey = typeof lastState.layoutKey === 'string' ? lastState.layoutKey : '';
   pruneUnderlays();
   tracePoints = [];
   selectedItem = -1;
@@ -995,9 +1105,14 @@ function beginEdit() {
     ? t('도구를 고르고 칸을 누르거나 끌어서 의자를 그리세요. 장의자는 한 줄로 끌면 한 덩어리가 돼요.')
     : t('도구를 고르고 칸을 누르거나 끌어서 고치세요. 다 되면 [저장].'));
   render();
+  // 판 크기 한도 밖 좌석처럼 편집기가 담지 못한 자리는 저장하면 사라지므로 미리 알린다.
+  if (draft.dropped > 0) {
+    noticeBox(t('배치도 고치기'), t('이 배치도에는 여기서 고칠 수 없는 자리가 {n}개 있어요. 그대로 저장하면 그 자리와 그 자리의 예약이 지워져요.', { n: draft.dropped }));
+  }
 }
 
 let draftStart = '';
+let draftBaseKey = ''; // 편집을 시작할 때 본 배치도(lastState)의 열쇠. 저장할 때 보내 다른 관리자의 수정을 덮지 않는다.
 
 function draftSignature() {
   return draft ? JSON.stringify([draft.toSeats(), draft.toFloors(), draft.toItems(), draft.toWalls()]) : '';
@@ -1297,7 +1412,14 @@ function syncPills(panel, specs) {
     }
     pill.className = 'pill' + (spec.cls ? ' ' + spec.cls : '');
     if (pill.textContent !== spec.text) pill.textContent = spec.text;
-    pill.setAttribute('aria-checked', String(!!spec.checked));
+    // 고르는 알약만 라디오로 읽히게 한다(층 더하기 같은 단추는 그냥 단추라 aria-checked 도 붙이지 않는다).
+    if ('checked' in spec) {
+      pill.setAttribute('role', 'radio');
+      pill.setAttribute('aria-checked', String(!!spec.checked));
+    } else {
+      pill.removeAttribute('role');
+      pill.removeAttribute('aria-checked');
+    }
     pill.disabled = !!spec.disabled;
   });
 }
@@ -1338,6 +1460,13 @@ function readUnderlays() {
   try { data = JSON.parse(localStorage.getItem(UNDER_KEY) || '{}'); } catch (e) { data = {}; }
   underCache = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
   return underCache;
+}
+
+// 다른 탭이 도면을 바꿨으면 다음에 읽을 때 새로 읽는다(옛 사본으로 저장해 그 탭의 도면을 지우지 않게).
+function onUnderlayStored(event) {
+  if (event.key !== UNDER_KEY && event.key !== null) return;
+  underCache = null;
+  if (draft && !busy && !freeDrag && !dragStart) render();
 }
 
 function underlayKey() {
@@ -1439,9 +1568,12 @@ async function pickUnderlay(event) {
   const value = { src, x: Math.round(box.minX), y: Math.round(box.minY), w: Math.round(w), h: Math.round(w * canvas.height / canvas.width), o: 0.4 };
   if (!saveUnderlay(value)) return;
   tool = 'under';
-  say(t('도면을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));
+  say((recognizeNote ? recognizeNote + ' ' : '') + t('도면을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));
+  recognizeNote = '';
   render();
 }
+
+let recognizeNote = '';
 
 async function drawFromImage(context, width, height, src) {
   let plan = null;
@@ -1450,7 +1582,12 @@ async function drawFromImage(context, width, height, src) {
   } catch (e) {
     plan = null;
   }
-  if (!plan || plan.error || plan.placed < 6) return false;
+  recognizeNote = '';
+  if (!plan || plan.error || plan.placed < 6) {
+    // 의자를 못 찾았으면(너무 복잡한 그림 · 사진 포함) 말없이 넘기지 않고 도면만 깐다고 알린다.
+    recognizeNote = t('그림에서 의자를 찾지 못해 도면만 깔았어요.');
+    return false;
+  }
   if (plan.blocks.length > 1 && lastState && !lastState.canBlocks) {
     say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
     return false;
@@ -1472,6 +1609,9 @@ async function drawFromImage(context, width, height, src) {
   tool = 'chair';
   afterFloorChange();
   say(t('그림대로 의자 {n}개를 그렸어요. 도면과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }) +
+    (plan.dropped > 0 ? ' ' + t('그림에서 찾은 의자 {n}개는 옮기지 못했어요. 직접 더해 주세요.', { n: plan.dropped }) : '') +
+    (plan.approx ? ' ' + t('의자가 붙어 있어 한 줄의 의자 수는 어림했어요. 줄마다 확인해 주세요.') : '') +
+    (Math.abs(plan.tilt || 0) >= 3 ? ' ' + t('도면이 기울어 있어 바로 세워 그렸어요. 밑그림과 조금 어긋날 수 있어요.') : '') +
     (lastState && !lastState.canRowH ? ' ' + t('시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.') : ''));
   render();
   return true;
@@ -1714,8 +1854,9 @@ async function saveLayoutNow() {
   const conn = store.conn;
   setBusy(true);
   const fresh = await getState(conn, idFor(conn.url));
+  if (conn !== store.conn) return;
   setBusy(false);
-  if (conn !== store.conn || !draft) return;
+  if (!draft) return;
   const taken = fresh.ok && Array.isArray(fresh.taken) ? fresh.taken : lastState ? lastState.taken : [];
   if (taken.length > 0) {
     const kept = new Set(newSeats.filter(seat => !seat.blocked).map(seat => seat.id));
@@ -1733,9 +1874,10 @@ async function saveLayoutNow() {
   setBusy(true);
   say(t('배치도 저장하는 중…'));
   const newFloors = draft.toFloors();
-  const response = await postLayout(conn, idFor(conn.url), newSeats, newFloors, newItems, newWalls);
+  const response = await postLayout(conn, idFor(conn.url), newSeats, newFloors, newItems, newWalls, draftBaseKey);
+  if (conn !== store.conn) return;
   setBusy(false);
-  if (conn !== store.conn || !draft) return;
+  if (!draft) return;
 
   if (!response.ok) {
     say(tm(response.message) || '');
@@ -1758,6 +1900,8 @@ let offsetX = 0;
 let offsetY = 0;
 let builtKey = '';
 let seatButtons = new Map();
+let seatSpots = new Map(); // 좌석 단추 → 판 위의 자리. 방향키로 옆 자리를 찾는 데 쓴다.
+let rovingId = '';         // Tab 으로 좌석표에 들어올 때 초점을 받는 좌석(나머지는 방향키로 간다)
 let editorCells = new Map();
 let zoom = 1;
 
@@ -1793,9 +1937,9 @@ function render() {
   $('statMeter').style.width = percent + '%';
   $('reservedCount').textContent = open ? t('{n}% 찼어요', { n: percent }) : '';
 
-  const phase = !state ? 'loading' : !state.published ? 'off' : state.isOpen ? 'on' : 'closed';
-  $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];
-  $('statusChip').className = 'chip ' + phase;
+  const phase = loadFailed ? 'failed' : !state ? 'loading' : !state.published ? 'off' : state.isOpen ? 'on' : 'closed';
+  $('statusChip').textContent = { failed: t('연결 안 됨'), loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];
+  $('statusChip').className = 'chip ' + (phase === 'failed' ? 'closed' : phase);
 
   let mineText = '';
   if (state) {
@@ -1808,7 +1952,9 @@ function render() {
   }
   $('mySeats').textContent = mineText;
 
-  $('statusText').textContent = state ? statusText(state) : t('불러오는 중…');
+  $('statusText').textContent = loadFailed
+    ? (state ? t('연결이 끊겨 좌석표가 지금 상태와 다를 수 있어요. [새로 고침] 을 눌러 주세요.') : t('좌석표를 불러오지 못했어요. 인터넷 연결을 확인하고 [새로 고침] 을 눌러 주세요.'))
+    : state ? statusText(state) : t('불러오는 중…');
   $('statusText').hidden = editing();
 
   $('adminPanel').hidden = !admin;
@@ -1861,7 +2007,7 @@ function syncEditorControls() {
   $('blockPoseBox').hidden = isBase;
   $('removeBlockButton').hidden = isBase;
   if (document.activeElement !== $('blockNameInput')) $('blockNameInput').value = draft.blk.n;
-  $('blockNameInput').maxLength = BLOCK_NAME_MAX;
+  $('blockNameInput').maxLength = BLOCK_NAME_MAX * 4;
   $('blockRotValue').textContent = draft.blk.rot + '°';
   $('flipBlockButton').setAttribute('aria-pressed', String(!!draft.blk.flip));
   const under = underlay();
@@ -2136,6 +2282,7 @@ function buildFloorPanel() {
 
 function clearBoard() {
   $('board').textContent = '';
+  seatSpots = new Map();
   seatButtons = new Map();
   editorCells = new Map();
   geometry = null;
@@ -2434,6 +2581,8 @@ function buildSeats() {
     JSON.stringify([things, outline, floor.bn || '', floor.blocks || []]);
 
   if (shapeKey !== builtKey) {
+    const active = document.activeElement;
+    const focusedId = active && $('board').contains(active) && active.dataset.id !== undefined ? active.dataset.id : null;
     clearBoard();
     geometry = geo;
     builtKey = shapeKey;
@@ -2457,11 +2606,23 @@ function buildSeats() {
         button.appendChild(txt);
         const { rotation } = addCell(part.geo, seat.r, seat.c, button, part.b);
         if (rotation) txt.style.transform = `rotate(${-rotation}deg)`;
+        button.tabIndex = -1;
         seatButtons.set(seat.id, button);
+        seatSpots.set(button, part.geo.place(seat.r, seat.c));
       }
     }
 
     drawThings(things, outline, false);
+
+    // 좌석 가운데 하나만 Tab 으로 닿게 한다: 보던 자리 → 내 자리 → 첫 자리.
+    const all = [...seatSpots.keys()];
+    const mineSeat = cells.find(seat => seat.state === 'mine');
+    const start = all.find(button => button.dataset.id === (focusedId ?? rovingId)) || (mineSeat && seatButtons.get(mineSeat.id)) || all[0];
+    if (start) {
+      start.tabIndex = 0;
+      rovingId = start.dataset.id;
+      if (focusedId !== null && start.dataset.id === focusedId) start.focus({ preventScroll: true });
+    }
 
     centerPending = parts.some(part => part.geo.isArc);
   }
@@ -2500,6 +2661,36 @@ function buildSeats() {
     button.title = tip;
     button.setAttribute('aria-label', tip);
   }
+}
+
+function setRoving(button) {
+  for (const other of seatSpots.keys()) if (other.tabIndex === 0 && other !== button) other.tabIndex = -1;
+  button.tabIndex = 0;
+  rovingId = button.dataset.id;
+}
+
+// 방향키: 누른 쪽으로 가장 가까운 좌석(그 방향에서 45도 안쪽)으로 초점을 옮긴다. 보기 모드에서만.
+function onSeatKey(event) {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  if (!step || editing() || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const from = event.target.closest && event.target.closest('button.seat');
+  const here = from && seatSpots.get(from);
+  if (!here) return;
+  event.preventDefault();
+  let next = null;
+  let best = Infinity;
+  for (const [button, spot] of seatSpots) {
+    const dx = spot.x - here.x;
+    const dy = spot.y - here.y;
+    const along = dx * step[0] + dy * step[1];
+    const aside = Math.abs(dx * step[1] - dy * step[0]);
+    if (along < 1 || aside > along) continue;
+    const cost = along + aside * 2;
+    if (cost < best) { best = cost; next = button; }
+  }
+  if (!next) return;
+  setRoving(next);
+  next.focus();
 }
 
 function buildEditor() {
@@ -3150,7 +3341,12 @@ function wire() {
       connect();
     }
   });
-  $('nameInput').addEventListener('keydown', event => { if (event.key === 'Enter') $('codeInput').focus(); });
+  $('nameInput').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    if (parseCode($('codeInput').value)) connect();
+    else $('codeInput').focus();
+  });
   $('nameInput').addEventListener('input', updateConnectButton);
   $('demoButton').addEventListener('click', () => {
     $('codeInput').value = 'demo';
@@ -3171,8 +3367,13 @@ function wire() {
   $('board').addEventListener('click', event => {
     const button = event.target.closest('button.seat');
     if (!button || editing()) return;
-    const seat = seats.find(item => item.id === button.dataset.id);
+    const seat = seats.find(item => String(item.id) === button.dataset.id);
     if (seat) tapSeat(seat);
+  });
+  $('board').addEventListener('keydown', onSeatKey);
+  $('board').addEventListener('focusin', event => {
+    const button = event.target.closest && event.target.closest('button.seat');
+    if (button && seatSpots.has(button)) setRoving(button);
   });
   $('board').addEventListener('pointerdown', onPointerDown);
   $('board').addEventListener('pointermove', onPointerMove);
@@ -3278,6 +3479,7 @@ function wire() {
 
   window.addEventListener('hashchange', readHash);
   window.addEventListener('storage', onStoreChanged);
+  window.addEventListener('storage', onUnderlayStored);
   new ResizeObserver(() => { if (isConnected()) updateZoom(); }).observe($('boardScroll'));
   wireZoom();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
@@ -3391,7 +3593,16 @@ function restorePending() {
   updateCodeCheck();
 }
 
+let lastCrashAt = 0;
+
+function onCrash() {
+  if (Date.now() - lastCrashAt < 10000) return;
+  lastCrashAt = Date.now();
+  say(t('문제가 생겼어요. 페이지를 새로 고쳐 주세요.'));
+}
+
 async function start() {
+  window.addEventListener('unhandledrejection', onCrash);
   translatePage();
   fillLanguages();
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');

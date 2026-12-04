@@ -52,6 +52,7 @@ var MAX_BLOCKS = 16;
 var MAX_NAME_LENGTH = 20;
 var MAX_SEATS = 2000;
 var LOG_KEEP_DAYS = 365;
+var LOG_PRUNE_BATCH = 500;
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -81,6 +82,7 @@ function menuSetup() {
 
   if (!properties.getProperty('ADMIN_KEY')) {
     properties.setProperty('ADMIN_KEY', newKey());
+    forgetAdminKeyCache();
   }
 
   ui.alert(
@@ -94,7 +96,9 @@ function menuSetup() {
     ui.ButtonSet.OK);
 }
 
-var WEBAPP_URL_PATTERN = /^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.\-]+|macros)\/s\/[A-Za-z0-9_\-]{10,}\/exec$/;
+var WEBAPP_DOMAIN = '[A-Za-z0-9](?:[A-Za-z0-9\\-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9\\-]*[A-Za-z0-9])?)*';
+var WEBAPP_URL_PARTS = new RegExp('^https://script\\.google\\.com/(?:a/macros/(' + WEBAPP_DOMAIN + ')|macros)/s/([A-Za-z0-9_\\-]{10,})/exec$');
+var MAX_WEBAPP_URL_LENGTH = 500;
 
 function menuShowQr() {
   var ui = SpreadsheetApp.getUi();
@@ -141,7 +145,7 @@ function askWebAppUrl() {
 
   var url = String(response.getResponseText() || '').trim().replace(/\?.*$/, '').replace(/\/+$/, '');
 
-  if (!WEBAPP_URL_PATTERN.test(url)) {
+  if (url.length > MAX_WEBAPP_URL_LENGTH || !WEBAPP_URL_PARTS.test(url)) {
     ui.alert('웹 앱 주소가 아닙니다. /exec 로 끝나는 주소를 [배포 관리] 에서 복사해 주세요.\n(/dev 로 끝나는 시험 주소는 유저가 쓸 수 없습니다.)');
     return null;
   }
@@ -162,6 +166,7 @@ function menuResetAdminKey() {
   }
 
   PropertiesService.getScriptProperties().setProperty('ADMIN_KEY', newKey());
+  forgetAdminKeyCache();
   ui.alert('새 관리자 키를 만들었습니다. [2. 연결 QR 보기] 에서 관리자 QR 을 다시 찍어 주세요.');
 }
 
@@ -185,7 +190,6 @@ var QR_DIALOG_HTML =
   '</body></html>';
 
 var JJIMKONG_URL = 'https://antcraft159.github.io/Jjimkong/';
-var WEBAPP_URL_PARTS = /^https:\/\/script\.google\.com\/(?:a\/macros\/([A-Za-z0-9.\-]+)|macros)\/s\/([A-Za-z0-9_\-]{10,})\/exec$/;
 
 function jjimkongInvite(url) {
   var match = WEBAPP_URL_PARTS.exec(String(url || ''));
@@ -197,9 +201,10 @@ function doGet() {
   return HtmlService.createHtmlOutput(
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<div style="font-family:sans-serif;padding:24px;line-height:1.6">' +
-      '<h2>좌석 예약</h2><p>좌석 예약은 <b>찜콩</b>에서 해요.</p>' +
-      '<p><a href="' + link + '" target="_top" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#16a34a;color:#fff;text-decoration:none;font-weight:bold">찜콩 열기</a></p></div>')
-    .setTitle('좌석 예약');
+      '<h2>좌석 예약 <span lang="en" style="font-weight:normal;color:#555">· Seat reservation</span></h2>' +
+      '<p>좌석 예약은 <b>찜콩</b>에서 해요.<br><span lang="en" style="color:#555">Seat reservation is done in <b>Jjimkong</b>.</span></p>' +
+      '<p><a href="' + link + '" target="_top" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#16a34a;color:#fff;text-decoration:none;font-weight:bold">찜콩 열기 · Open Jjimkong</a></p></div>')
+    .setTitle('좌석 예약 · Seat reservation');
 }
 
 function doPost(e) {
@@ -211,11 +216,21 @@ function doPost(e) {
     return reply({ ok: false, error: 'bad-request', message: '요청을 읽지 못했습니다.' });
   }
 
+  if (request === null || typeof request !== 'object') {
+    return reply({ ok: false, error: 'bad-request', message: '요청을 읽지 못했습니다.' });
+  }
+
   try {
     return reply(handle(request));
   } catch (error) {
     if (error && error.userFacing) {
-      return reply({ ok: false, error: error.code, message: error.message });
+      var failure = { ok: false, error: error.code, message: error.message };
+
+      if (error.retryAfter > 0) {
+        failure.retryAfter = error.retryAfter;
+      }
+
+      return reply(failure);
     }
 
     console.error(error);
@@ -228,13 +243,15 @@ function reply(body) {
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 }
 
+var ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'nextSession'];
+
 function handle(request) {
   var action = String(request.action || '');
   var device = cleanDevice(request.device);
   var isAdmin = checkAdmin(request.admin);
 
   if (isAdmin && action === 'state') {
-    syncTimeZone(request.tz);
+    syncTimeZoneOnce(request.tz);
   }
 
   switch (action) {
@@ -254,19 +271,23 @@ function handle(request) {
       return withLock(function () { return reclaim(request.name, request.pin); });
   }
 
+  if (ADMIN_ACTIONS.indexOf(action) < 0) {
+    throw userError('bad-action', '모르는 요청입니다. 앱을 최신 판으로 올려 주세요.');
+  }
+
   if (!isAdmin) {
     throw userError('not-admin', '관리자만 할 수 있습니다. 관리자 QR 로 다시 연결해 주세요.');
   }
 
   switch (action) {
     case 'saveLayout':
-      return withLock(function () { return saveLayout(request.seats, request.floors, request.items, request.walls); });
+      return withLock(function () { return saveLayout(request.seats, request.floors, request.items, request.walls, request.baseKey); });
     case 'saveSettings':
       return withLock(function () { return saveSettings(request.settings || {}); });
     case 'forceCancel':
       return withLock(function () { return forceCancel(String(request.seat || ''), request.name); });
     case 'nextSession':
-      return withLock(function () { return nextSession(); });
+      return withLock(function () { return nextSession(request.expect); });
   }
 
   throw userError('bad-action', '모르는 요청입니다. 앱을 최신 판으로 올려 주세요.');
@@ -303,21 +324,16 @@ function buildState(device, isAdmin, knownLayoutKey) {
     return result;
   }
 
-  var seats = readSeats().map(function (seat) {
-    return { id: seat.id, r: seat.row, c: seat.col, f: seat.floor, label: seat.label, blocked: seat.blocked, kind: seat.kind, bench: seat.bench };
-  });
-  var floors = readFloors(settings);
-  var items = readItems(settings);
-  var walls = readWalls(settings);
-  result.layoutKey = layoutKey(result.layoutVersion, seats, floors, items, walls);
+  var layout = readLayout(settings);
+  result.layoutKey = layout.key;
 
   if (knownLayoutKey !== '' && knownLayoutKey === result.layoutKey) {
     result.layoutSame = true;
   } else {
-    result.seats = seats;
-    result.floors = floors;
-    result.items = items;
-    result.walls = walls;
+    result.seats = layout.seats;
+    result.floors = layout.floors;
+    result.items = layout.items;
+    result.walls = layout.walls;
   }
 
   result.taken = readReservations().map(function (reservation) {
@@ -336,6 +352,23 @@ function buildState(device, isAdmin, knownLayoutKey) {
   });
 
   return result;
+}
+
+function readLayout(settings) {
+  var seats = readSeats().map(function (seat) {
+    return { id: seat.id, r: seat.row, c: seat.col, f: seat.floor, label: seat.label, blocked: seat.blocked, kind: seat.kind, bench: seat.bench };
+  });
+  var floors = readFloors(settings);
+  var items = readItems(settings, floors);
+  var walls = readWalls(settings, floors);
+
+  return {
+    seats: seats,
+    floors: floors,
+    items: items,
+    walls: walls,
+    key: layoutKey(toPositiveInt(settings[KEY_LAYOUT_VERSION], 0), seats, floors, items, walls)
+  };
 }
 
 function layoutKey(version, seats, floors, items, walls) {
@@ -437,19 +470,32 @@ function cancel(device, seatId) {
 function rename(device, rawName) {
   requireDevice(device);
   var reservations = readReservations();
-  var name = uniqueName(device, cleanName(rawName), reservations);
-  var tab = sheet(TAB_RESERVATIONS);
+  var cleaned = cleanName(rawName);
+  var mine = reservations.filter(function (reservation) { return reservation.device === device; });
+  var name;
 
-  reservations.forEach(function (reservation) {
-    if (reservation.device === device) {
-      tab.getRange(reservation.rowNumber, 3).setValue(safeCell(name));
-    }
-  });
+  if (mine.length === 0 && readSettings()[KEY_SHOW_NAMES] === false) {
+    // 이름을 숨기는 방에서 예약 없는 기기에게 "그 이름은 이미 있다"를 알려 주지 않는다. 실제 예약 때 reserve 가 다시 겹침을 본다.
+    name = cleaned;
+  } else {
+    name = uniqueName(device, cleaned, reservations);
+  }
+
+  if (mine.length === 1) {
+    sheet(TAB_RESERVATIONS).getRange(mine[0].rowNumber, 3).setValue(safeCell(name));
+  } else if (mine.length > 1) {
+    sheet(TAB_RESERVATIONS)
+      .getRangeList(mine.map(function (reservation) { return 'C' + reservation.rowNumber; }))
+      .setValue(safeCell(name));
+  }
 
   var properties = PropertiesService.getScriptProperties();
   var oldNameKey = properties.getProperty('PINDEVNAME_' + device);
 
-  if (oldNameKey && oldNameKey !== pinNameKey(name)) {
+  var legacy = legacyPinName(rawName);
+  var sameLegacyName = legacy !== pinName(cleaned) && oldNameKey === 'PINNAME_' + hashText(legacy);
+
+  if (oldNameKey && oldNameKey !== pinNameKey(name) && !sameLegacyName) {
     clearDevicePin(properties, device, null);
     return { ok: true, name: name, pinCleared: true };
   }
@@ -459,23 +505,26 @@ function rename(device, rawName) {
 
 var PIN_PATTERN = /^\d{4}$/;
 var PIN_FAIL_PER_NAME = 5;
-var PIN_FAIL_TOTAL = 60;
 var PIN_FAIL_SECONDS = 600;
+var PIN_LOCK_STEPS = [600, 1800, 3600, 18000];
+var PIN_LEVEL_SECONDS = 21600;
 var PIN_DEVICE_LIMIT = 1000;
 var PIN_PRUNE_EXTRA = 100;
 
 function setPin(device, rawName, pin) {
   requireDevice(device);
-  var name = uniqueName(device, cleanName(rawName));
+  var reservations = readReservations();
+  var name = uniqueName(device, cleanName(rawName), reservations);
   requirePin(pin);
 
-  var guard = pinGuard(name, false);
+  var seated = reservations.some(function (reservation) { return reservation.device === device; });
+  var guard = seated ? null : pinGuard(name);
   var properties = PropertiesService.getScriptProperties();
   var key = pinKey(name, pin, true);
   var owner = properties.getProperty(key);
 
   if (owner && owner !== device) {
-    guard.fail();
+    if (guard) { guard.fail(); }
     throw userError('pin-used', '같은 이름에 같은 비밀번호를 쓰는 분이 있어요. 다른 번호를 골라 주세요.');
   }
 
@@ -508,9 +557,18 @@ function reclaim(rawName, pin) {
   var name = cleanName(rawName);
   requirePin(pin);
 
-  var guard = pinGuard(name, true);
+  var guard = pinGuard(name);
+  var properties = PropertiesService.getScriptProperties();
   var key = pinKey(name, pin, false);
-  var device = key ? PropertiesService.getScriptProperties().getProperty(key) : null;
+  var device = key ? properties.getProperty(key) : null;
+
+  if (!device && key) {
+    var legacy = legacyPinName(rawName);
+
+    if (legacy !== pinName(name)) {
+      device = properties.getProperty(pinKeyFor(properties.getProperty('PIN_SALT'), legacy, pin));
+    }
+  }
 
   if (!device) {
     guard.fail();
@@ -523,28 +581,45 @@ function reclaim(rawName, pin) {
   return { ok: true, device: device };
 }
 
-function pinGuard(name, countTotal) {
+function pinGuard(name) {
   var cache = CacheService.getScriptCache();
-  var nameTag = 'PINFAIL_' + hashText(pinName(name));
-  var nameFails = toInt(cache.get(nameTag), 0);
-  var totalFails = countTotal ? toInt(cache.get('PINFAIL_ALL'), 0) : 0;
+  var tag = hashText(pinName(name));
+  var failTag = 'PINFAIL_' + tag;
+  var lockTag = 'PINLOCK_' + tag;
+  var levelTag = 'PINLEVEL_' + tag;
+  var found = cache.getAll([failTag, lockTag, levelTag]) || {};
+  var now = Date.now();
+  var lockedUntil = toInt(found[lockTag], 0);
 
-  if (nameFails >= PIN_FAIL_PER_NAME || totalFails >= PIN_FAIL_TOTAL) {
-    throw userError('pin-locked', '틀린 횟수가 많아요. 10분 뒤에 다시 해 주세요.');
+  if (lockedUntil > now) {
+    throw pinLocked(Math.ceil((lockedUntil - now) / 1000));
   }
+
+  var fails = toInt(found[failTag], 0);
+  var level = Math.max(toInt(found[levelTag], 0), 0);
 
   return {
     fail: function () {
-      cache.put(nameTag, String(nameFails + 1), PIN_FAIL_SECONDS);
-
-      if (countTotal) {
-        cache.put('PINFAIL_ALL', String(totalFails + 1), PIN_FAIL_SECONDS);
+      if (fails + 1 < PIN_FAIL_PER_NAME) {
+        cache.put(failTag, String(fails + 1), PIN_FAIL_SECONDS);
+        return;
       }
+
+      var seconds = PIN_LOCK_STEPS[Math.min(level, PIN_LOCK_STEPS.length - 1)];
+      cache.put(lockTag, String(Date.now() + seconds * 1000), seconds);
+      cache.put(levelTag, String(level + 1), PIN_LEVEL_SECONDS);
+      cache.remove(failTag);
     },
     clear: function () {
-      cache.remove(nameTag);
+      cache.removeAll([failTag, levelTag]);
     }
   };
+}
+
+function pinLocked(retryAfter) {
+  var error = userError('pin-locked', '틀린 횟수가 많아요. 10분 뒤에 다시 해 주세요.');
+  error.retryAfter = retryAfter;
+  return error;
 }
 
 function clearDevicePin(properties, device, all) {
@@ -624,7 +699,12 @@ function pinNameKey(name) {
 }
 
 function pinName(name) {
-  return plainName(name).replace(/\s+/g, '').toLowerCase();
+  return tidyText(plainName(name)).replace(/[\s\u200C\u200D]+/g, '').toLowerCase(); // 폭 없는 이음 문자는 이름엔 남기고(네팔어 등) 견줄 때만 뺀다
+}
+
+function legacyPinName(rawName) {
+  var text = sliceChars(String(rawName || '').replace(/[\r\n\t]/g, ' ').trim(), MAX_NAME_LENGTH).trim();
+  return plainName(text).replace(/\s+/g, '').toLowerCase();
 }
 
 function pinKey(name, pin, create) {
@@ -637,7 +717,11 @@ function pinKey(name, pin, create) {
     properties.setProperty('PIN_SALT', salt);
   }
 
-  return 'PIN_' + hashText(salt + '|' + pinName(name) + '|' + pin);
+  return pinKeyFor(salt, pinName(name), pin);
+}
+
+function pinKeyFor(salt, plain, pin) {
+  return 'PIN_' + hashText(salt + '|' + plain + '|' + pin);
 }
 
 function hashText(text) {
@@ -645,11 +729,17 @@ function hashText(text) {
   return Utilities.base64EncodeWebSafe(digest).replace(/=+$/, '');
 }
 
-function saveLayout(rawSeats, rawFloors, rawItems, rawWalls) {
+function saveLayout(rawSeats, rawFloors, rawItems, rawWalls, baseKey) {
   ensureTabs();
 
   if (!Array.isArray(rawSeats)) {
     throw userError('bad-request', '배치도를 읽지 못했습니다.');
+  }
+
+  var settings = readSettings();
+
+  if (baseKey !== undefined && baseKey !== null && String(baseKey) !== '' && String(baseKey) !== readLayout(settings).key) {
+    throw userError('stale', '그 사이 다른 관리자가 배치도를 고쳤습니다. 새로 불러온 뒤 다시 고쳐 주세요.');
   }
 
   if (rawSeats.length > MAX_SEATS) {
@@ -664,6 +754,10 @@ function saveLayout(rawSeats, rawFloors, rawItems, rawWalls) {
   var rows = [];
 
   rawSeats.forEach(function (raw) {
+    if (raw === null || typeof raw !== 'object') {
+      raw = {};
+    }
+
     var id = String(raw.id || '').trim();
     var row = toInt(raw.r, -1);
     var col = toInt(raw.c, -1);
@@ -692,14 +786,34 @@ function saveLayout(rawSeats, rawFloors, rawItems, rawWalls) {
   var walls = Array.isArray(rawWalls) ? cleanWalls(rawWalls, floors, true) : null;
 
   var seatTab = sheet(TAB_SEATS);
-  clearBody(seatTab);
+  var seatExtras = rows.length > 0 ? readExtras(seatTab, HEADERS[TAB_SEATS].length) : null;
+
+  if (seatExtras) {
+    // 머리글 오른쪽에 관리자가 따로 적어 둔 칸은 줄 번호가 아니라 좌석ID 를 따라가게 한다(안 그러면 엉뚱한 자리 옆에 남는다).
+    var extrasById = {};
+    var noExtras = seatExtras[0].map(function () { return ''; });
+
+    bodyValues(seatTab, 1).forEach(function (old, index) {
+      var oldId = String(old[0] || '').trim();
+
+      if (oldId !== '' && !Object.prototype.hasOwnProperty.call(extrasById, oldId)) {
+        extrasById[oldId] = seatExtras[index];
+      }
+    });
+
+    rows = rows.map(function (row) {
+      var extras = Object.prototype.hasOwnProperty.call(extrasById, row[0]) ? extrasById[row[0]] : noExtras;
+      return row.concat(extras.map(keepCell));
+    });
+  }
 
   if (rows.length > 0) {
     ensureRows(seatTab, rows.length + 1);
+    seatTab.getRange(2, 1, rows.length, 1).setNumberFormat('@');
     seatTab.getRange(2, 4, rows.length, 1).setNumberFormat('@');
   }
 
-  writeBody(seatTab, rows);
+  replaceBody(seatTab, rows);
 
   var blocked = {};
   rows.forEach(function (row) { if (row[4]) { blocked[row[0]] = true; } });
@@ -709,49 +823,58 @@ function saveLayout(rawSeats, rawFloors, rawItems, rawWalls) {
 
   if (dropped.length > 0) {
     var reservationTab = sheet(TAB_RESERVATIONS);
+    var reservationExtras = readExtras(reservationTab, HEADERS[TAB_RESERVATIONS].length);
     var kept = reservations
       .filter(function (r) { return seen[r.seat] && !blocked[r.seat]; })
-      .map(function (r) { return [r.seat, r.device, safeCell(r.name), r.at]; });
-    clearBody(reservationTab);
-    writeBody(reservationTab, kept);
+      .map(function (r) {
+        var row = [r.seat, r.device, safeCell(r.name), r.at];
+        return reservationExtras ? row.concat(reservationExtras[r.rowNumber - 2].map(keepCell)) : row;
+      });
+    replaceBody(reservationTab, kept);
     logMany(dropped.map(function (r) { return ['배치 변경으로 취소', r.seat, r.name, r.device]; }));
   }
 
-  var settings = readSettings();
-  writeSetting(KEY_FLOORS, floors.length > 0 ? JSON.stringify(floors) : '');
+  var changes = {};
+  changes[KEY_FLOORS] = floors.length > 0 ? JSON.stringify(floors) : '';
 
   if (items) {
-    writeSetting(KEY_ITEMS, items.length > 0
+    changes[KEY_ITEMS] = items.length > 0
       ? JSON.stringify(items.map(function (item) { return [item.f, item.kind, item.x, item.y, item.a]; }))
-      : '');
+      : '';
   }
 
   if (walls) {
-    writeSetting(KEY_WALLS, walls.length > 0
+    changes[KEY_WALLS] = walls.length > 0
       ? JSON.stringify(walls.map(function (wall) { return [wall.f, wall.points]; }))
-      : '');
+      : '';
   }
-  writeSetting(KEY_LAYOUT_VERSION, toPositiveInt(settings[KEY_LAYOUT_VERSION], 0) + 1);
 
-  return { ok: true, count: rows.length };
+  changes[KEY_LAYOUT_VERSION] = toPositiveInt(settings[KEY_LAYOUT_VERSION], 0) + 1;
+  writeSettings(changes);
+
+  return { ok: true, count: rows.length, cancelled: dropped.length };
 }
 
 function saveSettings(settings) {
+  var changes = {};
+
   if (settings.published !== undefined) {
-    writeSetting(KEY_PUBLISHED, settings.published === true);
+    changes[KEY_PUBLISHED] = settings.published === true;
   }
 
   if (settings.maxPerPerson !== undefined) {
-    writeSetting(KEY_MAX_PER_PERSON, clampMaxPerPerson(settings.maxPerPerson));
+    changes[KEY_MAX_PER_PERSON] = clampMaxPerPerson(settings.maxPerPerson);
   }
 
   if (settings.showNames !== undefined) {
-    writeSetting(KEY_SHOW_NAMES, settings.showNames === true);
+    changes[KEY_SHOW_NAMES] = settings.showNames === true;
   }
 
   if (settings.room !== undefined) {
-    writeSetting(KEY_ROOM, safeCell(String(settings.room).trim().slice(0, 40)));
+    changes[KEY_ROOM] = safeCell(String(settings.room).trim().slice(0, 40));
   }
+
+  writeSettings(changes);
 
   return { ok: true };
 }
@@ -772,9 +895,14 @@ function forceCancel(seatId, expectedName) {
   return { ok: true };
 }
 
-function nextSession() {
+function nextSession(expect) {
   var settings = readSettings();
   var session = toPositiveInt(settings[KEY_SESSION], 1);
+
+  if (expect !== undefined && expect !== null && Number(expect) !== session) {
+    return { ok: true, skipped: true, session: session, moved: 0 };
+  }
+
   var reservations = readReservations();
   var now = new Date();
 
@@ -812,13 +940,14 @@ function ensureTabs() {
       }
 
       var textColumns = {};
-      textColumns[TAB_RESERVATIONS] = 'A:C';
-      textColumns[TAB_PAST] = 'B:C';
-      textColumns[TAB_LOG] = 'C:E';
+      textColumns[TAB_SEATS] = ['A:A', 'D:D'];
+      textColumns[TAB_RESERVATIONS] = ['A:C'];
+      textColumns[TAB_PAST] = ['B:C'];
+      textColumns[TAB_LOG] = ['C:E'];
 
-      if (textColumns[name]) {
-        tab.getRange(textColumns[name]).setNumberFormat('@');
-      }
+      (textColumns[name] || []).forEach(function (columns) {
+        tab.getRange(columns).setNumberFormat('@');
+      });
     } else if (tab.getLastColumn() < HEADERS[name].length) {
       tab.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]]).setFontWeight('bold');
     }
@@ -866,6 +995,28 @@ function writeBody(tab, rows) {
   tab.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
 }
 
+function replaceBody(tab, rows) {
+  var last = tab.getLastRow();
+
+  writeBody(tab, rows);
+
+  if (last > rows.length + 1) {
+    tab.getRange(rows.length + 2, 1, last - rows.length - 1, tab.getMaxColumns()).clearContent();
+  }
+}
+
+// 머리글보다 오른쪽 칸(관리자가 따로 적어 둔 메모 등)의 값. 없으면 null.
+function readExtras(tab, width) {
+  var last = tab.getLastRow();
+  var columns = tab.getLastColumn() - width;
+  return last >= 2 && columns > 0 ? tab.getRange(2, width + 1, last - 1, columns).getValues() : null;
+}
+
+// 읽은 값을 그대로 다시 적는다. 글자는 ' 를 붙여, 시트가 숫자 · 날짜 · 수식으로 바꿔 읽지 않게 한다.
+function keepCell(value) {
+  return typeof value === 'string' && value !== '' ? "'" + value : value;
+}
+
 function removeRow(tab, rowNumber) {
   if (tab.getMaxRows() - tab.getFrozenRows() <= 1) {
     tab.getRange(rowNumber, 1, 1, tab.getMaxColumns()).clearContent();
@@ -892,30 +1043,48 @@ function readSettings() {
 }
 
 function writeSetting(key, value) {
+  var changes = {};
+  changes[key] = value;
+  writeSettings(changes);
+}
+
+// 여러 항목을 적을 때 항목 열(A)은 한 번만 읽는다.
+function writeSettings(changes) {
+  var keys = Object.keys(changes);
+
+  if (keys.length === 0) {
+    return;
+  }
+
   var tab = sheet(TAB_SETTINGS);
   var rows = bodyValues(tab, 1);
-  var rowNumber = 0;
+  var nextRow = tab.getLastRow() + 1;
 
-  for (var i = 0; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === key) {
-      rowNumber = i + 2;
-      break;
+  keys.forEach(function (key) {
+    var value = changes[key];
+    var rowNumber = 0;
+
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]).trim() === key) {
+        rowNumber = i + 2;
+        break;
+      }
     }
-  }
 
-  if (!rowNumber) {
-    rowNumber = tab.getLastRow() + 1;
-    ensureRows(tab, rowNumber);
-    tab.getRange(rowNumber, 1).setValue(key);
-  }
+    if (!rowNumber) {
+      rowNumber = nextRow++;
+      ensureRows(tab, rowNumber);
+      tab.getRange(rowNumber, 1).setValue(key);
+    }
 
-  var cell = tab.getRange(rowNumber, 2);
+    var cell = tab.getRange(rowNumber, 2);
 
-  if (typeof value === 'string') {
-    cell.setNumberFormat('@');
-  }
+    if (typeof value === 'string') {
+      cell.setNumberFormat('@');
+    }
 
-  cell.setValue(value);
+    cell.setValue(value);
+  });
 }
 
 function cleanAisles(rawAisles, angle) {
@@ -954,9 +1123,29 @@ function cleanAisles(rawAisles, angle) {
   });
 }
 
+// 글자 · 숫자와 그에 붙는 부호(태국어 · 힌디어 모음 부호 등)만 남기고 3글자로 자른다.
+// 찜콩 js/geometry.js 의 cleanBlockName 과 똑같아야 한다.
 function cleanBlockName(raw) {
-  var text = String(raw || '').replace(/[^A-Za-z0-9가-힣]/g, '');
-  return Array.from(text).slice(0, 3).join('').toUpperCase();
+  var strip = function (text) {
+    return text.replace(/[^\p{L}\p{N}\p{M}]/gu, '');
+  };
+  var text = strip(strip(String(raw || '').normalize('NFC')).toUpperCase().normalize('NFC'));
+  var out = '';
+  var letters = 0;
+  var marks = 0;
+  Array.from(text).some(function (ch) {
+    if (/\p{M}/u.test(ch)) {
+      if (letters === 0 || marks >= 3) return false;
+      marks++;
+    } else {
+      if (letters >= 3) return true;
+      letters++;
+      marks = 0;
+    }
+    out += ch;
+    return false;
+  });
+  return out;
 }
 
 function cleanRowH(raw) {
@@ -984,7 +1173,8 @@ function cleanBlocks(rawBlocks) {
 
     seen[b] = true;
     var shape = SEAT_SHAPES.indexOf(String(raw.shape || '')) >= 0 ? String(raw.shape) : 'grid';
-    var rot = Math.round(Number(raw.rot) || 0) % 360;
+    var turn = Number(raw.rot);
+    var rot = isFinite(turn) ? Math.round(turn) % 360 : 0;
 
     if (rot > 180) { rot -= 360; }
     if (rot <= -180) { rot += 360; }
@@ -1174,7 +1364,7 @@ function cleanWalls(rawWalls, floors, strict) {
   return walls;
 }
 
-function readWalls(settings) {
+function readWalls(settings, floors) {
   var text = String(settings[KEY_WALLS] || '').trim();
 
   if (text === '') {
@@ -1182,13 +1372,13 @@ function readWalls(settings) {
   }
 
   try {
-    return cleanWalls(JSON.parse(text), readFloors(settings), false);
+    return cleanWalls(JSON.parse(text), floors || readFloors(settings), false);
   } catch (error) {
     return [];
   }
 }
 
-function readItems(settings) {
+function readItems(settings, floors) {
   var text = String(settings[KEY_ITEMS] || '').trim();
 
   if (text === '') {
@@ -1196,7 +1386,7 @@ function readItems(settings) {
   }
 
   try {
-    return cleanItems(JSON.parse(text), readFloors(settings), false);
+    return cleanItems(JSON.parse(text), floors || readFloors(settings), false);
   } catch (error) {
     return [];
   }
@@ -1282,7 +1472,8 @@ function log(what, seatId, name, device) {
 
   if (Math.random() < 0.02) {
     var cutoff = new Date(Date.now() - LOG_KEEP_DAYS * 24 * 60 * 60 * 1000);
-    var times = bodyValues(tab, 1);
+    var count = Math.min(tab.getLastRow() - 1, LOG_PRUNE_BATCH); // 옛 줄은 맨 위에 있다. A열을 통째로 읽지 않는다
+    var times = count > 0 ? tab.getRange(2, 1, count, 1).getValues() : [];
     var old = 0;
 
     while (old < times.length && times[old][0] instanceof Date && times[old][0] < cutoff) {
@@ -1375,29 +1566,95 @@ function sheetTimeZone() {
   return SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || Session.getScriptTimeZone();
 }
 
-function syncTimeZone(zone) {
+var TZ_SYNCED = 'TZ_SYNCED';
+
+function syncTimeZoneOnce(zone) {
   if (typeof zone !== 'string' || !/^[A-Za-z][A-Za-z0-9_+\-]*(?:\/[A-Za-z0-9_+\-]+){0,2}$/.test(zone)) {
     return;
   }
 
+  var lock = null;
+  var locked = false;
+
   try {
+    var cache = CacheService.getScriptCache();
+
+    if (cache.get(TZ_SYNCED)) {
+      return;
+    }
+
+    var properties = PropertiesService.getScriptProperties();
+
+    if (properties.getProperty(TZ_SYNCED)) {
+      cache.put(TZ_SYNCED, '1', 21600);
+      return;
+    }
+
+    lock = LockService.getScriptLock();
+    locked = lock.tryLock(5000);
+
+    if (!locked || properties.getProperty(TZ_SYNCED)) {
+      return;
+    }
+
     var book = SpreadsheetApp.getActiveSpreadsheet();
 
     if (book.getSpreadsheetTimeZone() !== zone) {
       book.setSpreadsheetTimeZone(zone);
+      SpreadsheetApp.flush();
     }
+
+    properties.setProperty(TZ_SYNCED, zone);
+    cache.put(TZ_SYNCED, '1', 21600);
   } catch (error) {
-    return;
+    console.error(error);
+  } finally {
+    if (locked) {
+      lock.releaseLock();
+    }
   }
 }
+
+var ADMIN_KEY_CACHE = 'ADMIN_KEY_CACHE';
+var ADMIN_KEY_CACHE_SECONDS = 60;
 
 function checkAdmin(key) {
   if (typeof key !== 'string' || key.length === 0) {
     return false;
   }
 
-  var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  var expected = null;
+  var cache = null;
+
+  try {
+    cache = CacheService.getScriptCache();
+    expected = cache.get(ADMIN_KEY_CACHE);
+  } catch (cacheError) {
+    cache = null;
+  }
+
+  if (expected && key === expected) {
+    return true;
+  }
+
+  // 캐시가 비었거나 받은 키와 다르면 속성을 읽는다. 키를 새로 만든 직후 캐시에 옛 키가 남아 있어도 새 키가 바로 통하고,
+  // 그때 캐시도 새 키로 바뀌어 옛 키는 더 통하지 않는다.
+  var cached = expected;
+  expected = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+
+  if (expected && cache && expected !== cached) {
+    try { cache.put(ADMIN_KEY_CACHE, expected, ADMIN_KEY_CACHE_SECONDS); } catch (putError) { /* 캐시는 없어도 된다 */ }
+  }
+
   return !!expected && key === expected;
+}
+
+function forgetAdminKeyCache() {
+  try {
+    CacheService.getScriptCache().remove(ADMIN_KEY_CACHE);
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 function requireDevice(device) {
@@ -1412,13 +1669,19 @@ function cleanDevice(value) {
 }
 
 function cleanName(value) {
-  var text = sliceChars(String(value || '').replace(/[\r\n\t]/g, ' ').trim(), MAX_NAME_LENGTH).trim();
+  var text = sliceChars(tidyText(String(value || '').replace(/[\r\n\t]/g, ' ')).trim(), MAX_NAME_LENGTH).trim();
 
   if (!text) {
     throw userError('no-name', '이름을 먼저 적어 주세요.');
   }
 
   return text;
+}
+
+var HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u115F\u1160\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u2064\u2066-\u206F\u3164\uFEFF\uFFA0]/g;
+
+function tidyText(text) {
+  return String(text || '').replace(HIDDEN_CHARS, '').normalize('NFC');
 }
 
 function sliceChars(text, count) {

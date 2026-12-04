@@ -15,36 +15,54 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="찜콩 · 좌석 찜하기">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg?v=20261203f" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg?v=20261204a" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261203f">
+<link rel="stylesheet" href="css/style.css?v=20261204a">
 <script>
   (function () {
     var codes = ['ko', 'en', 'es', 'ru', 'mn', 'fr', 'de', 'ja', 'zh-CN', 'zh-TW', 'tl', 'ceb', 'it', 'th', 'ne', 'id', 'pt', 'ky', 'km', 'vi'];
-    var theme = 'light';
+    var theme = '';
     var lang = '';
     try {
-      theme = localStorage.getItem('jjimkong.theme') === 'dark' ? 'dark' : 'light';
+      theme = localStorage.getItem('jjimkong.theme') || '';
       lang = localStorage.getItem('jjimkong.lang') || '';
     } catch (e) {}
+    if (theme !== 'dark' && theme !== 'light') {
+      theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
     var asked = /[?&#]lang=([A-Za-z-]+)/.exec(location.search + location.hash);
     if (asked && codes.indexOf(asked[1]) >= 0) {
       lang = asked[1];
       try { localStorage.setItem('jjimkong.lang', lang); } catch (e) {}
     }
     if (codes.indexOf(lang) < 0) {
-      var wanted = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ko').toLowerCase();
-      if (/^zh-(tw|hk|mo)|^zh-hant/.test(wanted)) lang = 'zh-TW';
-      else if (/^zh/.test(wanted)) lang = 'zh-CN';
-      else if (/^fil/.test(wanted)) lang = 'tl';
-      else lang = wanted.split('-')[0];
-      if (codes.indexOf(lang) < 0) lang = 'ko';
+      var wants = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+      lang = '';
+      for (var i = 0; i < wants.length && !lang; i++) {
+        var wanted = String(wants[i] || '').toLowerCase();
+        var pick = wanted.split('-')[0];
+        if (/^zh-(tw|hk|mo)|^zh-hant/.test(wanted)) pick = 'zh-TW';
+        else if (/^zh/.test(wanted)) pick = 'zh-CN';
+        else if (/^fil/.test(wanted)) pick = 'tl';
+        if (codes.indexOf(pick) >= 0) lang = pick;
+      }
+      if (!lang) lang = 'en';
     }
     window.JJIM_LANG = lang;
     document.documentElement.lang = lang;
-    document.documentElement.setAttribute('data-theme', theme);
-    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261203f"><\/script>');
+    var root = document.documentElement;
+    var paint = function () {
+      var color = root.getAttribute('data-theme') === 'dark' ? '#15181d' : '#ffffff';
+      var metas = document.querySelectorAll('meta[name="theme-color"]');
+      for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
+    };
+    root.setAttribute('data-theme', theme);
+    paint();
+    if (window.MutationObserver) new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261204a"><\/script>');
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +94,7 @@
     <div class="splash-seats">
       <i></i><i></i><i class="target"></i><i></i><i></i>
     </div>
-    <img class="splash-bean" src="icon.svg?v=20261203f" alt="" width="72" height="72">
+    <img class="splash-bean" src="icon.svg?v=20261204a" alt="" width="72" height="72">
     <div class="splash-pop">찜!</div>
   </div>
   <div class="splash-name" data-i18n-skip>찜콩</div>
@@ -85,8 +103,23 @@
   (function () {
     var splash = document.getElementById('splash');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { splash.remove(); return; }
-    function close() { splash.classList.add('out'); setTimeout(function () { splash.remove(); }, 600); }
-    document.addEventListener('pointerdown', close, { once: true, capture: true });
+    var closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      splash.classList.add('out');
+      setTimeout(function () { splash.remove(); }, 600);
+    }
+    // 스플래시를 끈 그 탭이 아래 좌석으로 새지 않게, 손을 뗄 때까지는 스플래시가 탭을 받는다(.held).
+    function release() { setTimeout(function () { splash.classList.remove('held'); }, 80); }
+    document.addEventListener('pointerdown', function () {
+      if (!closed) {
+        splash.classList.add('held');
+        document.addEventListener('pointerup', release, { once: true, capture: true });
+        document.addEventListener('pointercancel', release, { once: true, capture: true });
+      }
+      close();
+    }, { once: true, capture: true });
     setTimeout(close, 3000);
   })();
 </script>
@@ -95,7 +128,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand-link" href="./" aria-label="찜콩 처음으로">
-      <img src="icon.svg?v=20261203f" alt="" width="28" height="28">
+      <img src="icon.svg?v=20261204a" alt="" width="28" height="28">
       <span class="brand-name" data-i18n-skip>찜콩</span>
     </a>
     <span class="topbar-sep" id="topbarSep" hidden></span>
@@ -111,8 +144,9 @@
       <button class="btn ghost small" id="disconnectButton" type="button">연결 끊기</button>
     </nav>
     <div class="lang-menu" data-i18n-skip>
-      <button class="lang-button" id="langButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
-        <span class="fi" id="langFlag"></span>
+      <button class="lang-button" id="langButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList">
+        <span class="fi" id="langFlag" aria-hidden="true"></span>
+        <span class="sr-only">Language: </span>
         <span class="lang-current" id="langName"></span>
         <svg class="lang-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -131,10 +165,10 @@
 
     <div class="connect-grid">
       <div class="panel">
-        <div class="panel-title">연결</div>
+        <div class="panel-title" role="heading" aria-level="2">연결</div>
         <label class="field">
           <span data-i18n>내 이름 <small>(좌석표에 보여요)</small></span>
-          <input id="nameInput" type="text" maxlength="20" placeholder="예: 김찜콩" autocomplete="name">
+          <input id="nameInput" type="text" maxlength="20" placeholder="예: 김찜콩" autocomplete="name" enterkeyhint="go">
         </label>
 
         <label class="field">
@@ -149,12 +183,12 @@
         </div>
 
         <button class="btn primary big" id="connectButton" type="button">연결</button>
-        <p class="message" id="connectMessage" hidden></p>
+        <p class="message" id="connectMessage" role="alert" hidden></p>
       </div>
 
       <div class="side-stack">
         <div class="panel">
-          <div class="panel-title">처음이라면</div>
+          <div class="panel-title" role="heading" aria-level="2">처음이라면</div>
           <p class="hint">실제 시트 없이 좌석표를 눌러 볼 수 있어요.</p>
           <div class="row">
             <button class="btn" id="demoButton" type="button">체험해 보기</button>
@@ -163,7 +197,7 @@
         </div>
 
         <div class="panel">
-          <div class="panel-title">관리자</div>
+          <div class="panel-title" role="heading" aria-level="2">관리자</div>
           <p class="hint">좌석 예약 시트를 내 구글 드라이브에 만들어 쓰세요. PC 에서 하시는 게 편해요.</p>
           <div class="row">
             <a class="btn" id="templateLink" target="_blank" rel="noopener">시트 만들기</a>
@@ -204,23 +238,23 @@
   <section id="seatView" hidden>
     <div class="gate" id="keepGate" hidden>
       <div class="gate-steps"><b>1. 내 자리 지키기</b><span>›</span><span>2. 자리 찜하기</span></div>
-      <h1>찜하기 전에, 내 자리부터 지켜 두세요</h1>
+      <h2 class="gate-title">찜하기 전에, 내 자리부터 지켜 두세요</h2>
       <p class="lead" data-i18n>브라우저 기록을 지우거나 휴대폰을 바꾸면 찜한 자리가 내 것으로 안 보일 수 있어요.
         아래 <b>둘 중 하나</b>만 해 두면 언제든 되찾을 수 있어요.</p>
       <div class="gate-grid">
         <div class="panel gate-option">
           <span class="gate-tag">추천</span>
-          <h2>비밀번호 정하기</h2>
+          <h3>비밀번호 정하기</h3>
           <p class="hint">이름과 숫자 4자리만 기억하면 어느 기기에서든 내 자리로 돌아와요.</p>
           <button class="btn primary big" id="gatePinButton" type="button">비밀번호 정하기</button>
         </div>
         <div class="panel gate-option gate-reclaim-card">
-          <h2>전에 비밀번호를 정해 두었나요?</h2>
+          <h3>전에 비밀번호를 정해 두었나요?</h3>
           <p class="hint">그때 쓴 이름과 비밀번호 4자리로 내 자리를 되찾아요.</p>
           <button class="btn big" id="gateReclaimButton" type="button">내 자리 되찾기</button>
         </div>
         <div class="panel gate-option gate-link-card">
-          <h2>내 자리 링크 저장</h2>
+          <h3>내 자리 링크 저장</h3>
           <p class="hint">카톡 '나와의 채팅'이나 메모에 링크를 보내 두세요. 링크를 누르면 바로 내 자리예요.</p>
           <button class="btn big" id="gateLinkButton" type="button">내 자리 링크 보내기</button>
         </div>
@@ -251,7 +285,7 @@
     <div class="dash" id="dashRow">
       <div class="panel board-panel">
         <div class="board-toolbar">
-          <div class="floors" id="floorPanel" hidden></div>
+          <div class="floors" id="floorPanel" role="radiogroup" hidden></div>
           <div class="legend">
             <span><i class="lg free"></i>빈자리</span>
             <span><i class="lg mine"></i>내 자리</span>
@@ -282,10 +316,10 @@
 
       <aside class="side-stack">
         <div class="panel">
-          <div class="panel-title">내 정보</div>
+          <div class="panel-title" role="heading" aria-level="2">내 정보</div>
           <label class="field compact">
             <span>내 이름</span>
-            <input id="myNameInput" type="text" maxlength="20" placeholder="이름">
+            <input id="myNameInput" type="text" maxlength="20" placeholder="이름" autocomplete="name" enterkeyhint="done">
           </label>
           <div class="kv" title="관리자 공지의 확인 번호와 같아야 진짜 좌석 예약이에요">
             <span>확인 번호</span><b class="mono" id="connFingerprint"></b>
@@ -295,7 +329,7 @@
         </div>
 
         <div class="panel">
-          <div class="panel-title">내 자리 지키기</div>
+          <div class="panel-title" role="heading" aria-level="2">내 자리 지키기</div>
           <p class="hint">브라우저 기록을 지우거나 기기를 바꿔도 내 자리를 되찾을 수 있게 둘 중 하나를 해 두세요.</p>
           <div class="keep-actions">
             <button class="btn" id="myLinkButton" type="button">내 자리 링크 복사</button>
@@ -306,11 +340,11 @@
         </div>
 
         <div class="panel admin" id="adminPanel" hidden>
-          <div class="panel-title">관리</div>
+          <div class="panel-title" role="heading" aria-level="2">관리</div>
           <div class="admin-block" id="adminControls">
-            <label class="switch"><span>공개</span><input type="checkbox" id="publishedToggle"><span class="track"></span></label>
-            <label class="switch"><span>이름 보이기</span><input type="checkbox" id="showNamesToggle"><span class="track"></span></label>
-            <label class="switch"><span>1인 최대 정하기</span><input type="checkbox" id="maxLimitToggle" checked><span class="track"></span></label>
+            <label class="switch"><span>공개</span><input type="checkbox" role="switch" id="publishedToggle"><span class="track"></span></label>
+            <label class="switch"><span>이름 보이기</span><input type="checkbox" role="switch" id="showNamesToggle"><span class="track"></span></label>
+            <label class="switch"><span>1인 최대 정하기</span><input type="checkbox" role="switch" id="maxLimitToggle" checked><span class="track"></span></label>
             <div class="stepper" id="maxStepper">
               <span>1인 최대</span>
               <span class="stepper-ctl">
@@ -329,25 +363,25 @@
           </div>
 
           <div class="editor" id="editorPanel" hidden>
-            <div class="sub-title">의자</div>
+            <div class="sub-title" role="heading" aria-level="3">의자</div>
             <div class="seg tiles" id="toolPanel" role="radiogroup" aria-label="도구">
-              <button class="pill" data-tool="chair" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chair"/></svg>1인 의자</button>
-              <button class="pill" data-tool="desk" type="button"><svg class="ic" aria-hidden="true"><use href="#i-desk"/></svg>책상 의자</button>
-              <button class="pill" data-tool="pew" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pew"/></svg>장의자</button>
-              <button class="pill" data-tool="extra" type="button"><svg class="ic" aria-hidden="true"><use href="#i-extra"/></svg>보조 의자</button>
-              <button class="pill" data-tool="block" type="button"><svg class="ic" aria-hidden="true"><use href="#i-block"/></svg>앉을 수 없음</button>
-              <button class="pill" data-tool="erase" type="button"><svg class="ic" aria-hidden="true"><use href="#i-erase"/></svg>통로 (지우기)</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="chair" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chair"/></svg>1인 의자</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="desk" type="button"><svg class="ic" aria-hidden="true"><use href="#i-desk"/></svg>책상 의자</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="pew" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pew"/></svg>장의자</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="extra" type="button"><svg class="ic" aria-hidden="true"><use href="#i-extra"/></svg>보조 의자</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="block" type="button"><svg class="ic" aria-hidden="true"><use href="#i-block"/></svg>앉을 수 없음</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="erase" type="button"><svg class="ic" aria-hidden="true"><use href="#i-erase"/></svg>통로 (지우기)</button>
             </div>
-            <div class="sub-title">외벽 · 물건</div>
-            <div class="seg tiles" id="itemPanel">
-              <button class="pill" data-tool="outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg>외벽</button>
-              <button class="pill" data-tool="stage" id="stageToolButton" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pulpit"/></svg>강대상</button>
-              <button class="pill" data-tool="door" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg>출입문</button>
-              <button class="pill" data-tool="window" type="button"><svg class="ic" aria-hidden="true"><use href="#i-window"/></svg>창문</button>
-              <button class="pill" data-tool="ac" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ac"/></svg>에어컨</button>
-              <button class="pill" data-tool="tv" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg>TV · 화면</button>
-              <button class="pill" data-tool="speaker" type="button"><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg>스피커</button>
-              <button class="pill" data-tool="pillar" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pillar"/></svg>기둥</button>
+            <div class="sub-title" role="heading" aria-level="3" id="itemTitle">외벽 · 물건</div>
+            <div class="seg tiles" id="itemPanel" role="radiogroup" aria-labelledby="itemTitle">
+              <button class="pill" role="radio" aria-checked="false" data-tool="outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg>외벽</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="stage" id="stageToolButton" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pulpit"/></svg>강대상</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="door" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg>출입문</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="window" type="button"><svg class="ic" aria-hidden="true"><use href="#i-window"/></svg>창문</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="ac" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ac"/></svg>에어컨</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="tv" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg>TV · 화면</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="speaker" type="button"><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg>스피커</button>
+              <button class="pill" role="radio" aria-checked="false" data-tool="pillar" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pillar"/></svg>기둥</button>
             </div>
             <div class="free-help" id="outlinePanel" hidden>
               <p class="muted">동그라미(꼭짓점)를 끌어 옮기세요. 변 가운데 작은 점을 끌면 꼭짓점이 생겨요. 꼭짓점을 두 번 누르면 지워져요.</p>
@@ -361,28 +395,28 @@
             <div class="free-help" id="stageToolPanel" hidden>
               <p class="muted" id="stageHint">앞 (강단) 띠 양 끝의 동그라미를 끌어 길이를 맞추세요.</p>
               <p class="muted" id="arcStageHint" hidden>무대를 좁히면 의자 줄이 더 굽고, 넓히면 펴져요. 첫 줄 자리 수도 같이 바뀌어요.</p>
-              <div class="seg row" id="stagePanel">
-                <button class="pill" data-stage="full" type="button">판 전체</button>
-                <button class="pill" data-stage="rows" type="button">의자 줄만큼</button>
-                <button class="pill" data-stage="none" id="stageNoneButton" type="button" hidden>없음</button>
+              <div class="seg row" id="stagePanel" role="radiogroup" aria-labelledby="stageToolButton">
+                <button class="pill" role="radio" aria-checked="false" data-stage="full" type="button">판 전체</button>
+                <button class="pill" role="radio" aria-checked="false" data-stage="rows" type="button">의자 줄만큼</button>
+                <button class="pill" role="radio" aria-checked="false" data-stage="none" id="stageNoneButton" type="button" hidden>없음</button>
               </div>
               <div class="stepper"><span id="stageStepLabel">길이</span>
                 <span class="stepper-ctl">
-                  <button class="btn small" data-stage-step="-1" type="button">−</button>
-                  <button class="btn small" data-stage-step="1" type="button">+</button>
+                  <button class="btn small" data-stage-step="-1" type="button" id="stageStepMinus" aria-labelledby="stageStepLabel stageStepMinus">−</button>
+                  <button class="btn small" data-stage-step="1" type="button" id="stageStepPlus" aria-labelledby="stageStepLabel stageStepPlus">+</button>
                 </span>
               </div>
             </div>
-            <div class="sub-title">구역</div>
-            <div class="seg" id="blockPanel"></div>
+            <div class="sub-title" role="heading" aria-level="3" id="blockTitle">구역</div>
+            <div class="seg" id="blockPanel" role="radiogroup" aria-labelledby="blockTitle"></div>
             <div class="free-help" id="blockTools">
               <p class="muted" id="blockBaseHint">기본 구역은 제자리에 있어요. [+ 구역] 으로 구역을 더하면 옮기고 돌릴 수 있어요. 다른 구역을 누르면 그 구역을 고쳐요.</p>
               <div class="stepper"><span>이름</span>
-                <input class="block-input" id="blockNameInput" type="text" maxlength="3" autocomplete="off" spellcheck="false" aria-label="구역 이름">
+                <input class="block-input" id="blockNameInput" type="text" maxlength="3" autocomplete="off" spellcheck="false" aria-label="구역 이름" enterkeyhint="done">
               </div>
               <div id="blockPoseBox">
-                <div class="seg row tiles">
-                  <button class="pill" data-tool="move" type="button"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg>구역 옮기기</button>
+                <div class="seg row tiles" role="radiogroup" aria-labelledby="blockTitle">
+                  <button class="pill" role="radio" aria-checked="false" data-tool="move" type="button"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg>구역 옮기기</button>
                   <button class="btn small" id="flipBlockButton" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg>좌우 뒤집기</button>
                 </div>
                 <div class="stepper"><span>돌리기</span>
@@ -401,47 +435,47 @@
                 <button class="btn small ghost" id="removeBlockButton" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>구역 지우기</button>
               </div>
             </div>
-            <div class="sub-title">모양</div>
-            <div class="seg tiles" id="shapePanel">
-              <button class="pill" data-shape="grid" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>네모</button>
-              <button class="pill" data-shape="fan" type="button"><svg class="ic" aria-hidden="true"><use href="#i-fan"/></svg>부채꼴</button>
-              <button class="pill" data-shape="round" type="button"><svg class="ic" aria-hidden="true"><use href="#i-round"/></svg>원형</button>
+            <div class="sub-title" role="heading" aria-level="3" id="shapeTitle">모양</div>
+            <div class="seg tiles" id="shapePanel" role="radiogroup" aria-labelledby="shapeTitle">
+              <button class="pill" role="radio" aria-checked="false" data-shape="grid" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>네모</button>
+              <button class="pill" role="radio" aria-checked="false" data-shape="fan" type="button"><svg class="ic" aria-hidden="true"><use href="#i-fan"/></svg>부채꼴</button>
+              <button class="pill" role="radio" aria-checked="false" data-shape="round" type="button"><svg class="ic" aria-hidden="true"><use href="#i-round"/></svg>원형</button>
             </div>
             <div class="stepper" id="anglePanel" hidden>
-              <span>각도</span>
+              <span id="angleLabel">각도</span>
               <span class="stepper-ctl">
-                <button class="btn small" data-angle="-15" type="button">−</button>
+                <button class="btn small" data-angle="-15" type="button" id="angleMinus" aria-labelledby="angleLabel angleMinus">−</button>
                 <b id="angleValue"></b>
-                <button class="btn small" data-angle="15" type="button">+</button>
+                <button class="btn small" data-angle="15" type="button" id="anglePlus" aria-labelledby="angleLabel anglePlus">+</button>
               </span>
             </div>
             <div id="alignBox" hidden>
-              <div class="sub-title">앞뒤 줄</div>
-              <div class="seg" id="alignPanel">
-                <button class="pill" data-align="fill" type="button">꽉 채우기</button>
-                <button class="pill" data-align="line" type="button">앞뒤 맞추기</button>
+              <div class="sub-title" role="heading" aria-level="3" id="alignTitle">앞뒤 줄</div>
+              <div class="seg" id="alignPanel" role="radiogroup" aria-labelledby="alignTitle">
+                <button class="pill" role="radio" aria-checked="false" data-align="fill" type="button">꽉 채우기</button>
+                <button class="pill" role="radio" aria-checked="false" data-align="line" type="button">앞뒤 맞추기</button>
               </div>
-              <div class="sub-title">통로</div>
-              <div class="seg tiles">
-                <button class="pill" data-tool="aisle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-aisle"/></svg>통로 긋기</button>
+              <div class="sub-title" role="heading" aria-level="3" id="aisleTitle">통로</div>
+              <div class="seg tiles" role="radiogroup" aria-labelledby="aisleTitle">
+                <button class="pill" role="radio" aria-checked="false" data-tool="aisle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-aisle"/></svg>통로 긋기</button>
                 <button class="btn small ghost" id="clearAislesButton" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>통로 없애기</button>
               </div>
               <p class="muted free-help" id="aisleHint" hidden>무대에서 뒤로 곧게 뻗는 통로예요. 빈 곳을 누르면 생기고, 통로 선을 끌면 옮겨지고, 한 번 누르면 지워져요.</p>
             </div>
-            <div class="stepper"><span>줄</span>
+            <div class="stepper"><span id="rowsLabel">줄</span>
               <span class="stepper-ctl">
-                <button class="btn small" data-resize="row-" type="button">−</button>
-                <button class="btn small" data-resize="row+" type="button">+</button>
+                <button class="btn small" data-resize="row-" type="button" id="rowsMinus" aria-labelledby="rowsLabel rowsMinus">−</button>
+                <button class="btn small" data-resize="row+" type="button" id="rowsPlus" aria-labelledby="rowsLabel rowsPlus">+</button>
               </span>
             </div>
             <div class="stepper"><span id="colsLabel">칸</span>
               <span class="stepper-ctl">
-                <button class="btn small" data-resize="col-" type="button">−</button>
-                <button class="btn small" data-resize="col+" type="button">+</button>
+                <button class="btn small" data-resize="col-" type="button" id="colsMinus" aria-labelledby="colsLabel colsMinus">−</button>
+                <button class="btn small" data-resize="col+" type="button" id="colsPlus" aria-labelledby="colsLabel colsPlus">+</button>
               </span>
             </div>
             <p class="muted" id="draftSize"></p>
-            <div class="sub-title">도면</div>
+            <div class="sub-title" role="heading" aria-level="3" id="underlayTitle">도면</div>
             <p class="muted">좌석표 그림을 깔고 그 위에 따라 그려요. 도면은 이 브라우저에만 남고 유저에게는 보이지 않아요.</p>
             <div class="row tiles">
               <button class="btn small" id="underlayButton" type="button"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span id="underlayButtonLabel">도면 올리기</span></button>
@@ -451,27 +485,27 @@
             <input id="underlayFile" type="file" accept="image/*" hidden>
             <div id="underlayTools" hidden>
               <p class="muted">도면의 의자 몇 개를 누르면 그 자리에 구역이 생겨요.</p>
-              <div class="seg tiles">
-                <button class="pill" data-tool="under" type="button"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg>도면 옮기기</button>
-                <button class="pill" data-tool="trace" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tracerect"/></svg>네모 구역 따라 만들기</button>
-                <button class="pill" data-tool="traceArc" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tracearc"/></svg>부채꼴 구역 따라 만들기</button>
+              <div class="seg tiles" role="radiogroup" aria-labelledby="underlayTitle">
+                <button class="pill" role="radio" aria-checked="false" data-tool="under" type="button"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg>도면 옮기기</button>
+                <button class="pill" role="radio" aria-checked="false" data-tool="trace" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tracerect"/></svg>네모 구역 따라 만들기</button>
+                <button class="pill" role="radio" aria-checked="false" data-tool="traceArc" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tracearc"/></svg>부채꼴 구역 따라 만들기</button>
               </div>
               <p class="trace-hint" id="traceHint" hidden></p>
-              <div class="stepper"><span>크기</span>
+              <div class="stepper"><span id="underSizeLabel">크기</span>
                 <span class="stepper-ctl">
-                  <button class="btn small" data-under-size="0.9" type="button">−</button>
-                  <button class="btn small" data-under-size="1.1" type="button">+</button>
+                  <button class="btn small" data-under-size="0.9" type="button" id="underSizeMinus" aria-labelledby="underSizeLabel underSizeMinus">−</button>
+                  <button class="btn small" data-under-size="1.1" type="button" id="underSizePlus" aria-labelledby="underSizeLabel underSizePlus">+</button>
                 </span>
               </div>
-              <div class="stepper"><span>진하기</span>
+              <div class="stepper"><span id="underFadeLabel">진하기</span>
                 <span class="stepper-ctl">
-                  <button class="btn small" data-under-fade="-0.1" type="button">−</button>
+                  <button class="btn small" data-under-fade="-0.1" type="button" id="underFadeMinus" aria-labelledby="underFadeLabel underFadeMinus">−</button>
                   <b id="underlayValue"></b>
-                  <button class="btn small" data-under-fade="0.1" type="button">+</button>
+                  <button class="btn small" data-under-fade="0.1" type="button" id="underFadePlus" aria-labelledby="underFadeLabel underFadePlus">+</button>
                 </span>
               </div>
             </div>
-            <label class="switch touch-only"><span>화면 움직이기</span><input type="checkbox" id="panToggle"><span class="track"></span></label>
+            <label class="switch touch-only"><span>화면 움직이기</span><input type="checkbox" role="switch" id="panToggle"><span class="track"></span></label>
             <div class="row end">
               <button class="btn ghost" id="cancelEditButton" type="button">그만</button>
               <button class="btn primary" id="saveLayoutButton" type="button">저장</button>
@@ -483,11 +517,11 @@
   </section>
 </main>
 
-<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
-<dialog id="noticeDialog">
+<dialog id="noticeDialog" aria-labelledby="noticeTitle" aria-describedby="noticeText">
   <form method="dialog">
-    <h3 id="noticeTitle"></h3>
+    <h3 id="noticeTitle" aria-level="2"></h3>
     <p id="noticeText"></p>
     <div class="row end">
       <button class="btn primary" value="ok">확인</button>
@@ -495,9 +529,9 @@
   </form>
 </dialog>
 
-<dialog id="confirmDialog">
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
   <form method="dialog">
-    <h3 id="confirmTitle"></h3>
+    <h3 id="confirmTitle" aria-level="2"></h3>
     <p id="confirmText"></p>
     <div class="row end">
       <button class="btn ghost" value="no">아니요</button>
@@ -506,19 +540,19 @@
   </form>
 </dialog>
 
-<dialog id="pinDialog">
+<dialog id="pinDialog" aria-labelledby="pinTitle" aria-describedby="pinText">
   <form method="dialog" id="pinForm">
-    <h3 id="pinTitle"></h3>
+    <h3 id="pinTitle" aria-level="2"></h3>
     <p id="pinText"></p>
     <label class="field">
       <span>이름</span>
-      <input id="pinNameInput" type="text" maxlength="20" autocomplete="name">
+      <input id="pinNameInput" type="text" maxlength="20" autocomplete="name" enterkeyhint="done">
     </label>
     <label class="field">
       <span data-i18n>비밀번호 <small>(숫자 4자리)</small></span>
-      <input id="pinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off">
+      <input id="pinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="new-password" enterkeyhint="done">
     </label>
-    <p class="message" id="pinMessage" hidden></p>
+    <p class="message" id="pinMessage" role="alert" hidden></p>
     <div class="row end">
       <button class="btn ghost" value="no" formnovalidate>그만</button>
       <button class="btn primary" value="yes" id="pinOkButton">확인</button>
@@ -526,9 +560,9 @@
   </form>
 </dialog>
 
-<dialog id="traceDialog">
+<dialog id="traceDialog" aria-labelledby="traceTitle" aria-describedby="traceText">
   <form method="dialog" id="traceForm">
-    <h3>도면 따라 구역 만들기</h3>
+    <h3 id="traceTitle" aria-level="2">도면 따라 구역 만들기</h3>
     <p id="traceText"></p>
     <label class="field">
       <span>첫 줄 의자 수</span>
@@ -538,11 +572,11 @@
       <span>줄 수</span>
       <input id="traceRowsInput" type="number" min="1" max="30" inputmode="numeric">
     </label>
-    <div class="seg" id="traceTarget">
-      <button class="pill" data-target="new" type="button">새 구역으로</button>
-      <button class="pill" data-target="this" type="button" id="traceThisButton"></button>
+    <div class="seg" id="traceTarget" role="radiogroup" aria-labelledby="traceTitle">
+      <button class="pill" role="radio" aria-checked="false" data-target="new" type="button">새 구역으로</button>
+      <button class="pill" role="radio" aria-checked="false" data-target="this" type="button" id="traceThisButton"></button>
     </div>
-    <p class="message" id="traceMessage" hidden></p>
+    <p class="message" id="traceMessage" role="alert" hidden></p>
     <div class="row end">
       <button class="btn ghost" value="no" formnovalidate>그만</button>
       <button class="btn primary" value="yes" id="traceOkButton">만들기</button>
@@ -550,9 +584,9 @@
   </form>
 </dialog>
 
-<dialog id="qrDialog">
+<dialog id="qrDialog" aria-labelledby="qrTitle">
   <form method="dialog">
-    <h3>초대 QR</h3>
+    <h3 id="qrTitle" aria-level="2">초대 QR</h3>
     <div id="qrBox" class="qr"></div>
     <p class="check-line">확인 번호 <b class="mono" id="qrFingerprint"></b></p>
     <p class="small-link" id="qrLink"></p>
@@ -562,14 +596,14 @@
 
 <footer class="foot">찜콩<span> · </span><span>출시일</span> 2026.11.27</footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
-<script src="js/i18n.js?v=20261203f" defer></script>
-<script src="js/geometry.js?v=20261203f" defer></script>
-<script src="js/recognize.js?v=20261203f" defer></script>
-<script src="js/links.js?v=20261203f" defer></script>
-<script src="js/demo.js?v=20261203f" defer></script>
-<script src="js/api.js?v=20261203f" defer></script>
-<script src="js/stats.js?v=20261203f" defer></script>
-<script src="js/app.js?v=20261203f" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" referrerpolicy="no-referrer" async></script>
+<script src="js/i18n.js?v=20261204a" defer></script>
+<script src="js/geometry.js?v=20261204a" defer></script>
+<script src="js/recognize.js?v=20261204a" defer></script>
+<script src="js/links.js?v=20261204a" defer></script>
+<script src="js/demo.js?v=20261204a" defer></script>
+<script src="js/api.js?v=20261204a" defer></script>
+<script src="js/stats.js?v=20261204a" defer></script>
+<script src="js/app.js?v=20261204a" defer></script>
 </body>
 </html>
