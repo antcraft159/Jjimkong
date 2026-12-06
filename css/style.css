@@ -665,6 +665,12 @@ input[type="text"].block-input { width: 72px; text-align: center; text-transform
 .zoom-btn:disabled { opacity: .35; cursor: default; }
 .zoom-btn.zoom-fit { min-width: 54px; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--text2); }
 .zoom-btn.zoom-fit[aria-pressed="false"] { color: var(--accent); }
+.zoom-btn.zoom-full { display: inline-grid; place-items: center; }
+.zoom-full .icon-exit, .zoom-full[aria-pressed="true"] .icon-enter { display: none; }
+.zoom-full[aria-pressed="true"] .icon-exit { display: block; }
+body.board-full { overflow: hidden; }
+.board-panel.full { position: fixed; inset: 0; z-index: 45; margin: 0; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+.board-panel.full .board-scroll { flex: 1; min-height: 0; max-height: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
 .tiles > :is(.pill, .btn) {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;

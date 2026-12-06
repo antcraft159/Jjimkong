@@ -3116,11 +3116,11 @@ function updateZoom() {
   const box = $('boardScroll');
   const availableWidth = box.clientWidth - 2;
   const availableHeight = box.clientHeight - 2;
-  const wide = matchMedia('(min-width: 961px)').matches;
+  const wide = matchMedia('(min-width: 961px)').matches || boardFull();
   const canFit = !editing() || !matchMedia('(pointer: coarse)').matches;
   let fit = width > 0 ? availableWidth / width : 1;
   if (wide && height > 0 && availableHeight > 0) fit = Math.min(fit, availableHeight / height);
-  const base = canFit && availableWidth > 0 ? clamp(fit, MIN_ZOOM, wide ? MAX_ZOOM : 1) : 1;
+  const base = canFit && availableWidth > 0 ? clamp(fit, boardFull() ? ZOOM_MIN : MIN_ZOOM, wide ? MAX_ZOOM : 1) : 1;
   zoom = clamp(base * userZoom, ZOOM_MIN, ZOOM_MAX);
   userZoom = zoom / base;
   inner.style.transform = zoom !== 1 ? `scale(${zoom})` : '';
@@ -3128,6 +3128,7 @@ function updateZoom() {
   zoomBox.style.height = Math.ceil(height * zoom) + 'px';
   const shown = isConnected() && width > 0 && !$('boardZoom').hidden && seatsShown();
   $('zoomControls').hidden = !shown;
+  if (!shown && boardFull()) setBoardFull(false);
   $('zoomValue').textContent = Math.round(zoom * 100) + '%';
   $('zoomControls').querySelector('[data-zoom="out"]').disabled = zoom <= ZOOM_MIN + 1e-3;
   $('zoomControls').querySelector('[data-zoom="in"]').disabled = zoom >= ZOOM_MAX - 1e-3;
@@ -3155,6 +3156,32 @@ function zoomAt(next, clientX, clientY) {
   box.scrollTop += after.top + py * zoom - y;
 }
 
+function boardFull() {
+  return $('boardPanel').classList.contains('full');
+}
+
+function setBoardFull(on) {
+  if (boardFull() === on) return;
+  $('boardPanel').classList.toggle('full', on);
+  document.body.classList.toggle('board-full', on);
+  const button = $('fullButton');
+  const label = on ? t('전체 화면 끝내기') : t('전체 화면');
+  button.setAttribute('aria-pressed', String(on));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  const root = document.documentElement;
+  const current = document.fullscreenElement || document.webkitFullscreenElement;
+  if (on && !current) {
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (request) Promise.resolve(request.call(root)).catch(() => {});
+  } else if (!on && current) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+  }
+  userZoom = 1;
+  updateZoom();
+}
+
 let pinch = null;
 
 function wireZoom() {
@@ -3162,7 +3189,17 @@ function wireZoom() {
     const button = event.target.closest('[data-zoom]');
     if (!button) return;
     const action = button.dataset.zoom;
+    if (action === 'full') { setBoardFull(!boardFull()); return; }
     zoomAt(action === 'fit' ? 1 : userZoom * (action === 'in' ? 1.25 : 0.8));
+  });
+  const leftFullscreen = () => {
+    if (!(document.fullscreenElement || document.webkitFullscreenElement)) setBoardFull(false);
+  };
+  document.addEventListener('fullscreenchange', leftFullscreen);
+  document.addEventListener('webkitfullscreenchange', leftFullscreen);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !boardFull() || document.querySelector('dialog[open]')) return;
+    setBoardFull(false);
   });
   $('boardScroll').addEventListener('wheel', event => {
     if (!event.ctrlKey && !event.metaKey) return;
