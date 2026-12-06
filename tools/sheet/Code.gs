@@ -8,7 +8,7 @@ var TAB_LOG = '기록';
 
 var HEADERS = {};
 HEADERS[TAB_SETTINGS] = ['항목', '값', '설명'];
-HEADERS[TAB_SEATS] = ['좌석ID', '줄', '칸', '이름표', '비워둠', '종류', '장의자', '층'];
+HEADERS[TAB_SEATS] = ['좌석ID', '줄', '칸', '이름표', '비워둠', '종류', '장의자', '층', '지정석'];
 HEADERS[TAB_RESERVATIONS] = ['좌석ID', '기기ID', '이름', '시각'];
 HEADERS[TAB_PAST] = ['회차', '좌석ID', '이름', '시각', '넘긴 시각'];
 HEADERS[TAB_LOG] = ['시각', '일', '좌석ID', '이름', '기기'];
@@ -44,6 +44,7 @@ var MAX_ITEMS = 300;
 var MAX_WALL_POINTS = 64;
 
 var SEAT_KINDS = ['chair', 'desk', 'pew', 'extra'];
+var SEAT_DESIGNATED_COLUMN = 9;
 
 var SEAT_SHAPES = ['grid', 'arc'];
 var MAX_FLOORS = 9;
@@ -328,6 +329,7 @@ function buildState(device, isAdmin, knownLayoutKey, isOwner) {
     canAisle: true,
     canBlocks: true,
     canRowH: true,
+    canDesignated: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -386,7 +388,13 @@ function buildState(device, isAdmin, knownLayoutKey, isOwner) {
 
 function readLayout(settings) {
   var seats = readSeats().map(function (seat) {
-    return { id: seat.id, r: seat.row, c: seat.col, f: seat.floor, label: seat.label, blocked: seat.blocked, kind: seat.kind, bench: seat.bench };
+    var item = { id: seat.id, r: seat.row, c: seat.col, f: seat.floor, label: seat.label, blocked: seat.blocked, kind: seat.kind, bench: seat.bench };
+
+    if (seat.designated) {
+      item.ds = true;
+    }
+
+    return item;
   });
   var floors = readFloors(settings);
   var items = readItems(settings, floors);
@@ -429,6 +437,8 @@ function reserve(device, rawName, seatId, isAdmin) {
     throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
   }
 
+  requireSeatAllowed(seat, isAdmin);
+
   var mineCount = reservations.filter(function (r) { return r.device === device; }).length;
   var max = readMaxPerPerson(settings);
 
@@ -462,6 +472,8 @@ function move(device, rawName, fromSeatId, toSeatId, isAdmin) {
   if (fromSeatId === toSeatId) {
     return { ok: true, seat: seat.id, name: name };
   }
+
+  requireSeatAllowed(seat, isAdmin);
 
   var target = findReservation(reservations, toSeatId);
 
@@ -809,7 +821,8 @@ function saveLayout(rawSeats, rawFloors, rawItems, rawWalls, baseKey) {
       throw userError('bad-request', '없는 층의 자리가 있습니다: ' + id);
     }
 
-    rows.push([id, row, col, safeCell(sliceChars(String(raw.label || id), 12)), raw.blocked === true, kind, bench, floor]);
+    var isBlocked = raw.blocked === true;
+    rows.push([id, row, col, safeCell(sliceChars(String(raw.label || id), 12)), isBlocked, kind, bench, floor, !isBlocked && (raw.ds === true || raw.ds === 1)]);
   });
 
   var items = Array.isArray(rawItems) ? cleanItems(rawItems, floors, true) : null;
@@ -980,6 +993,9 @@ function ensureTabs() {
       });
     } else if (tab.getLastColumn() < HEADERS[name].length) {
       tab.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]]).setFontWeight('bold');
+    } else if (name === TAB_SEATS && !seatsHaveDesignated(tab)) {
+      tab.insertColumnBefore(SEAT_DESIGNATED_COLUMN);
+      tab.getRange(1, SEAT_DESIGNATED_COLUMN).setValue(HEADERS[TAB_SEATS][SEAT_DESIGNATED_COLUMN - 1]).setFontWeight('bold');
     }
   });
 }
@@ -1436,11 +1452,19 @@ function readFloors(settings) {
   }
 }
 
+function seatsHaveDesignated(tab) {
+  return tab.getLastColumn() >= SEAT_DESIGNATED_COLUMN &&
+    String(tab.getRange(1, SEAT_DESIGNATED_COLUMN).getValue()).trim() === HEADERS[TAB_SEATS][SEAT_DESIGNATED_COLUMN - 1];
+}
+
 function readSeats() {
   var tab = sheet(TAB_SEATS);
-  var width = Math.min(Math.max(tab.getLastColumn(), 7), 8);
+  var last = tab.getLastRow();
+  var width = Math.min(Math.max(tab.getLastColumn(), 7), SEAT_DESIGNATED_COLUMN);
+  var values = last < 2 ? [] : tab.getRange(1, 1, last, width).getValues();
+  var hasDesignated = width >= SEAT_DESIGNATED_COLUMN && values.length > 0 && String(values[0][SEAT_DESIGNATED_COLUMN - 1]).trim() === HEADERS[TAB_SEATS][SEAT_DESIGNATED_COLUMN - 1];
 
-  return bodyValues(tab, width)
+  return values.slice(1)
     .filter(function (row) { return String(row[0] || '').trim() !== ''; })
     .map(function (row) {
       return {
@@ -1451,7 +1475,8 @@ function readSeats() {
         blocked: row[4] === true || row[4] === 'TRUE',
         kind: SEAT_KINDS.indexOf(String(row[5] || '')) >= 0 ? String(row[5]) : 'chair',
         bench: String(row[6] || ''),
-        floor: row.length > 7 ? toInt(row[7], 0) : 0
+        floor: row.length > 7 ? toInt(row[7], 0) : 0,
+        designated: hasDesignated && (row[8] === true || row[8] === 'TRUE')
       };
     });
 }
@@ -1484,6 +1509,12 @@ function findSeat(seatId) {
   }
 
   throw userError('no-seat', '배치도가 바뀌었어요. 좌석표를 새로 불러올게요.');
+}
+
+function requireSeatAllowed(seat, isAdmin) {
+  if (seat.designated && !isAdmin) {
+    throw userError('designated', '지정석이에요. 관리자에게 문의해 주세요.');
+  }
 }
 
 function findReservation(reservations, seatId) {

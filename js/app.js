@@ -630,10 +630,10 @@ function applyState(state) {
     else if (reservation) {
       stateName = reservation.mine ? 'mine' : 'taken';
       name = reservation.name || '';
-    }
+    } else if (seat.ds === true) stateName = 'designated';
     return {
       id: seat.id, r: seat.r | 0, c: seat.c | 0, f: seat.f | 0, label: localLabel(String(seat.label || seat.id)), short: shortLabel(String(seat.label || seat.id)),
-      kind: normalizeKind(seat.kind), bench: seat.bench || '', state: stateName, name
+      kind: normalizeKind(seat.kind), bench: seat.bench || '', ds: seat.ds === true, state: stateName, name
     };
   });
 
@@ -758,6 +758,11 @@ async function tapSeat(seat) {
 
   if (seat.state === 'blocked') {
     say(t('앉을 수 없는 자리예요.'));
+    return;
+  }
+
+  if (seat.state === 'designated' && !isAdmin()) {
+    say(t('지정석이에요. 관리자에게 문의해 주세요.'));
     return;
   }
 
@@ -2091,11 +2096,13 @@ function render() {
 
   const open = seats.filter(seat => seat.state !== 'blocked').length;
   const reserved = seats.filter(seat => seat.state === 'taken' || seat.state === 'mine').length;
+  const free = seats.filter(seat => seat.state === 'free' || (admin && seat.state === 'designated')).length;
   const mine = seats.filter(seat => seat.state === 'mine').map(seat => seat.label);
   const percent = open ? Math.round(reserved / open * 100) : 0;
   $('statTotal').textContent = open;
   $('statReserved').textContent = reserved;
-  $('statFree').textContent = open - reserved;
+  $('statFree').textContent = free;
+  $('legendDesignated').hidden = !(editing() ? draft.hasDesignated : seats.some(seat => seat.ds));
   $('statMine').textContent = mine.length ? mine.join(', ') : '—';
   $('statMeter').style.width = percent + '%';
   $('reservedCount').textContent = open ? t('{n}% 찼어요', { n: percent }) : '';
@@ -2212,6 +2219,10 @@ function afterFloorChange() {
 function chooseTool(next) {
   if ((next === 'under' || isTraceTool(next)) && !underlay()) {
     say(t('먼저 [도면 올리기] 로 그림을 깔아 주세요.'));
+    return;
+  }
+  if (next === 'designate' && lastState && !lastState.canDesignated) {
+    say(t('이 좌석 예약 시트가 아직 옛 판이라 지정석을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
     return;
   }
   if (next === 'move' && draft.blocks.length < 2) {
@@ -2801,6 +2812,7 @@ function buildSeats() {
     button.classList.toggle('mine', seat.state === 'mine');
     button.classList.toggle('taken', seat.state === 'taken');
     button.classList.toggle('blocked', seat.state === 'blocked');
+    button.classList.toggle('designated', seat.state === 'designated');
 
     const txt = button.firstChild;
     txt.textContent = '';
@@ -2813,7 +2825,8 @@ function buildSeats() {
 
     const sub = seat.state === 'mine' ? (seat.name || t('내 자리'))
       : seat.state === 'taken' ? (seat.name || t('찜함'))
-        : seat.kind === 'extra' ? t('보조') : '';
+        : seat.state === 'designated' ? t('지정석')
+          : seat.kind === 'extra' ? t('보조') : '';
     if (sub) {
       const nm = document.createElement('span');
       nm.className = 'nm';
@@ -2821,7 +2834,7 @@ function buildSeats() {
       txt.appendChild(nm);
     }
 
-    const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];
+    const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), designated: t('지정석'), free: t('빈자리') }[seat.state];
     const tip = `${t(kindName(seat.kind))} · ${seat.label} · ${stateText}`;
     button.title = tip;
     button.setAttribute('aria-label', tip);
@@ -2886,7 +2899,7 @@ function buildEditor() {
       } else {
         const left = get(row, col - 1);
         const right = get(row, col + 1);
-        box.className = 'seat draft ' + value.kind + (value.blocked ? ' blocked' : '');
+        box.className = 'seat draft ' + value.kind + (value.blocked ? ' blocked' : value.ds ? ' designated' : '');
         if (value.kind === 'pew' && left && left.kind === 'pew' && left.bench === value.bench) box.classList.add('jl');
         if (value.kind === 'pew' && right && right.kind === 'pew' && right.bench === value.bench) box.classList.add('jr');
         const txt = document.createElement('span');

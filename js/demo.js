@@ -39,6 +39,7 @@ function seed() {
   const cols = 13;
   const aisle = 6;
   const blocked = { r3c3: true, r3c9: true };
+  const designated = { r1c5: true, r1c7: true };
   const seats = [];
 
   for (let r = 0; r < rows; r++) {
@@ -63,7 +64,7 @@ function seed() {
       }
 
       number++;
-      seats.push({ id, r, c, f: 0, label: letter + number, blocked: blocked[id] === true, kind, bench });
+      seats.push({ id, r, c, f: 0, label: letter + number, blocked: blocked[id] === true, kind, bench, ...(designated[id] ? { ds: true } : {}) });
     }
   }
 
@@ -199,6 +200,10 @@ function findSeat(state, seatId) {
   return seat;
 }
 
+function requireSeatAllowed(seat, isAdmin) {
+  if (seat.ds === true && !isAdmin) throw userError('designated', '지정석이에요. 관리자에게 문의해 주세요.');
+}
+
 function findReservation(state, seatId) {
   return state.reservations.find(r => r.seat === seatId) || null;
 }
@@ -305,7 +310,7 @@ function layoutKey(version, seats, floors, items, walls) {
 
 function readLayout(state) {
   const settings = state.settings;
-  const seats = state.seats.map(s => ({ id: s.id, r: s.r, c: s.c, f: s.f, label: s.label, blocked: s.blocked, kind: s.kind, bench: s.bench }));
+  const seats = state.seats.map(s => ({ id: s.id, r: s.r, c: s.c, f: s.f, label: s.label, blocked: s.blocked, kind: s.kind, bench: s.bench, ...(s.ds === true ? { ds: true } : {}) }));
   const floors = Array.isArray(settings.floors) ? settings.floors.map(f => ({ ...f })) : [];
   const items = Array.isArray(state.items) ? state.items.map(item => ({ ...item })) : [];
   const walls = Array.isArray(state.walls) ? state.walls.map(wall => ({ f: wall.f, points: wall.points.map(p => p.slice()) })) : [];
@@ -326,6 +331,7 @@ function buildState(state, device, isAdmin, knownLayoutKey, isOwner) {
     canAisle: true,
     canBlocks: true,
     canRowH: true,
+    canDesignated: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',
@@ -383,6 +389,8 @@ function reserve(state, device, rawName, seatId, isAdmin) {
     throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
   }
 
+  requireSeatAllowed(seat, isAdmin);
+
   const mineCount = state.reservations.filter(r => r.device === device).length;
   const max = readMaxPerPerson(state.settings);
 
@@ -407,6 +415,7 @@ function move(state, device, rawName, fromSeatId, toSeatId, isAdmin) {
 
   if (!mine || mine.device !== device) throw userError('not-mine', '내 자리만 바꿀 수 있어요. 좌석표를 새로 불러올게요.');
   if (fromSeatId === toSeatId) return { ok: true, seat: seat.id, name };
+  requireSeatAllowed(seat, isAdmin);
 
   const target = findReservation(state, toSeatId);
   if (target) {
@@ -608,7 +617,8 @@ function saveLayout(state, rawSeats, rawFloors, rawItems, rawWalls, baseKey) {
 
     if (floors.length > 0 && !floorIds[f]) throw userError('bad-request', '없는 층의 자리가 있습니다: ' + id);
 
-    return { id, r, c, f, label: sliceChars(String(raw.label || id), 12), blocked: raw.blocked === true, kind, bench };
+    const blocked = raw.blocked === true;
+    return { id, r, c, f, label: sliceChars(String(raw.label || id), 12), blocked, kind, bench, ...(!blocked && (raw.ds === true || raw.ds === 1) ? { ds: true } : {}) };
   });
 
   const blocked = {};

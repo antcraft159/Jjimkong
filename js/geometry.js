@@ -530,6 +530,7 @@ class LayoutDraft {
   get itemCount() { return this.floors.reduce((sum, floor) => sum + floor.items.length, 0); }
   get currentFloorSeatCount() { return blocksOf(this.cur).reduce((n, block) => n + block.cells.size, 0); }
   get floorCount() { return this.floors.length; }
+  get hasDesignated() { return this.floors.some(floor => blocksOf(floor).some(block => [...block.cells.values()].some(cell => cell.ds))); }
 
   static fromSeats(seats, floors, items = [], walls = []) {
     const draft = new LayoutDraft();
@@ -542,7 +543,7 @@ class LayoutDraft {
       if (!isObject(seat)) return;
       const r = toCellIndex(seat.r);
       const c = toCellIndex(seat.c);
-      if (r >= 0 && c >= 0) goodSeats.push({ src, id: seat.id, r, c, f: seat.f | 0, kind: seat.kind, bench: seat.bench, blocked: seat.blocked });
+      if (r >= 0 && c >= 0) goodSeats.push({ src, id: seat.id, r, c, f: seat.f | 0, kind: seat.kind, bench: seat.bench, blocked: seat.blocked, ds: seat.ds });
     });
     const kept = new Set();
 
@@ -625,7 +626,7 @@ class LayoutDraft {
           if (owner.has(cellKey)) kept.delete(owner.get(cellKey));
           owner.set(cellKey, seat.src);
           kept.add(seat.src);
-          block.cells.set(cellKey, { kind, bench, blocked: !!seat.blocked });
+          block.cells.set(cellKey, { kind, bench, blocked: !!seat.blocked, ds: !seat.blocked && seat.ds === true });
         }
       }
 
@@ -720,7 +721,7 @@ class LayoutDraft {
         if (!benches.has(cell.bench)) benches.set(cell.bench, this.newBench());
         bench = benches.get(cell.bench);
       }
-      copy.cells.set(k, { kind: cell.kind, bench, blocked: cell.blocked });
+      copy.cells.set(k, { kind: cell.kind, bench, blocked: cell.blocked, ds: cell.ds });
     }
     this.cur.blocks.push(copy);
     this.cur.usedBlocks.add(b);
@@ -963,7 +964,20 @@ class LayoutDraft {
     if (tool === 'block') {
       const inside = cells.map(cell => board.get(key(cell.row, cell.col))).filter(Boolean);
       const block = inside.some(cell => !cell.blocked);
-      inside.forEach(cell => { cell.blocked = block; });
+      inside.forEach(cell => {
+        cell.blocked = block;
+        if (block) cell.ds = false;
+      });
+      return null;
+    }
+
+    if (tool === 'designate') {
+      const inside = cells.map(cell => board.get(key(cell.row, cell.col))).filter(Boolean);
+      const mark = inside.some(cell => !cell.ds);
+      inside.forEach(cell => {
+        cell.ds = mark;
+        if (mark) cell.blocked = false;
+      });
       return null;
     }
 
@@ -1080,7 +1094,8 @@ class LayoutDraft {
             label: prefix + rowName(rowIndex) + (number++),
             blocked: cell.blocked,
             kind: cell.kind,
-            bench
+            bench,
+            ...(cell.ds && !cell.blocked ? { ds: true } : {})
           });
         }
       }

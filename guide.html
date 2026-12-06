@@ -16,9 +16,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15181d" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="icon.svg?v=20261206b" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=20261206c" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261206b">
+<link rel="stylesheet" href="css/style.css?v=20261206c">
 <style>
   body { margin: 0; background: var(--bg); color: var(--text); }
   .guide { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; box-sizing: border-box; line-height: 1.7; overflow-wrap: anywhere; word-break: keep-all; }
@@ -89,7 +89,7 @@
     root.setAttribute('data-theme', theme);
     paint();
     if (window.MutationObserver) new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261206b"><\/script>');
+    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261206c"><\/script>');
   })();
 </script>
 </head>
@@ -150,6 +150,7 @@
     <li><strong>내 자리</strong>: 초록색이에요.</li>
     <li><strong>예약됨</strong>: 다른 분 자리예요. 관리자가 켜 두면 이름도 보여요.</li>
     <li><strong>앉을 수 없음(×)</strong>: 관리자가 막아 둔 자리예요.</li>
+    <li><strong>지정석</strong>: 분홍색 자리예요. 관리자가 정해 둔 자리라 찜할 수 없어요. 필요하면 관리자에게 문의해 주세요.</li>
     <li><strong>책상 의자</strong>는 위쪽 변이 굵고, <strong>보조 의자</strong>는 주황 테두리예요. <strong>장의자</strong>는 붙은 긴 의자로, 한 칸이 한 사람 자리예요.</li>
     <li>부채꼴 · 원형 강의실은 무대에 가까운 줄부터 A, B, … 예요.</li>
   </ul>
@@ -231,6 +232,7 @@
       <ul>
         <li><strong>1인 의자 · 책상 의자 · 장의자 · 보조 의자</strong>: 그 의자를 놓아요. 장의자는 한 줄로 끌면 긴 의자 하나가 돼요.</li>
         <li><strong>앉을 수 없음</strong>: 자리는 두되 찜은 못 하게 막아요(×). 다시 칠하면 풀려요.</li>
+        <li><strong>지정석</strong>: 미리 정해 둘 자리를 분홍색으로 표시해요. 유저는 찜할 수 없고 관리자만 찜할 수 있어요. 다시 칠하면 풀려요.</li>
         <li><strong>통로(지우기)</strong>: 의자를 없애요.</li>
       </ul>
     </li>

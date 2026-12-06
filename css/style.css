@@ -15,6 +15,9 @@
   --taken: #e0e7ff;
   --taken-text: #3730a3;
   --taken-line: #6366f1;
+  --designated: #fce7f3;
+  --designated-text: #9d174d;
+  --designated-line: #db2777;
   --warn: #c2410c;
   --warn-soft: #ffedd5;
   --info: #1d4ed8;
@@ -56,6 +59,9 @@
   --taken: #232a4a;
   --taken-text: #c7d2fe;
   --taken-line: #818cf8;
+  --designated: #3d1630;
+  --designated-text: #fbcfe8;
+  --designated-line: #f472b6;
   --warn: #fb923c;
   --warn-soft: #3a2414;
   --info: #60a5fa;
@@ -350,10 +356,13 @@ button.seat:hover { border-color: var(--accent); transform: translateY(-1px); }
 .seat.extra { border: 2px dashed var(--warn); }
 .seat.mine { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .seat.taken { background: var(--taken); color: var(--taken-text); border-color: var(--taken-line); box-shadow: none; }
+.seat.designated { background: var(--designated); color: var(--designated-text); border-color: var(--designated-line); }
+button.seat.designated:hover { border-color: var(--designated-line); }
 .seat.blocked { background: transparent; border-color: var(--border); color: var(--muted); opacity: .55; cursor: default; box-shadow: none; }
 .seat.slot { border-color: var(--border-strong); border-style: dashed; background: transparent; cursor: inherit; box-shadow: none; }
 .seat.draft { cursor: inherit; color: var(--muted); font-size: 11px; }
 .seat.draft.blocked { background: var(--surface2); opacity: 1; }
+.seat.draft.designated { color: var(--designated-text); }
 .cell .mark {
   position: absolute; inset: 3px; border-radius: 7px; border: 2px solid var(--accent);
   background: var(--accent-soft); opacity: .7; pointer-events: none;
@@ -365,6 +374,7 @@ button.seat:hover { border-color: var(--accent); transform: translateY(-1px); }
 .lg.mine { background: var(--accent); border-color: var(--accent); }
 .lg.taken { background: var(--taken); border-color: var(--taken-line); }
 .lg.blocked { background: transparent; border-color: var(--border); }
+.lg.designated { background: var(--designated); border-color: var(--designated-line); }
 .lg.desk { border-top-width: 3px; }
 .lg.pew { width: 24px; border-bottom-width: 3px; }
 .lg.extra { border: 2px dashed var(--warn); }
