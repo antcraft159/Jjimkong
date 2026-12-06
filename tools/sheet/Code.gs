@@ -158,7 +158,7 @@ function menuResetAdminKey() {
   var ui = SpreadsheetApp.getUi();
   var answer = ui.alert(
     '관리자 키 새로 만들기',
-    '지금까지 연결한 관리자 기기는 모두 관리자 기능을 잃습니다(유저 연결은 그대로).\n관리자 QR 을 잃어버렸거나 남에게 넘어갔을 때만 하세요. 계속할까요?',
+    '지금까지 연결한 관리자 기기와 찜콩에서 초대한 관리자는 모두 관리자 기능을 잃습니다(유저 연결은 그대로).\n관리자 QR 을 잃어버렸거나 남에게 넘어갔을 때만 하세요. 계속할까요?',
     ui.ButtonSet.YES_NO);
 
   if (answer !== ui.Button.YES) {
@@ -166,8 +166,10 @@ function menuResetAdminKey() {
   }
 
   PropertiesService.getScriptProperties().setProperty('ADMIN_KEY', newKey());
+  PropertiesService.getScriptProperties().deleteProperty(ADMIN_TEAM_PROPERTY);
   forgetAdminKeyCache();
-  ui.alert('새 관리자 키를 만들었습니다. [2. 연결 QR 보기] 에서 관리자 QR 을 다시 찍어 주세요.');
+  forgetAdminTeamCache();
+  ui.alert('새 관리자 키를 만들었습니다. [2. 연결 QR 보기] 에서 관리자 QR 을 다시 찍어 주세요. 초대한 관리자도 모두 빠졌으니 다시 초대해 주세요.');
 }
 
 var QR_DIALOG_HTML =
@@ -244,11 +246,13 @@ function reply(body) {
 }
 
 var ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'nextSession'];
+var OWNER_ACTIONS = ['adminInvite', 'adminRemove', 'adminDropInvites'];
 
 function handle(request) {
   var action = String(request.action || '');
   var device = cleanDevice(request.device);
-  var isAdmin = checkAdmin(request.admin);
+  var isOwner = checkAdmin(request.admin);
+  var isAdmin = isOwner || !!findTeamMember(request.admin);
 
   if (isAdmin && action === 'state') {
     syncTimeZoneOnce(request.tz);
@@ -256,7 +260,9 @@ function handle(request) {
 
   switch (action) {
     case 'state':
-      return buildState(device, isAdmin, String(request.layoutKey || ''));
+      return buildState(device, isAdmin, String(request.layoutKey || ''), isOwner);
+    case 'adminJoin':
+      return withLock(function () { return adminJoin(device, request.invite, request.name); });
     case 'reserve':
       return withLock(function () { return reserve(device, request.name, String(request.seat || ''), isAdmin); });
     case 'move':
@@ -269,6 +275,21 @@ function handle(request) {
       return withLock(function () { return setPin(device, request.name, request.pin); });
     case 'reclaim':
       return withLock(function () { return reclaim(request.name, request.pin); });
+  }
+
+  if (OWNER_ACTIONS.indexOf(action) >= 0) {
+    if (!isOwner) {
+      throw userError('not-owner', '관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.');
+    }
+
+    switch (action) {
+      case 'adminInvite':
+        return withLock(adminInvite);
+      case 'adminRemove':
+        return withLock(function () { return adminRemove(String(request.id || '')); });
+      case 'adminDropInvites':
+        return withLock(adminDropInvites);
+    }
   }
 
   if (ADMIN_ACTIONS.indexOf(action) < 0) {
@@ -293,7 +314,7 @@ function handle(request) {
   throw userError('bad-action', '모르는 요청입니다. 앱을 최신 판으로 올려 주세요.');
 }
 
-function buildState(device, isAdmin, knownLayoutKey) {
+function buildState(device, isAdmin, knownLayoutKey, isOwner) {
   var settings = readSettings();
   var published = settings[KEY_PUBLISHED] === true;
   var result = {
@@ -319,6 +340,15 @@ function buildState(device, isAdmin, knownLayoutKey) {
     walls: [],
     taken: []
   };
+
+  if (isAdmin) {
+    result.canTeam = true;
+    result.owner = isOwner === true;
+  }
+
+  if (isOwner) {
+    result.team = teamSummary(readAdminTeam());
+  }
 
   if (!published && !isAdmin) {
     return result;
@@ -1647,6 +1677,172 @@ function checkAdmin(key) {
   }
 
   return !!expected && key === expected;
+}
+
+var ADMIN_TEAM_PROPERTY = 'ADMIN_TEAM';
+var ADMIN_TEAM_CACHE = 'ADMIN_TEAM_CACHE';
+var ADMIN_TEAM_CACHE_SECONDS = 60;
+var ADMIN_INVITE_DAYS = 7;
+var MAX_TEAM_MEMBERS = 30;
+var MAX_TEAM_INVITES = 20;
+
+function readAdminTeam() {
+  var text = null;
+  var cache = null;
+
+  try {
+    cache = CacheService.getScriptCache();
+    text = cache.get(ADMIN_TEAM_CACHE);
+  } catch (cacheError) {
+    cache = null;
+  }
+
+  if (text === null) {
+    text = PropertiesService.getScriptProperties().getProperty(ADMIN_TEAM_PROPERTY) || '';
+
+    if (cache) {
+      try { cache.put(ADMIN_TEAM_CACHE, text, ADMIN_TEAM_CACHE_SECONDS); } catch (putError) { /* 캐시는 없어도 된다 */ }
+    }
+  }
+
+  var team = null;
+
+  try {
+    team = text ? JSON.parse(text) : null;
+  } catch (parseError) {
+    team = null;
+  }
+
+  team = team && typeof team === 'object' ? team : {};
+  return {
+    members: Array.isArray(team.members) ? team.members.filter(function (m) { return m && typeof m.key === 'string' && m.key; }) : [],
+    invites: Array.isArray(team.invites) ? team.invites.filter(function (i) { return i && typeof i.token === 'string' && i.token; }) : []
+  };
+}
+
+function writeAdminTeam(team) {
+  PropertiesService.getScriptProperties().setProperty(ADMIN_TEAM_PROPERTY, JSON.stringify(team));
+  forgetAdminTeamCache();
+}
+
+function forgetAdminTeamCache() {
+  try {
+    CacheService.getScriptCache().remove(ADMIN_TEAM_CACHE);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function freshTeam() {
+  forgetAdminTeamCache();
+  var team = readAdminTeam();
+  var now = Date.now();
+  team.invites = team.invites.filter(function (invite) { return Number(invite.expires) > now; });
+  return team;
+}
+
+function findTeamMember(key) {
+  if (typeof key !== 'string' || key.length < 20) {
+    return null;
+  }
+
+  var members = readAdminTeam().members;
+
+  for (var i = 0; i < members.length; i++) {
+    if (members[i].key === key) {
+      return members[i];
+    }
+  }
+
+  return null;
+}
+
+function teamSummary(team) {
+  var now = Date.now();
+  return {
+    members: team.members.map(function (member) {
+      return { id: String(member.id || ''), name: String(member.name || ''), joined: String(member.joined || '') };
+    }),
+    invites: team.invites.filter(function (invite) { return Number(invite.expires) > now; }).length
+  };
+}
+
+function adminInvite() {
+  var team = freshTeam();
+
+  if (team.members.length >= MAX_TEAM_MEMBERS) {
+    throw userError('too-many', '함께 관리하는 사람은 {n}명까지예요. 안 쓰는 관리자를 먼저 빼 주세요.'.replace('{n}', MAX_TEAM_MEMBERS));
+  }
+
+  if (team.invites.length >= MAX_TEAM_INVITES) {
+    team.invites.shift();
+  }
+
+  var token = newKey();
+  var expires = Date.now() + ADMIN_INVITE_DAYS * 24 * 60 * 60 * 1000;
+  team.invites.push({ token: token, expires: expires });
+  writeAdminTeam(team);
+  log('관리자 초대', '', '', '');
+
+  return { ok: true, token: token, expires: new Date(expires).toISOString(), team: teamSummary(team) };
+}
+
+function adminJoin(device, rawInvite, rawName) {
+  requireDevice(device);
+  var token = String(rawInvite || '');
+  var name = cleanName(rawName);
+  var team = freshTeam();
+  var index = -1;
+
+  for (var i = 0; i < team.invites.length; i++) {
+    if (team.invites[i].token === token) {
+      index = i;
+    }
+  }
+
+  if (!token || index < 0) {
+    throw userError('invite-used', '이 관리자 초대 링크는 이미 쓰였거나 기한이 지났어요. 시트 주인 관리자에게 새 링크를 받아 주세요.');
+  }
+
+  if (team.members.length >= MAX_TEAM_MEMBERS) {
+    throw userError('too-many', '함께 관리하는 사람은 {n}명까지예요. 안 쓰는 관리자를 먼저 빼 주세요.'.replace('{n}', MAX_TEAM_MEMBERS));
+  }
+
+  team.invites.splice(index, 1);
+  var member = { id: newKey().slice(0, 12), key: newKey(), name: name, joined: new Date().toISOString() };
+  team.members.push(member);
+  writeAdminTeam(team);
+  log('관리자 들어옴', '', name, device);
+
+  return { ok: true, adminKey: member.key };
+}
+
+function adminRemove(id) {
+  var team = freshTeam();
+  var removed = null;
+
+  team.members = team.members.filter(function (member) {
+    if (id && member.id === id) {
+      removed = member;
+      return false;
+    }
+    return true;
+  });
+
+  if (removed) {
+    writeAdminTeam(team);
+    log('관리자 뺌', '', removed.name, '');
+  }
+
+  return { ok: true, team: teamSummary(team) };
+}
+
+function adminDropInvites() {
+  var team = freshTeam();
+  team.invites = [];
+  writeAdminTeam(team);
+  log('관리자 초대 링크 모두 무효', '', '', '');
+  return { ok: true, team: teamSummary(team) };
 }
 
 function forgetAdminKeyCache() {

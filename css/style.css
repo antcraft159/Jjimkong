@@ -261,6 +261,15 @@ textarea { resize: vertical; font-size: .88rem; word-break: break-all; }
 .admin-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
 .admin-actions .btn { width: 100%; min-width: 0; white-space: normal; text-align: center; line-height: 1.25; }
 #adminControls[hidden] + .admin-actions { margin-top: 0; padding-top: 0; border-top: 0; }
+.team { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--border); }
+.team .fine { margin: 0 0 8px; }
+.team-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.team-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); }
+.team-list span { display: flex; flex-direction: column; min-width: 0; }
+.team-list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-list small { color: var(--muted); font-size: .75rem; }
+.team-actions { display: grid; gap: 8px; }
+.team-actions .btn { width: 100%; white-space: normal; }
 .editor .sub-title:first-child { margin-top: 0; }
 .editor .stepper { margin-top: 10px; }
 .editor .switch { margin-top: 12px; }

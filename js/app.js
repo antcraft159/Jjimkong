@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const { blockOfSeat, blocksOf, makeBlock, cleanBlockName, BLOCK_NAME_MAX, MAX_BLOCKS } = window.Jjim;
-const { cleanRowH, cleanStageBox, SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { cleanRowH, cleanStageBox, SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, readAdminInvite, buildAdminInvite, buildAdminShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -85,7 +85,8 @@ function setBusy(value) {
   if (value) refreshSeq++;
   document.body.classList.toggle('busy', value);
   ['connectButton', 'refreshButton', 'editLayoutButton', 'nextSessionButton', 'saveLayoutButton', 'cancelEditButton',
-    'publishedToggle', 'showNamesToggle', 'maxLimitToggle', 'maxMinus', 'maxPlus'].forEach(id => { $(id).disabled = value; });
+    'publishedToggle', 'showNamesToggle', 'maxLimitToggle', 'maxMinus', 'maxPlus', 'adminInviteButton', 'dropInvitesButton'].forEach(id => { $(id).disabled = value; });
+  $('teamList').querySelectorAll('button').forEach(b => { b.disabled = value; });
   $('editorPanel').querySelectorAll('button, input').forEach(b => { b.disabled = value; });
   updateConnectButton();
   if (!value && draft) syncEditorControls();
@@ -160,6 +161,7 @@ function askConfirm(title, text) {
 // ───────────── 연결 ─────────────
 
 let pendingOwn = null;
+let pendingAdminInvite = null;
 
 async function connect() {
   if (busy) return;
@@ -183,7 +185,19 @@ async function connect() {
   saveStore();
 
   const candidate = { url: link.url, adminKey: link.adminKey, room: '' };
+  const inviteToken = link.adminKey ? '' : readAdminInvite($('codeInput').value) || (pendingAdminInvite && pendingAdminInvite.url === link.url ? pendingAdminInvite.token : '');
   setBusy(true);
+  if (inviteToken) {
+    say(t('관리자로 들어가는 중…'));
+    const joined = await post(candidate, idFor(candidate.url), 'adminJoin', { invite: inviteToken, name: store.name });
+    pendingAdminInvite = null;
+    if (!joined.ok || !joined.adminKey) {
+      setBusy(false);
+      say(joinFailText(joined));
+      return;
+    }
+    candidate.adminKey = joined.adminKey;
+  }
   say(t('연결하는 중…'));
   const state = await getState(candidate, idFor(candidate.url));
   setBusy(false);
@@ -340,6 +354,52 @@ async function onConnectionChanged() {
   render();
 }
 
+function joinFailText(response) {
+  if (response && response.error === 'bad-action') return t('이 시트는 아직 관리자 초대를 모르는 옛 판이에요. 시트 주인 관리자에게 새 Code.gs 배포를 부탁해 주세요.');
+  return tm(response && response.message) || t('관리자로 들어가지 못했어요.');
+}
+
+async function acceptAdminInvite(url, token) {
+  pendingOwn = null;
+  if (store.conn && store.conn.url === url && store.conn.adminKey) {
+    say(t('이미 관리자로 연결돼 있어요.'));
+    return;
+  }
+  if (store.conn && store.conn.url !== url) {
+    if (!await confirmBox(t('관리자 초대'), t('지금 다른 좌석 예약에 연결돼 있어요. 초대받은 좌석 예약으로 바꿀까요?'))) return;
+    await dropConnection();
+  }
+  if (store.conn) {
+    await joinAsAdmin(token);
+    return;
+  }
+  pendingAdminInvite = { url, token };
+  $('codeInput').value = url === DEMO_URL ? 'demo' : url;
+  updateCodeCheck();
+  say(t('관리자 초대 링크로 들어왔어요. 이름을 적고 [연결] 을 누르면 관리자가 돼요.'));
+  if (!$('nameInput').value) $('nameInput').focus();
+}
+
+async function joinAsAdmin(token) {
+  const conn = store.conn;
+  if (!conn || busy) return;
+  setBusy(true);
+  const joined = await post(conn, idFor(conn.url), 'adminJoin', { invite: token, name: store.name });
+  setBusy(false);
+  if (conn !== store.conn) return;
+  if (!joined.ok || !joined.adminKey) {
+    say(joinFailText(joined));
+    return;
+  }
+  store.conn = { ...conn, adminKey: joined.adminKey };
+  saveStore();
+  stopTimer();
+  await onConnectionChanged();
+  startTimer();
+  await refresh(false);
+  say(t('관리자가 됐어요. 배치도 고치기 · 공개 같은 관리 기능을 쓸 수 있어요.'));
+}
+
 function acceptInvite(memberUrl) {
   pendingOwn = null;
   if (!store.conn) {
@@ -364,12 +424,21 @@ async function readHash() {
   const hash = location.hash.replace(/^#/, '');
   if (!hash) return;
 
+  const adminInvite = readAdminInvite('#' + hash);
+  if (adminInvite && /(^|&)demo=1(&|$)/.test(hash)) {
+    history.replaceState(null, '', location.pathname + location.search);
+    for (let i = 0; busy && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 250));
+    await acceptAdminInvite(DEMO_URL, adminInvite);
+    return;
+  }
+
   if (/(^|&)s=/.test(hash)) {
     const url = memberUrlFromParams(hash);
     const own = readOwnKey('#' + hash);
     history.replaceState(null, '', location.pathname + location.search);
     for (let i = 0; busy && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 250));
     if (!url) say(t('초대 링크를 읽지 못했어요. 링크가 잘렸을 수 있어요. 관리자에게 다시 받아 주세요.'));
+    else if (adminInvite) await acceptAdminInvite(url, adminInvite);
     else if (own.key) await acceptMyLink(url, own.key, own.name);
     else acceptInvite(url);
   }
@@ -540,6 +609,12 @@ async function refresh(quiet) {
 function applyState(state) {
   if (pendingMax !== null) state.maxPerPerson = pendingMax;
   lastState = state;
+
+  if (store.conn && store.conn.adminKey && state.admin === false) {
+    delete store.conn.adminKey;
+    saveStore();
+    noticeBox(t('관리자에서 빠졌어요'), t('이 기기는 더 이상 관리자가 아니에요. 시트 주인 관리자가 빼거나 관리자 키를 새로 만들었어요. 유저로는 계속 쓸 수 있어요.'));
+  }
 
   if (store.conn && store.conn.room !== state.room) {
     store.conn.room = state.room || '';
@@ -923,6 +998,94 @@ async function copyInvite() {
   }
 
   await copyText(buildShareText(link, lastState ? lastState.room : '', connFingerprint), t('초대 글을 복사했어요. 카톡 단체방에 붙여 넣으세요.'));
+}
+
+let teamShownKey = '';
+
+function renderTeam(state) {
+  const owner = state.canTeam && state.owner;
+  const team = owner && state.team ? state.team : { members: [], invites: 0 };
+  const members = Array.isArray(team.members) ? team.members : [];
+  const invites = team.invites | 0;
+  $('adminInviteButton').hidden = !owner;
+  $('dropInvitesButton').hidden = !owner || invites === 0;
+  $('dropInvitesButton').textContent = t('안 쓴 초대 링크 {n}개 무효로', { n: invites });
+  $('teamHint').textContent = !state.canTeam
+    ? t('관리자 초대는 새 Code.gs 를 배포한 시트에서 쓸 수 있어요.')
+    : !state.owner
+      ? t('초대받은 관리자예요. 관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.')
+      : members.length
+        ? t('초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.')
+        : t('아직 함께 관리하는 사람이 없어요. 초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.');
+
+  const key = owner ? JSON.stringify(members) + LANG : '';
+  if (key === teamShownKey) return;
+  teamShownKey = key;
+  const list = $('teamList');
+  list.textContent = '';
+  list.hidden = !owner || !members.length;
+  if (!owner) return;
+  for (const member of members) {
+    const item = document.createElement('li');
+    const text = document.createElement('span');
+    const name = document.createElement('b');
+    name.textContent = member.name || '—';
+    text.appendChild(name);
+    const joined = new Date(member.joined);
+    if (!isNaN(joined.getTime())) {
+      const when = document.createElement('small');
+      when.textContent = formatDate(joined);
+      text.appendChild(when);
+    }
+    const remove = document.createElement('button');
+    remove.className = 'btn small ghost';
+    remove.type = 'button';
+    remove.textContent = t('빼기');
+    remove.disabled = busy;
+    remove.addEventListener('click', () => removeAdmin(member.id, member.name));
+    item.append(text, remove);
+    list.appendChild(item);
+  }
+}
+
+async function teamRequest(action, extra) {
+  const conn = store.conn;
+  if (!conn || !isAdmin() || busy) return null;
+  setBusy(true);
+  const response = await post(conn, idFor(conn.url), action, extra);
+  setBusy(false);
+  if (conn !== store.conn) return null;
+  if (!response.ok) {
+    say(tm(response.message) || t('하지 못했어요. 잠시 뒤 다시 해 주세요.'));
+    return null;
+  }
+  if (lastState && response.team) {
+    lastState.team = response.team;
+    render();
+  }
+  return response;
+}
+
+async function inviteAdmin() {
+  const conn = store.conn;
+  const response = await teamRequest('adminInvite');
+  if (!response || conn !== store.conn) return;
+  const link = buildAdminInvite(conn.url, response.token);
+  if (!link) {
+    say(t('이 연결 주소로는 초대 링크를 만들 수 없어요.'));
+    return;
+  }
+  await copyText(buildAdminShareText(link, lastState ? lastState.room : '', connFingerprint), t('관리자 초대 글을 복사했어요. 관리자로 함께할 한 사람에게만 카톡으로 보내 주세요.'));
+}
+
+async function removeAdmin(id, name) {
+  if (!await confirmBox(t('관리자 빼기'), t('{name} 님을 관리자에서 뺄까요? 그 기기는 바로 관리자 기능을 잃어요.', { name: name || '—' }))) return;
+  if (await teamRequest('adminRemove', { id })) say(t('관리자에서 뺐어요.'));
+}
+
+async function dropInvites() {
+  if (!await confirmBox(t('초대 링크 무효로'), t('아직 아무도 쓰지 않은 관리자 초대 링크를 모두 못 쓰게 할까요? 이미 들어온 관리자는 그대로예요.'))) return;
+  if (await teamRequest('adminDropInvites')) say(t('안 쓴 관리자 초대 링크를 모두 무효로 했어요.'));
 }
 
 async function copyText(text, doneText) {
@@ -1966,6 +2129,8 @@ function render() {
   }
   $('adminControls').hidden = editing();
   $('adminActions').hidden = editing();
+  $('teamBox').hidden = !admin || !state || editing();
+  if (admin && state && !editing()) renderTeam(state);
   $('editorPanel').hidden = !editing();
   $('guideLink').setAttribute('href', withLang(admin ? 'guide.html#admin' : 'guide.html#member'));
   const gate = needsKeepGate();
@@ -3435,6 +3600,8 @@ function wire() {
   $('nextSessionButton').addEventListener('click', nextSession);
   $('inviteCopyButton').addEventListener('click', copyInvite);
   $('inviteQrButton').addEventListener('click', showQr);
+  $('adminInviteButton').addEventListener('click', inviteAdmin);
+  $('dropInvitesButton').addEventListener('click', dropInvites);
   $('myLinkButton').addEventListener('click', copyMyLink);
   $('pinButton').addEventListener('click', () => openPinDialog('set'));
   $('reclaimButton').addEventListener('click', () => openPinDialog('reclaim'));
