@@ -253,7 +253,7 @@ async function disconnect() {
 
 // 연결이 바뀌면 옛 연결을 두고 묻던 창(확인 · 비밀번호 · QR · 따라 그리기)은 닫는다. 확인 창은 '아니요'로 끝난다.
 function closeDialogs() {
-  for (const id of ['confirmDialog', 'pinDialog', 'qrDialog', 'traceDialog']) {
+  for (const id of ['confirmDialog', 'pinDialog', 'holdDialog', 'qrDialog', 'traceDialog']) {
     const dialog = $(id);
     if (dialog.open && typeof dialog.close === 'function') dialog.close('');
   }
@@ -766,6 +766,12 @@ async function tapSeat(seat) {
     return;
   }
 
+  if (seat.state === 'designated' && isAdmin()) {
+    if (lastState && lastState.canHold) openHoldDialog(seat);
+    else await reserveOrMove(seat, true);
+    return;
+  }
+
   if (seat.state === 'mine') {
     await cancelMine(seat);
     return;
@@ -783,7 +789,53 @@ async function tapSeat(seat) {
   await reserveOrMove(seat);
 }
 
-async function reserveOrMove(seat) {
+let holdUpgradeNoted = false;
+
+function holdUpgradeNote() {
+  if (holdUpgradeNoted) return '';
+  holdUpgradeNoted = true;
+  return ' ' + t('이 좌석 예약 시트가 아직 옛 판이라 앉을 분 이름으로 예약할 수 없어 관리자 이름으로 찜했어요. 관리자 사용법의 새 판 배포를 해 주세요.');
+}
+
+let holdTarget = null;
+
+function openHoldDialog(seat) {
+  holdTarget = seat;
+  $('holdText').textContent = t('{seat} 에 앉을 분의 이름을 적어 주세요.', { seat: seat.label });
+  $('holdNameInput').value = '';
+  showHoldMessage('');
+  $('holdDialog').showModal();
+  $('holdNameInput').focus();
+}
+
+function showHoldMessage(text) {
+  $('holdMessage').textContent = text;
+  $('holdMessage').hidden = !text;
+}
+
+async function submitHold(event) {
+  if (event.submitter && event.submitter.value !== 'yes') return;
+  event.preventDefault();
+  const seat = holdTarget;
+  const conn = store.conn;
+  if (!conn || !seat || busy) return;
+  const name = $('holdNameInput').value.trim();
+  if (!name) return showHoldMessage(t('이름을 적어 주세요.'));
+
+  $('holdDialog').close('yes');
+  holdTarget = null;
+  setBusy(true);
+  say(t('{seat} 찜하는 중…', { seat: seat.label }));
+  const response = await post(conn, idFor(conn.url), 'holdSeat', { seat: seat.id, name });
+  if (conn !== store.conn) return;
+  setBusy(false);
+  say(response.ok
+    ? t('{seat} 을(를) {name} 님 자리로 예약했어요.', { seat: seat.label, name: typeof response.name === 'string' && response.name ? response.name : name })
+    : tm(response.message) || '');
+  await refresh(true);
+}
+
+async function reserveOrMove(seat, oldHold = false) {
   const conn = store.conn;
 
   if (!$('myNameInput').value.trim()) {
@@ -833,7 +885,7 @@ async function reserveOrMove(seat) {
   }
 
   say(response.ok
-    ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response))
+    ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response)) + (oldHold ? holdUpgradeNote() : '')
     : tm(response.message) || '');
   await refresh(true);
 }
@@ -3622,6 +3674,12 @@ function wire() {
   $('gateLinkButton').addEventListener('click', copyMyLink);
   $('gateReclaimButton').addEventListener('click', () => openPinDialog('reclaim'));
   $('pinForm').addEventListener('submit', submitPin);
+  $('holdForm').addEventListener('submit', submitHold);
+  $('holdForm').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || !(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    $('holdOkButton').click();
+  });
   $('pinForm').addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing || !(event.target instanceof HTMLInputElement)) return;
     event.preventDefault();

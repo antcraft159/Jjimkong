@@ -14,7 +14,7 @@ const MAX_SEATS = 2000;
 const ITEM_KINDS = ['pulpit', 'door', 'window', 'ac', 'tv', 'speaker', 'pillar'];
 const MAX_ITEMS = 300;
 const MAX_WALL_POINTS = 64;
-const ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'nextSession'];
+const ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'holdSeat', 'nextSession'];
 const OWNER_ACTIONS = ['adminInvite', 'adminRemove', 'adminDropInvites'];
 const ADMIN_INVITE_DAYS = 7;
 const MAX_TEAM_MEMBERS = 30;
@@ -332,6 +332,7 @@ function buildState(state, device, isAdmin, knownLayoutKey, isOwner) {
     canBlocks: true,
     canRowH: true,
     canDesignated: true,
+    canHold: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',
@@ -664,6 +665,16 @@ function forceCancel(state, seatId, expectedName) {
   return { ok: true };
 }
 
+function holdSeat(state, seatId, rawName) {
+  const seat = findSeat(state, seatId);
+  if (seat.ds !== true) throw userError('not-designated', '지정석만 이름으로 예약할 수 있어요.');
+  const name = cleanName(rawName);
+  if (findReservation(state, seatId)) throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
+  state.reservations.push({ seat: seat.id, device: 'held-' + newKey().slice(0, 16), name, at: new Date().toISOString() });
+  save(state);
+  return { ok: true, seat: seat.id, name };
+}
+
 function nextSession(state, expect) {
   const session = toPositiveInt(state.settings.session, 1);
   if (expect !== undefined && expect !== null && Number(expect) !== session) {
@@ -786,6 +797,7 @@ function handle(request) {
     case 'saveLayout': return saveLayout(state, request.seats, request.floors, request.items, request.walls, request.baseKey);
     case 'saveSettings': return saveSettings(state, request.settings || {});
     case 'forceCancel': return forceCancel(state, String(request.seat || ''), request.name);
+    case 'holdSeat': return holdSeat(state, String(request.seat || ''), request.name);
     case 'nextSession': return nextSession(state, request.expect);
   }
 

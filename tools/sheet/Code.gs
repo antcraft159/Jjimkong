@@ -246,7 +246,7 @@ function reply(body) {
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 }
 
-var ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'nextSession'];
+var ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'holdSeat', 'nextSession'];
 var OWNER_ACTIONS = ['adminInvite', 'adminRemove', 'adminDropInvites'];
 
 function handle(request) {
@@ -308,6 +308,8 @@ function handle(request) {
       return withLock(function () { return saveSettings(request.settings || {}); });
     case 'forceCancel':
       return withLock(function () { return forceCancel(String(request.seat || ''), request.name); });
+    case 'holdSeat':
+      return withLock(function () { return holdSeat(String(request.seat || ''), request.name); });
     case 'nextSession':
       return withLock(function () { return nextSession(request.expect); });
   }
@@ -330,6 +332,7 @@ function buildState(device, isAdmin, knownLayoutKey, isOwner) {
     canBlocks: true,
     canRowH: true,
     canDesignated: true,
+    canHold: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -936,6 +939,27 @@ function forceCancel(seatId, expectedName) {
   }
 
   return { ok: true };
+}
+
+function holdSeat(seatId, rawName) {
+  var seat = findSeat(seatId);
+
+  if (!seat.designated) {
+    throw userError('not-designated', '지정석만 이름으로 예약할 수 있어요.');
+  }
+
+  var name = cleanName(rawName);
+  var reservations = readReservations();
+
+  if (findReservation(reservations, seatId)) {
+    throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
+  }
+
+  var device = 'held-' + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+  sheet(TAB_RESERVATIONS).appendRow([seat.id, device, safeCell(name), new Date()]);
+  log('관리자 지정석 예약', seat.id, name, device);
+
+  return { ok: true, seat: seat.id, name: name };
 }
 
 function nextSession(expect) {
