@@ -42,7 +42,7 @@
   },
   {
    "key": "연결 끊기",
-   "context": "화면 글자 div.topbar-inner > nav#topbarActions.topbar-actions > button#disconnectButton.btn.ghost.small / app.js:201: if (!await confirmBox(t('연결 끊기'), text + lose)) return;"
+   "context": "화면 글자 div.topbar-inner > nav#topbarActions.topbar-actions > button#disconnectButton.btn.ghost.small / app.js:249: if (!await confirmBox(t('연결 끊기'), text + lose)) return;"
   },
   {
    "key": "자리 찜하기",
@@ -122,7 +122,7 @@
   },
   {
    "key": "찜하기 전에, 내 자리부터 지켜 두세요",
-   "context": "화면 글자 section#seatView > div#keepGate.gate > h1"
+   "context": "화면 글자 section#seatView > div#keepGate.gate > h2.gate-title"
   },
   {
    "key": "추천",
@@ -130,7 +130,7 @@
   },
   {
    "key": "비밀번호 정하기",
-   "context": "화면 글자 div.gate-grid > div.panel.gate-option > h2 / 화면 글자 div.gate-grid > div.panel.gate-option > button#gatePinButton.btn.primary.big / 화면 글자 div.panel > div.keep-actions > button#pinButton.btn"
+   "context": "화면 글자 div.gate-grid > div.panel.gate-option > h3 / 화면 글자 div.gate-grid > div.panel.gate-option > button#gatePinButton.btn.primary.big / 화면 글자 div.panel > div.keep-actions > button#pinButton.btn"
   },
   {
    "key": "이름과 숫자 4자리만 기억하면 어느 기기에서든 내 자리로 돌아와요.",
@@ -138,7 +138,7 @@
   },
   {
    "key": "전에 비밀번호를 정해 두었나요?",
-   "context": "화면 글자 div.gate-grid > div.panel.gate-option.gate-reclaim-card > h2"
+   "context": "화면 글자 div.gate-grid > div.panel.gate-option.gate-reclaim-card > h3"
   },
   {
    "key": "그때 쓴 이름과 비밀번호 4자리로 내 자리를 되찾아요.",
@@ -146,11 +146,11 @@
   },
   {
    "key": "내 자리 되찾기",
-   "context": "화면 글자 div.gate-grid > div.panel.gate-option.gate-reclaim-card > button#gateReclaimButton.btn.big / app.js:367: if (hasMine && !await confirmBox(t('내 자리 되찾기'), / app.js:887: $('pinTitle').textContent = setting ? (hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기')) : t('내 자리 되찾기');"
+   "context": "화면 글자 div.gate-grid > div.panel.gate-option.gate-reclaim-card > button#gateReclaimButton.btn.big / app.js:488: if (hasMine && !await confirmBox(t('내 자리 되찾기'), / app.js:1214: $('pinTitle').textContent = setting ? (hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기')) : t('내 자리 되찾기');"
   },
   {
    "key": "내 자리 링크 저장",
-   "context": "화면 글자 div.gate-grid > div.panel.gate-option.gate-link-card > h2"
+   "context": "화면 글자 div.gate-grid > div.panel.gate-option.gate-link-card > h3"
   },
   {
    "key": "카톡 '나와의 채팅'이나 메모에 링크를 보내 두세요. 링크를 누르면 바로 내 자리예요.",
@@ -166,15 +166,15 @@
   },
   {
    "key": "찜함",
-   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / app.js:2489: : seat.state === 'taken' ? (seat.name || t('찜함')) / app.js:2498: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
+   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / app.js:2879: : seat.state === 'taken' ? (seat.name || t('찜함')) / app.js:2889: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), designated: t('지정석'), free: t('빈자리') }[seat.state];"
   },
   {
    "key": "빈자리",
-   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2498: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
+   "context": "화면 글자 div#statsRow.stats > div.stat > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2889: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), designated: t('지정석'), free: t('빈자리') }[seat.state];"
   },
   {
    "key": "내 자리",
-   "context": "화면 글자 div#statsRow.stats > div.stat.accent > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2125: text: floorLabel(position) + (mine ? ' · ' + t('내 자리') : ''), checked: floor.f === viewFloorId, run: () => {"
+   "context": "화면 글자 div#statsRow.stats > div.stat.accent > span.stat-label / 화면 글자 div.board-toolbar > div.legend > span / app.js:2499: text: floorLabel(position) + (mine ? ' · ' + t('내 자리') : ''), checked: floor.f === viewFloorId, run: () => {"
   },
   {
    "key": "예약됨",
@@ -185,8 +185,12 @@
    "context": "화면 글자 div.board-toolbar > div.legend > span / 화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill"
   },
   {
+   "key": "지정석",
+   "context": "화면 글자 div.board-toolbar > div.legend > span#legendDesignated / 화면 글자 div#editorPanel.editor > div#toolPanel.seg.tiles > button.pill / app.js:2880: : seat.state === 'designated' ? t('지정석')"
+  },
+  {
    "key": "책상",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2519: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2940: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "장의자",
@@ -194,7 +198,7 @@
   },
   {
    "key": "보조",
-   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2490: : seat.kind === 'extra' ? t('보조') : ''; / app.js:2519: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "화면 글자 div.board-toolbar > div.legend > span / app.js:2881: : seat.kind === 'extra' ? t('보조') : ''; / app.js:2940: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "출입문",
@@ -206,11 +210,11 @@
   },
   {
    "key": "앞 (강단)",
-   "context": "화면 글자 div#boardZoom.board-zoom > div#boardInner.board-inner > div#frontBand.front / app.js:2235: band.textContent = t('앞 (강단)');"
+   "context": "화면 글자 div#boardZoom.board-zoom > div#boardInner.board-inner > div#frontBand.front / app.js:2610: band.textContent = t('앞 (강단)');"
   },
   {
    "key": "아직 좌석표가 없어요.",
-   "context": "화면 글자 div.panel.board-panel > div#boardScroll.board-scroll > p#emptyText.empty"
+   "context": "화면 글자 div#boardPanel.panel.board-panel > div#boardScroll.board-scroll > p#emptyText.empty"
   },
   {
    "key": "내 정보",
@@ -222,7 +226,7 @@
   },
   {
    "key": "내 자리 지키기",
-   "context": "화면 글자 aside.side-stack > div.panel > div.panel-title"
+   "context": "화면 글자 aside.side-stack > div.panel > div.panel-title / app.js:57: noticeBox(t('내 자리 지키기'), t('이 브라우저는 기록을 저장하지 못해요. 창을 닫으면 찜한 자리가 내 자리로 보이지 않을 수 있으니 비밀번호를 꼭 정해 두세요.'));"
   },
   {
    "key": "브라우저 기록을 지우거나 기기를 바꿔도 내 자리를 되찾을 수 있게 둘 중 하나를 해 두세요.",
@@ -262,7 +266,7 @@
   },
   {
    "key": "배치도 고치기",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#adminActions.admin-actions > button#editLayoutButton.btn"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#adminActions.admin-actions > button#editLayoutButton.btn / app.js:1330: noticeBox(t('배치도 고치기'), t('이 배치도에는 여기서 고칠 수 없는 자리가 {n}개 있어요. 그대로 저장하면 그 자리와 그 자리의 예약이 지워져요.', { n: draft.dropped }));"
   },
   {
    "key": "초대 링크 복사",
@@ -270,15 +274,27 @@
   },
   {
    "key": "초대 QR",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#adminActions.admin-actions > button#inviteQrButton.btn / 화면 글자 dialog#qrDialog > form > h3"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#adminActions.admin-actions > button#inviteQrButton.btn / 화면 글자 dialog#qrDialog > form > h3#qrTitle"
   },
   {
    "key": "다음 회차로",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#adminActions.admin-actions > button#nextSessionButton.btn.ghost / app.js:799: if (!await confirmBox(t('다음 회차로'), t('지금 예약 {n}자리를 \\'지난 예약\\' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개 상태는 그대로예요. 할까요?', { n: count }))) return;"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#adminActions.admin-actions > button#nextSessionButton.btn.ghost / app.js:1035: if (!await confirmBox(t('다음 회차로'), t('지금 예약 {n}자리를 \\'지난 예약\\' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개 상태는 그대로예요. 할까요?', { n: count }))) return;"
+  },
+  {
+   "key": "함께 관리하는 사람",
+   "context": "화면 글자 div#adminPanel.panel.admin > div#teamBox.team > div.sub-title"
+  },
+  {
+   "key": "관리자 초대 링크 복사",
+   "context": "화면 글자 div#teamBox.team > div.team-actions > button#adminInviteButton.btn"
+  },
+  {
+   "key": "안 쓴 초대 링크 무효로",
+   "context": "화면 글자 div#teamBox.team > div.team-actions > button#dropInvitesButton.btn.ghost"
   },
   {
    "key": "의자",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title / app.js:2519: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title / app.js:2940: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "1인 의자",
@@ -298,7 +314,7 @@
   },
   {
    "key": "외벽 · 물건",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div#itemTitle.sub-title"
   },
   {
    "key": "외벽",
@@ -366,11 +382,11 @@
   },
   {
    "key": "길이",
-   "context": "화면 글자 div#stageToolPanel.free-help > div.stepper > span#stageStepLabel / app.js:1850: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
+   "context": "화면 글자 div#stageToolPanel.free-help > div.stepper > span#stageStepLabel / app.js:2220: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
   },
   {
    "key": "구역",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div#blockTitle.sub-title"
   },
   {
    "key": "기본 구역은 제자리에 있어요. [+ 구역] 으로 구역을 더하면 옮기고 돌릴 수 있어요. 다른 구역을 누르면 그 구역을 고쳐요.",
@@ -378,7 +394,7 @@
   },
   {
    "key": "이름",
-   "context": "화면 글자 div#blockTools.free-help > div.stepper > span / 화면 글자 form#pinForm > label.field > span / placeholder 속성 div.panel > label.field.compact > input#myNameInput"
+   "context": "화면 글자 div#blockTools.free-help > div.stepper > span / 화면 글자 form#pinForm > label.field > span / 화면 글자 form#holdForm > label.field > span"
   },
   {
    "key": "구역 옮기기",
@@ -402,11 +418,11 @@
   },
   {
    "key": "구역 지우기",
-   "context": "화면 글자 div#blockTools.free-help > div.row.tiles > button#removeBlockButton.btn.small.ghost / app.js:1221: if (block.cells.size > 0 && !await confirmBox(t('구역 지우기'), t(\"'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?\", { name, n: block.cells.size }))) return;"
+   "context": "화면 글자 div#blockTools.free-help > div.row.tiles > button#removeBlockButton.btn.small.ghost / app.js:1556: if (block.cells.size > 0 && !await confirmBox(t('구역 지우기'), t(\"'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?\", { name, n: block.cells.size }))) return;"
   },
   {
    "key": "모양",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div#shapeTitle.sub-title"
   },
   {
    "key": "네모",
@@ -422,11 +438,11 @@
   },
   {
    "key": "각도",
-   "context": "화면 글자 div#editorPanel.editor > div#anglePanel.stepper > span"
+   "context": "화면 글자 div#editorPanel.editor > div#anglePanel.stepper > span#angleLabel"
   },
   {
    "key": "앞뒤 줄",
-   "context": "화면 글자 div#editorPanel.editor > div#alignBox > div.sub-title"
+   "context": "화면 글자 div#editorPanel.editor > div#alignBox > div#alignTitle.sub-title"
   },
   {
    "key": "꽉 채우기",
@@ -438,7 +454,7 @@
   },
   {
    "key": "통로",
-   "context": "화면 글자 div#editorPanel.editor > div#alignBox > div.sub-title"
+   "context": "화면 글자 div#editorPanel.editor > div#alignBox > div#aisleTitle.sub-title"
   },
   {
    "key": "통로 긋기",
@@ -446,7 +462,7 @@
   },
   {
    "key": "통로 없애기",
-   "context": "화면 글자 div#alignBox > div.seg.tiles > button#clearAislesButton.btn.small.ghost / app.js:1087: if (!await confirmBox(t('통로 없애기'), t('그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.'))) return;"
+   "context": "화면 글자 div#alignBox > div.seg.tiles > button#clearAislesButton.btn.small.ghost / app.js:1422: if (!await confirmBox(t('통로 없애기'), t('그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.'))) return;"
   },
   {
    "key": "무대에서 뒤로 곧게 뻗는 통로예요. 빈 곳을 누르면 생기고, 통로 선을 끌면 옮겨지고, 한 번 누르면 지워져요.",
@@ -454,15 +470,15 @@
   },
   {
    "key": "줄",
-   "context": "화면 글자 div#editorPanel.editor > div.stepper > span"
+   "context": "화면 글자 div#editorPanel.editor > div.stepper > span#rowsLabel"
   },
   {
    "key": "칸",
-   "context": "화면 글자 div#editorPanel.editor > div.stepper > span#colsLabel / app.js:1857: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
+   "context": "화면 글자 div#editorPanel.editor > div.stepper > span#colsLabel / app.js:2227: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
   },
   {
    "key": "도면",
-   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div.sub-title"
+   "context": "화면 글자 div#adminPanel.panel.admin > div#editorPanel.editor > div#underlayTitle.sub-title"
   },
   {
    "key": "좌석표 그림을 깔고 그 위에 따라 그려요. 도면은 이 브라우저에만 남고 유저에게는 보이지 않아요.",
@@ -470,11 +486,11 @@
   },
   {
    "key": "도면 올리기",
-   "context": "화면 글자 div.row.tiles > button#underlayButton.btn.small > span#underlayButtonLabel / app.js:1869: $('underlayButtonLabel').textContent = under ? t('도면 바꾸기') : t('도면 올리기');"
+   "context": "화면 글자 div.row.tiles > button#underlayButton.btn.small > span#underlayButtonLabel / app.js:2239: $('underlayButtonLabel').textContent = under ? t('도면 바꾸기') : t('도면 올리기');"
   },
   {
    "key": "도면 숨기기",
-   "context": "화면 글자 div.row.tiles > button#underlayHideButton.btn.small > span#underlayHideLabel / app.js:1873: $('underlayHideLabel').textContent = under && under.off ? t('도면 보이기') : t('도면 숨기기');"
+   "context": "화면 글자 div.row.tiles > button#underlayHideButton.btn.small > span#underlayHideLabel / app.js:2243: $('underlayHideLabel').textContent = under && under.off ? t('도면 보이기') : t('도면 숨기기');"
   },
   {
    "key": "도면 지우기",
@@ -498,11 +514,11 @@
   },
   {
    "key": "크기",
-   "context": "화면 글자 div#underlayTools > div.stepper > span"
+   "context": "화면 글자 div#underlayTools > div.stepper > span#underSizeLabel"
   },
   {
    "key": "진하기",
-   "context": "화면 글자 div#underlayTools > div.stepper > span"
+   "context": "화면 글자 div#underlayTools > div.stepper > span#underFadeLabel"
   },
   {
    "key": "화면 움직이기",
@@ -522,15 +538,23 @@
   },
   {
    "key": "아니요",
-   "context": "화면 글자 form > div.row.end > button.btn.ghost"
+   "context": "화면 글자 form > div.row.end > button.btn.ghost / 화면 글자 form#holdForm > div.row.end > button.btn.ghost"
   },
   {
    "key": "네",
    "context": "화면 글자 form > div.row.end > button.btn.primary"
   },
   {
+   "key": "지정석 예약",
+   "context": "화면 글자 dialog#holdDialog > form#holdForm > h3#holdTitle"
+  },
+  {
+   "key": "예약",
+   "context": "화면 글자 form#holdForm > div.row.end > button#holdOkButton.btn.primary"
+  },
+  {
    "key": "도면 따라 구역 만들기",
-   "context": "화면 글자 dialog#traceDialog > form#traceForm > h3"
+   "context": "화면 글자 dialog#traceDialog > form#traceForm > h3#traceTitle"
   },
   {
    "key": "첫 줄 의자 수",
@@ -566,11 +590,11 @@
   },
   {
    "key": "어두운 화면으로",
-   "context": "title 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / aria-label 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / app.js:3297: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로'));"
+   "context": "title 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / aria-label 속성 header.topbar > div.topbar-inner > button#themeButton.btn.ghost.small.theme-toggle / app.js:3774: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로'));"
   },
   {
    "key": "예: 김찜콩",
-   "context": "placeholder 속성 div.panel > label.field > input#nameInput"
+   "context": "placeholder 속성 div.panel > label.field > input#nameInput / placeholder 속성 form#holdForm > label.field > input#holdNameInput"
   },
   {
    "key": "초대 링크나 https://script.google.com/macros/s/…/exec",
@@ -578,15 +602,19 @@
   },
   {
    "key": "축소",
-   "context": "title 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn / aria-label 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn"
+   "context": "title 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn / aria-label 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn"
   },
   {
    "key": "화면에 맞추기",
-   "context": "title 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn.zoom-fit / aria-label 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn.zoom-fit"
+   "context": "title 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn.zoom-fit / aria-label 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn.zoom-fit"
   },
   {
    "key": "확대",
-   "context": "title 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn / aria-label 속성 div.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn"
+   "context": "title 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn / aria-label 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button.zoom-btn"
+  },
+  {
+   "key": "전체 화면",
+   "context": "title 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button#fullButton.zoom-btn.zoom-full / aria-label 속성 div#boardPanel.panel.board-panel > div#zoomControls.zoom-ctl > button#fullButton.zoom-btn.zoom-full / app.js:3398: const label = on ? t('전체 화면 끝내기') : t('전체 화면');"
   },
   {
    "key": "관리자 공지의 확인 번호와 같아야 진짜 좌석 예약이에요",
@@ -613,740 +641,916 @@
    "context": "브라우저 탭 제목"
   },
   {
+   "key": "이 브라우저는 기록을 저장하지 못해요. 창을 닫으면 찜한 자리가 내 자리로 보이지 않을 수 있으니 비밀번호를 꼭 정해 두세요.",
+   "context": "app.js:57: noticeBox(t('내 자리 지키기'), t('이 브라우저는 기록을 저장하지 못해요. 창을 닫으면 찜한 자리가 내 자리로 보이지 않을 수 있으니 비밀번호를 꼭 정해 두세요.'));"
+  },
+  {
    "key": "연결 코드를 읽지 못했어요. 관리자가 준 링크나 https://script.google.com/… 주소를 그대로 붙여 넣어 주세요.",
-   "context": "app.js:145: say(t('연결 코드를 읽지 못했어요. 관리자가 준 링크나 https://script.google.com/… 주소를 그대로 붙여 넣어 주세요.'));"
+   "context": "app.js:171: say(t('연결 코드를 읽지 못했어요. 관리자가 준 링크나 https://script.google.com/… 주소를 그대로 붙여 넣어 주세요.'));"
   },
   {
    "key": "이름을 적어 주세요.",
-   "context": "app.js:150: say(t('이름을 적어 주세요.')); / app.js:915: if (!name) return showPinMessage(t('이름을 적어 주세요.'));"
+   "context": "app.js:176: say(t('이름을 적어 주세요.')); / app.js:823: if (!name) return showHoldMessage(t('이름을 적어 주세요.')); / app.js:1242: if (!name) return showPinMessage(t('이름을 적어 주세요.'));"
+  },
+  {
+   "key": "관리자로 들어가는 중…",
+   "context": "app.js:191: say(t('관리자로 들어가는 중…'));"
   },
   {
    "key": "연결하는 중…",
-   "context": "app.js:163: say(t('연결하는 중…'));"
+   "context": "app.js:201: say(t('연결하는 중…'));"
   },
   {
    "key": "연결하지 못했어요.",
-   "context": "app.js:168: say(tm(state.message) || t('연결하지 못했어요.')); / api.js:87: if (!connection) return Promise.resolve(fail('network', t('연결하지 못했어요.')));"
+   "context": "app.js:206: say(tm(state.message) || t('연결하지 못했어요.')); / api.js:91: if (!connection) return Promise.resolve(fail('network', t('연결하지 못했어요.')));"
   },
   {
    "key": "관리자 키가 맞지 않아요. 시트에서 관리자 QR 을 다시 열어 주세요(키를 새로 만들었을 수 있어요).",
-   "context": "app.js:173: say(t('관리자 키가 맞지 않아요. 시트에서 관리자 QR 을 다시 열어 주세요(키를 새로 만들었을 수 있어요).'));"
+   "context": "app.js:211: say(t('관리자 키가 맞지 않아요. 시트에서 관리자 QR 을 다시 열어 주세요(키를 새로 만들었을 수 있어요).'));"
   },
   {
    "key": "연결을 끊어도 찜해 둔 자리는 그대로 남아요. 이 브라우저에서 같은 코드로 다시 연결하면 내 자리로 보여요. 끊을까요?",
-   "context": "app.js:198: ? t('연결을 끊어도 찜해 둔 자리는 그대로 남아요. 이 브라우저에서 같은 코드로 다시 연결하면 내 자리로 보여요. 끊을까요?')"
+   "context": "app.js:245: ? t('연결을 끊어도 찜해 둔 자리는 그대로 남아요. 이 브라우저에서 같은 코드로 다시 연결하면 내 자리로 보여요. 끊을까요?')"
   },
   {
    "key": "좌석 예약 연결을 끊을까요? 같은 코드로 언제든 다시 연결할 수 있어요.",
-   "context": "app.js:199: : t('좌석 예약 연결을 끊을까요? 같은 코드로 언제든 다시 연결할 수 있어요.');"
+   "context": "app.js:246: : t('좌석 예약 연결을 끊을까요? 같은 코드로 언제든 다시 연결할 수 있어요.');"
   },
   {
    "key": "저장하지 않은 배치도 고친 내용도 사라져요.",
-   "context": "app.js:200: const lose = draftChanged() ? ' ' + t('저장하지 않은 배치도 고친 내용도 사라져요.') : '';"
+   "context": "app.js:247: const lose = draftChanged() ? ' ' + t('저장하지 않은 배치도 고친 내용도 사라져요.') : '';"
+  },
+  {
+   "key": "이 시트는 아직 관리자 초대를 모르는 옛 판이에요. 시트 주인 관리자에게 새 Code.gs 배포를 부탁해 주세요.",
+   "context": "app.js:358: if (response && response.error === 'bad-action') return t('이 시트는 아직 관리자 초대를 모르는 옛 판이에요. 시트 주인 관리자에게 새 Code.gs 배포를 부탁해 주세요.');"
+  },
+  {
+   "key": "관리자로 들어가지 못했어요.",
+   "context": "app.js:359: return tm(response && response.message) || t('관리자로 들어가지 못했어요.');"
+  },
+  {
+   "key": "이미 관리자로 연결돼 있어요.",
+   "context": "app.js:365: say(t('이미 관리자로 연결돼 있어요.'));"
+  },
+  {
+   "key": "관리자 초대",
+   "context": "app.js:369: if (!await confirmBox(t('관리자 초대'), t('지금 다른 좌석 예약에 연결돼 있어요. 초대받은 좌석 예약으로 바꿀까요?'))) return; / links.js:72: const name = title ? t('{room} 관리자 초대', { room: title }) : t('관리자 초대');"
+  },
+  {
+   "key": "지금 다른 좌석 예약에 연결돼 있어요. 초대받은 좌석 예약으로 바꿀까요?",
+   "context": "app.js:369: if (!await confirmBox(t('관리자 초대'), t('지금 다른 좌석 예약에 연결돼 있어요. 초대받은 좌석 예약으로 바꿀까요?'))) return;"
+  },
+  {
+   "key": "관리자 초대 링크로 들어왔어요. 이름을 적고 [연결] 을 누르면 관리자가 돼요.",
+   "context": "app.js:379: say(t('관리자 초대 링크로 들어왔어요. 이름을 적고 [연결] 을 누르면 관리자가 돼요.'));"
+  },
+  {
+   "key": "관리자가 됐어요. 배치도 고치기 · 공개 같은 관리 기능을 쓸 수 있어요.",
+   "context": "app.js:400: say(t('관리자가 됐어요. 배치도 고치기 · 공개 같은 관리 기능을 쓸 수 있어요.'));"
   },
   {
    "key": "초대 링크로 들어왔어요. 이름을 적고 [연결] 을 눌러 주세요.",
-   "context": "app.js:301: say(t('초대 링크로 들어왔어요. 이름을 적고 [연결] 을 눌러 주세요.'));"
+   "context": "app.js:408: say(t('초대 링크로 들어왔어요. 이름을 적고 [연결] 을 눌러 주세요.'));"
   },
   {
    "key": "이미 이 좌석 예약에 연결돼 있어요.",
-   "context": "app.js:307: say(t('이미 이 좌석 예약에 연결돼 있어요.'));"
+   "context": "app.js:414: say(t('이미 이 좌석 예약에 연결돼 있어요.'));"
   },
   {
    "key": "다른 좌석 예약에 연결돼 있어요. 초대받은 곳으로 바꾸려면 [연결 끊기] 를 누른 뒤 연결해 주세요(코드는 넣어 둘게요).",
-   "context": "app.js:311: say(t('다른 좌석 예약에 연결돼 있어요. 초대받은 곳으로 바꾸려면 [연결 끊기] 를 누른 뒤 연결해 주세요(코드는 넣어 둘게요).'));"
+   "context": "app.js:418: say(t('다른 좌석 예약에 연결돼 있어요. 초대받은 곳으로 바꾸려면 [연결 끊기] 를 누른 뒤 연결해 주세요(코드는 넣어 둘게요).'));"
   },
   {
    "key": "초대 링크를 읽지 못했어요. 링크가 잘렸을 수 있어요. 관리자에게 다시 받아 주세요.",
-   "context": "app.js:324: if (!url) say(t('초대 링크를 읽지 못했어요. 링크가 잘렸을 수 있어요. 관리자에게 다시 받아 주세요.'));"
+   "context": "app.js:440: if (!url) say(t('초대 링크를 읽지 못했어요. 링크가 잘렸을 수 있어요. 관리자에게 다시 받아 주세요.'));"
   },
   {
    "key": "내 자리 링크로 들어왔어요. 찜해 둔 자리가 내 자리로 보여요.",
-   "context": "app.js:338: const OWN_LINK_DONE = t('내 자리 링크로 들어왔어요. 찜해 둔 자리가 내 자리로 보여요.');"
+   "context": "app.js:455: const OWN_LINK_DONE = t('내 자리 링크로 들어왔어요. 찜해 둔 자리가 내 자리로 보여요.');"
   },
   {
    "key": "내 자리 링크",
-   "context": "app.js:342: if (!await confirmBox(t('내 자리 링크'), t('지금 다른 좌석 예약에 연결돼 있어요. 링크의 좌석 예약으로 바꿀까요?'))) return; / app.js:853: const text = `[${room ? room + ' ' : ''}${t('내 자리 링크')}]\\n${t('나만 갖고 계세요. 이 링크를 누르면 어느 기기에서든 내가 찜한 자리로 들어가요.')}\\n${link}`;"
+   "context": "app.js:459: if (!await confirmBox(t('내 자리 링크'), t('지금 다른 좌석 예약에 연결돼 있어요. 링크의 좌석 예약으로 바꿀까요?'))) return; / app.js:482: if (fromLink && !await confirmBox(t('내 자리 링크'), / app.js:1180: const text = `[${room ? room + ' ' : ''}${t('내 자리 링크')}]\\n${t('나만 갖고 계세요. 이 링크를 누르면 어느 기기에서든 내가 찜한 자리로 들어가요.')}\\n${link}`;"
   },
   {
    "key": "지금 다른 좌석 예약에 연결돼 있어요. 링크의 좌석 예약으로 바꿀까요?",
-   "context": "app.js:342: if (!await confirmBox(t('내 자리 링크'), t('지금 다른 좌석 예약에 연결돼 있어요. 링크의 좌석 예약으로 바꿀까요?'))) return;"
+   "context": "app.js:459: if (!await confirmBox(t('내 자리 링크'), t('지금 다른 좌석 예약에 연결돼 있어요. 링크의 좌석 예약으로 바꿀까요?'))) return;"
+  },
+  {
+   "key": "이 링크는 자리 주인만 갖고 있어야 해요. 내가 직접 만들어 둔 내 자리 링크가 맞나요? 남이 보내 준 링크라면 [아니요] 를 누르세요. 보낸 사람이 내 자리를 바꾸거나 취소할 수 있어요.",
+   "context": "app.js:483: t('이 링크는 자리 주인만 갖고 있어야 해요. 내가 직접 만들어 둔 내 자리 링크가 맞나요? 남이 보내 준 링크라면 [아니요] 를 누르세요. 보낸 사람이 내 자리를 바꾸거나 취소할 수 있어요.'))) return false;"
   },
   {
    "key": "이 브라우저에서 새로 찜한 자리는 더 이상 내 자리로 보이지 않아요(남아 있으면 관리자가 취소할 수 있어요). 바꿀까요?",
-   "context": "app.js:368: t('이 브라우저에서 새로 찜한 자리는 더 이상 내 자리로 보이지 않아요(남아 있으면 관리자가 취소할 수 있어요). 바꿀까요?'))) return false;"
+   "context": "app.js:489: t('이 브라우저에서 새로 찜한 자리는 더 이상 내 자리로 보이지 않아요(남아 있으면 관리자가 취소할 수 있어요). 바꿀까요?'))) return false;"
   },
   {
    "key": "좌석 예약 시트에 닿지 않아 연결을 끊었어요. 시트가 살아 있다면 관리자용 글로 다시 연결해 주세요.",
-   "context": "app.js:416: say(t('좌석 예약 시트에 닿지 않아 연결을 끊었어요. 시트가 살아 있다면 관리자용 글로 다시 연결해 주세요.'));"
+   "context": "app.js:554: say(t('좌석 예약 시트에 닿지 않아 연결을 끊었어요. 시트가 살아 있다면 관리자용 글로 다시 연결해 주세요.'));"
   },
   {
    "key": "좌석 예약이 닫혔어요",
-   "context": "app.js:417: await noticeBox(t('좌석 예약이 닫혔어요'), t('좌석 예약 시트가 지워졌거나 웹 앱 배포가 닫힌 것 같아요. 연결을 끊었어요. 시트가 살아 있다면 시트의 [2. 연결 QR 보기] 에 있는 관리자용 글로 다시 연결해 주세요.')); / app.js:421: await noticeBox(t('좌석 예약이 닫혔어요'), t('관리자가 좌석 예약 시트를 지웠거나 닫은 것 같아요. 연결을 끊었어요. 관리자에게 받은 초대 링크(연결 코드)가 맞는지 다시 확인하고 들어와 주세요.'));"
+   "context": "app.js:555: await noticeBox(t('좌석 예약이 닫혔어요'), t('좌석 예약 시트가 지워졌거나 웹 앱 배포가 닫힌 것 같아요. 연결을 끊었어요. 시트가 살아 있다면 시트의 [2. 연결 QR 보기] 에 있는 관리자용 글로 다시 연결해 주세요.')); / app.js:559: await noticeBox(t('좌석 예약이 닫혔어요'), t('관리자가 좌석 예약 시트를 지웠거나 닫은 것 같아요. 연결을 끊었어요. 관리자에게 받은 초대 링크(연결 코드)가 맞는지 다시 확인하고 들어와 주세요.'));"
   },
   {
    "key": "좌석 예약 시트가 지워졌거나 웹 앱 배포가 닫힌 것 같아요. 연결을 끊었어요. 시트가 살아 있다면 시트의 [2. 연결 QR 보기] 에 있는 관리자용 글로 다시 연결해 주세요.",
-   "context": "app.js:417: await noticeBox(t('좌석 예약이 닫혔어요'), t('좌석 예약 시트가 지워졌거나 웹 앱 배포가 닫힌 것 같아요. 연결을 끊었어요. 시트가 살아 있다면 시트의 [2. 연결 QR 보기] 에 있는 관리자용 글로 다시 연결해 주세요.'));"
+   "context": "app.js:555: await noticeBox(t('좌석 예약이 닫혔어요'), t('좌석 예약 시트가 지워졌거나 웹 앱 배포가 닫힌 것 같아요. 연결을 끊었어요. 시트가 살아 있다면 시트의 [2. 연결 QR 보기] 에 있는 관리자용 글로 다시 연결해 주세요.'));"
   },
   {
    "key": "좌석 예약이 닫혀 연결을 끊었어요. 관리자에게 받은 초대 링크를 다시 확인하고 들어와 주세요.",
-   "context": "app.js:420: say(t('좌석 예약이 닫혀 연결을 끊었어요. 관리자에게 받은 초대 링크를 다시 확인하고 들어와 주세요.'));"
+   "context": "app.js:558: say(t('좌석 예약이 닫혀 연결을 끊었어요. 관리자에게 받은 초대 링크를 다시 확인하고 들어와 주세요.'));"
   },
   {
    "key": "관리자가 좌석 예약 시트를 지웠거나 닫은 것 같아요. 연결을 끊었어요. 관리자에게 받은 초대 링크(연결 코드)가 맞는지 다시 확인하고 들어와 주세요.",
-   "context": "app.js:421: await noticeBox(t('좌석 예약이 닫혔어요'), t('관리자가 좌석 예약 시트를 지웠거나 닫은 것 같아요. 연결을 끊었어요. 관리자에게 받은 초대 링크(연결 코드)가 맞는지 다시 확인하고 들어와 주세요.'));"
+   "context": "app.js:559: await noticeBox(t('좌석 예약이 닫혔어요'), t('관리자가 좌석 예약 시트를 지웠거나 닫은 것 같아요. 연결을 끊었어요. 관리자에게 받은 초대 링크(연결 코드)가 맞는지 다시 확인하고 들어와 주세요.'));"
+  },
+  {
+   "key": "관리자에서 빠졌어요",
+   "context": "app.js:616: noticeBox(t('관리자에서 빠졌어요'), t('이 기기는 더 이상 관리자가 아니에요. 시트 주인 관리자가 빼거나 관리자 키를 새로 만들었어요. 유저로는 계속 쓸 수 있어요.'));"
+  },
+  {
+   "key": "이 기기는 더 이상 관리자가 아니에요. 시트 주인 관리자가 빼거나 관리자 키를 새로 만들었어요. 유저로는 계속 쓸 수 있어요.",
+   "context": "app.js:616: noticeBox(t('관리자에서 빠졌어요'), t('이 기기는 더 이상 관리자가 아니에요. 시트 주인 관리자가 빼거나 관리자 키를 새로 만들었어요. 유저로는 계속 쓸 수 있어요.'));"
   },
   {
    "key": "공개 전이에요. 유저에게는 아직 좌석표가 보이지 않아요.",
-   "context": "app.js:519: ? t('공개 전이에요. 유저에게는 아직 좌석표가 보이지 않아요.')"
+   "context": "app.js:672: ? t('공개 전이에요. 유저에게는 아직 좌석표가 보이지 않아요.')"
   },
   {
    "key": "아직 예약을 받지 않아요. 관리자가 좌석표를 열면 여기에 보여요.",
-   "context": "app.js:520: : t('아직 예약을 받지 않아요. 관리자가 좌석표를 열면 여기에 보여요.');"
+   "context": "app.js:673: : t('아직 예약을 받지 않아요. 관리자가 좌석표를 열면 여기에 보여요.');"
   },
   {
    "key": "지금은 예약 시간이 아니에요({opens} ~ {closes}).",
-   "context": "app.js:526: if (opens && closes) return t('지금은 예약 시간이 아니에요({opens} ~ {closes}).', { opens, closes });"
+   "context": "app.js:679: if (opens && closes) return t('지금은 예약 시간이 아니에요({opens} ~ {closes}).', { opens, closes });"
   },
   {
    "key": "{opens}부터 예약할 수 있어요.",
-   "context": "app.js:527: return opens ? t('{opens}부터 예약할 수 있어요.', { opens }) : t('예약이 마감됐어요.');"
+   "context": "app.js:680: return opens ? t('{opens}부터 예약할 수 있어요.', { opens }) : t('예약이 마감됐어요.');"
   },
   {
    "key": "예약이 마감됐어요.",
-   "context": "app.js:527: return opens ? t('{opens}부터 예약할 수 있어요.', { opens }) : t('예약이 마감됐어요.');"
+   "context": "app.js:680: return opens ? t('{opens}부터 예약할 수 있어요.', { opens }) : t('예약이 마감됐어요.');"
   },
   {
    "key": "빈자리를 누르면 찜! 원하는 만큼 자리를 잡을 수 있어요.",
-   "context": "app.js:530: if (state.maxPerPerson === 0) return t('빈자리를 누르면 찜! 원하는 만큼 자리를 잡을 수 있어요.');"
+   "context": "app.js:683: if (state.maxPerPerson === 0) return t('빈자리를 누르면 찜! 원하는 만큼 자리를 잡을 수 있어요.');"
   },
   {
    "key": "빈자리를 누르면 찜! 한 사람이 {n}자리까지 잡을 수 있어요.",
-   "context": "app.js:532: ? t('빈자리를 누르면 찜! 한 사람이 {n}자리까지 잡을 수 있어요.', { n: state.maxPerPerson })"
+   "context": "app.js:685: ? t('빈자리를 누르면 찜! 한 사람이 {n}자리까지 잡을 수 있어요.', { n: state.maxPerPerson })"
   },
   {
    "key": "빈자리를 누르면 찜! 다른 빈자리를 누르면 그리로 옮겨요.",
-   "context": "app.js:533: : t('빈자리를 누르면 찜! 다른 빈자리를 누르면 그리로 옮겨요.');"
+   "context": "app.js:686: : t('빈자리를 누르면 찜! 다른 빈자리를 누르면 그리로 옮겨요.');"
   },
   {
    "key": "{n}층",
-   "context": "app.js:537: return t('{n}층', { n: position + 1 }); / app.js:2329: return match ? t('{n}층', { n: Number(match[1]) }) + ' ' + match[2] : label;"
+   "context": "app.js:690: return t('{n}층', { n: position + 1 }); / app.js:2704: return match ? t('{n}층', { n: Number(match[1]) }) + ' ' + match[2] : label;"
   },
   {
    "key": "같은 이름이 있어서 '{name}'(으)로 적었어요.",
-   "context": "app.js:559: return name ? ' ' + t(\"같은 이름이 있어서 '{name}'(으)로 적었어요.\", { name }) : '';"
+   "context": "app.js:712: return name ? ' ' + t(\"같은 이름이 있어서 '{name}'(으)로 적었어요.\", { name }) : '';"
   },
   {
    "key": "이름을 바꾸지 못했어요.",
-   "context": "app.js:572: say(t('이름을 바꾸지 못했어요.') + ' ' + (tm(response.message) || ''));"
+   "context": "app.js:733: say(t('이름을 바꾸지 못했어요.') + ' ' + (tm(response.message) || ''));"
   },
   {
    "key": "이름을 바꿨어요.",
-   "context": "app.js:581: say(t('이름을 바꿨어요.') + sameNameNote(adoptServerName(response)) +"
+   "context": "app.js:743: say(t('이름을 바꿨어요.') + sameNameNote(adoptServerName(response)) +"
   },
   {
    "key": "비밀번호는 옛 이름에 묶여 있어 지웠어요. 새 이름으로 비밀번호를 다시 정해 주세요.",
-   "context": "app.js:582: (response.pinCleared ? ' ' + t('비밀번호는 옛 이름에 묶여 있어 지웠어요. 새 이름으로 비밀번호를 다시 정해 주세요.') : ''));"
+   "context": "app.js:744: (response.pinCleared ? ' ' + t('비밀번호는 옛 이름에 묶여 있어 지웠어요. 새 이름으로 비밀번호를 다시 정해 주세요.') : ''));"
   },
   {
    "key": "앉을 수 없는 자리예요.",
-   "context": "app.js:598: say(t('앉을 수 없는 자리예요.'));"
+   "context": "app.js:760: say(t('앉을 수 없는 자리예요.'));"
+  },
+  {
+   "key": "지정석이에요. 관리자에게 문의해 주세요.",
+   "context": "app.js:765: say(t('지정석이에요. 관리자에게 문의해 주세요.')); / 서버(구글 시트) 오류 문구: designated"
   },
   {
    "key": "{seat} 은(는) {name} 님 자리예요.",
-   "context": "app.js:610: say(seat.name ? t('{seat} 은(는) {name} 님 자리예요.', { seat: seat.label, name: seat.name }) : t('{seat} 은(는) 이미 찜한 자리예요.', { seat: seat.label }));"
+   "context": "app.js:783: say(seat.name ? t('{seat} 은(는) {name} 님 자리예요.', { seat: seat.label, name: seat.name }) : t('{seat} 은(는) 이미 찜한 자리예요.', { seat: seat.label }));"
   },
   {
    "key": "{seat} 은(는) 이미 찜한 자리예요.",
-   "context": "app.js:610: say(seat.name ? t('{seat} 은(는) {name} 님 자리예요.', { seat: seat.label, name: seat.name }) : t('{seat} 은(는) 이미 찜한 자리예요.', { seat: seat.label }));"
+   "context": "app.js:783: say(seat.name ? t('{seat} 은(는) {name} 님 자리예요.', { seat: seat.label, name: seat.name }) : t('{seat} 은(는) 이미 찜한 자리예요.', { seat: seat.label }));"
   },
   {
-   "key": "이름 칸에 이름을 먼저 적어 주세요.",
-   "context": "app.js:623: say(t('이름 칸에 이름을 먼저 적어 주세요.'));"
+   "key": "이 좌석 예약 시트가 아직 옛 판이라 앉을 분 이름으로 예약할 수 없어 관리자 이름으로 찜했어요. 관리자 사용법의 새 판 배포를 해 주세요.",
+   "context": "app.js:797: return ' ' + t('이 좌석 예약 시트가 아직 옛 판이라 앉을 분 이름으로 예약할 수 없어 관리자 이름으로 찜했어요. 관리자 사용법의 새 판 배포를 해 주세요.');"
   },
   {
-   "key": "{from} → {seat} 로 옮기는 중…",
-   "context": "app.js:640: const waiting = isMove ? t('{from} → {seat} 로 옮기는 중…', { from: mine[0].label, seat: seat.label }) : t('{seat} 찜하는 중…', { seat: seat.label });"
+   "key": "{seat} 에 앉을 분의 이름을 적어 주세요.",
+   "context": "app.js:804: $('holdText').textContent = t('{seat} 에 앉을 분의 이름을 적어 주세요.', { seat: seat.label });"
   },
   {
    "key": "{seat} 찜하는 중…",
-   "context": "app.js:640: const waiting = isMove ? t('{from} → {seat} 로 옮기는 중…', { from: mine[0].label, seat: seat.label }) : t('{seat} 찜하는 중…', { seat: seat.label });"
+   "context": "app.js:828: say(t('{seat} 찜하는 중…', { seat: seat.label })); / app.js:866: const waiting = isMove ? t('{from} → {seat} 로 옮기는 중…', { from: mine[0].label, seat: seat.label }) : t('{seat} 찜하는 중…', { seat: seat.label });"
+  },
+  {
+   "key": "{seat} 을(를) {name} 님 자리로 예약했어요.",
+   "context": "app.js:833: ? t('{seat} 을(를) {name} 님 자리로 예약했어요.', { seat: seat.label, name: typeof response.name === 'string' && response.name ? response.name : name })"
+  },
+  {
+   "key": "이름 칸에 이름을 먼저 적어 주세요.",
+   "context": "app.js:842: say(t('이름 칸에 이름을 먼저 적어 주세요.'));"
+  },
+  {
+   "key": "자리 옮기기",
+   "context": "app.js:851: if (!await confirmBox(t('자리 옮기기'), t('{from} 자리를 {seat} 로 옮길까요?', { from: held[0].label, seat: seat.label }))) return;"
+  },
+  {
+   "key": "{from} 자리를 {seat} 로 옮길까요?",
+   "context": "app.js:851: if (!await confirmBox(t('자리 옮기기'), t('{from} 자리를 {seat} 로 옮길까요?', { from: held[0].label, seat: seat.label }))) return;"
+  },
+  {
+   "key": "{from} → {seat} 로 옮기는 중…",
+   "context": "app.js:866: const waiting = isMove ? t('{from} → {seat} 로 옮기는 중…', { from: mine[0].label, seat: seat.label }) : t('{seat} 찜하는 중…', { seat: seat.label });"
   },
   {
    "key": "이미 자리를 잡으셨어요. 다른 빈자리를 누르면 그리로 옮겨요.",
-   "context": "app.js:657: say(lastState && lastState.maxPerPerson === 1 ? t('이미 자리를 잡으셨어요. 다른 빈자리를 누르면 그리로 옮겨요.') : tm(response.message) || '');"
+   "context": "app.js:883: say(lastState && lastState.maxPerPerson === 1 ? t('이미 자리를 잡으셨어요. 다른 빈자리를 누르면 그리로 옮겨요.') : tm(response.message) || '');"
   },
   {
    "key": "{seat} 로 옮겼어요.",
-   "context": "app.js:662: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response)) / app.js:683: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label }))"
+   "context": "app.js:888: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response)) + (oldHold ? holdUpgradeNote() : '') / app.js:911: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label }))"
   },
   {
    "key": "{seat} 찜콩! 자리를 잡았어요.",
-   "context": "app.js:662: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response)) / app.js:683: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label }))"
+   "context": "app.js:888: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response)) + (oldHold ? holdUpgradeNote() : '') / app.js:911: ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label }))"
   },
   {
    "key": "응답이 늦어요. 잠시 뒤 다시 해 주세요.",
-   "context": "app.js:684: : t('응답이 늦어요. 잠시 뒤 다시 해 주세요.')); / api.js:44: if (error && error.name === 'AbortError') return fail('timeout', t('응답이 늦어요. 잠시 뒤 다시 해 주세요.'));"
+   "context": "app.js:912: : t('응답이 늦어요. 잠시 뒤 다시 해 주세요.')); / api.js:44: if (error && error.name === 'AbortError') return fail('timeout', t('응답이 늦어요. 잠시 뒤 다시 해 주세요.'));"
   },
   {
    "key": "찜 취소",
-   "context": "app.js:688: if (!await confirmBox(t('찜 취소'), t('{seat} 예약을 취소할까요?', { seat: seat.label }))) return;"
+   "context": "app.js:917: if (!await confirmBox(t('찜 취소'), t('{seat} 예약을 취소할까요?', { seat: seat.label }))) return;"
   },
   {
    "key": "{seat} 예약을 취소할까요?",
-   "context": "app.js:688: if (!await confirmBox(t('찜 취소'), t('{seat} 예약을 취소할까요?', { seat: seat.label }))) return;"
+   "context": "app.js:917: if (!await confirmBox(t('찜 취소'), t('{seat} 예약을 취소할까요?', { seat: seat.label }))) return;"
   },
   {
    "key": "{seat} 예약을 취소했어요.",
-   "context": "app.js:695: say(response.ok ? t('{seat} 예약을 취소했어요.', { seat: seat.label }) : tm(response.message) || ''); / app.js:712: say(response.ok ? t('{seat} 예약을 취소했어요.', { seat: seat.label }) : tm(response.message) || '');"
+   "context": "app.js:923: say(response.ok ? t('{seat} 예약을 취소했어요.', { seat: seat.label }) : tm(response.message) || ''); / app.js:940: say(response.ok ? t('{seat} 예약을 취소했어요.', { seat: seat.label }) : tm(response.message) || '');"
   },
   {
    "key": "{name} 님의 {seat} 예약을 관리자 권한으로 취소할까요?",
-   "context": "app.js:701: ? t('{name} 님의 {seat} 예약을 관리자 권한으로 취소할까요?', { name: seat.name, seat: seat.label })"
+   "context": "app.js:929: ? t('{name} 님의 {seat} 예약을 관리자 권한으로 취소할까요?', { name: seat.name, seat: seat.label })"
   },
   {
    "key": "{seat} 예약을 관리자 권한으로 취소할까요?",
-   "context": "app.js:702: : t('{seat} 예약을 관리자 권한으로 취소할까요?', { seat: seat.label });"
+   "context": "app.js:930: : t('{seat} 예약을 관리자 권한으로 취소할까요?', { seat: seat.label });"
   },
   {
    "key": "관리자 취소",
-   "context": "app.js:703: if (!await confirmBox(t('관리자 취소'), question)) return;"
+   "context": "app.js:932: if (!await confirmBox(t('관리자 취소'), question)) return;"
   },
   {
    "key": "배치도를 먼저 만들어 저장해 주세요.",
-   "context": "app.js:732: say(t('배치도를 먼저 만들어 저장해 주세요.'));"
+   "context": "app.js:960: say(t('배치도를 먼저 만들어 저장해 주세요.'));"
   },
   {
    "key": "공개했어요. 이제 유저가 찜할 수 있어요.",
-   "context": "app.js:745: say(settings.published ? t('공개했어요. 이제 유저가 찜할 수 있어요.') : t('공개를 멈췄어요.'));"
+   "context": "app.js:978: say(settings.published ? t('공개했어요. 이제 유저가 찜할 수 있어요.') : t('공개를 멈췄어요.'));"
   },
   {
    "key": "공개를 멈췄어요.",
-   "context": "app.js:745: say(settings.published ? t('공개했어요. 이제 유저가 찜할 수 있어요.') : t('공개를 멈췄어요.'));"
+   "context": "app.js:978: say(settings.published ? t('공개했어요. 이제 유저가 찜할 수 있어요.') : t('공개를 멈췄어요.'));"
   },
   {
    "key": "이 좌석 예약 시트가 아직 옛 판이라 1인 최대를 없앨 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.",
-   "context": "app.js:779: say(t('이 좌석 예약 시트가 아직 옛 판이라 1인 최대를 없앨 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
+   "context": "app.js:1012: say(t('이 좌석 예약 시트가 아직 옛 판이라 1인 최대를 없앨 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
   },
   {
    "key": "지금 예약 {n}자리를 '지난 예약' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개 상태는 그대로예요. 할까요?",
-   "context": "app.js:799: if (!await confirmBox(t('다음 회차로'), t('지금 예약 {n}자리를 \\'지난 예약\\' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개 상태는 그대로예요. 할까요?', { n: count }))) return;"
+   "context": "app.js:1035: if (!await confirmBox(t('다음 회차로'), t('지금 예약 {n}자리를 \\'지난 예약\\' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개 상태는 그대로예요. 할까요?', { n: count }))) return;"
   },
   {
    "key": "다음 회차로 넘겼어요.",
-   "context": "app.js:803: say(response.ok ? t('다음 회차로 넘겼어요.') : tm(response.message) || '');"
+   "context": "app.js:1042: say(response.ok ? t('다음 회차로 넘겼어요.') : tm(response.message) || '');"
   },
   {
    "key": "체험 모드에서는 초대 링크를 만들 수 없어요.",
-   "context": "app.js:814: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 링크를 만들 수 없어요.') : t('이 연결 주소로는 초대 링크를 만들 수 없어요.'));"
+   "context": "app.js:1053: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 링크를 만들 수 없어요.') : t('이 연결 주소로는 초대 링크를 만들 수 없어요.'));"
   },
   {
    "key": "이 연결 주소로는 초대 링크를 만들 수 없어요.",
-   "context": "app.js:814: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 링크를 만들 수 없어요.') : t('이 연결 주소로는 초대 링크를 만들 수 없어요.'));"
+   "context": "app.js:1053: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 링크를 만들 수 없어요.') : t('이 연결 주소로는 초대 링크를 만들 수 없어요.')); / app.js:1132: say(t('이 연결 주소로는 초대 링크를 만들 수 없어요.'));"
   },
   {
    "key": "초대 글을 복사했어요. 카톡 단체방에 붙여 넣으세요.",
-   "context": "app.js:818: await copyText(buildShareText(link, lastState ? lastState.room : '', connFingerprint), t('초대 글을 복사했어요. 카톡 단체방에 붙여 넣으세요.'));"
+   "context": "app.js:1057: await copyText(buildShareText(link, lastState ? lastState.room : '', connFingerprint), t('초대 글을 복사했어요. 카톡 단체방에 붙여 넣으세요.'));"
+  },
+  {
+   "key": "안 쓴 초대 링크 {n}개 무효로",
+   "context": "app.js:1069: $('dropInvitesButton').textContent = t('안 쓴 초대 링크 {n}개 무효로', { n: invites });"
+  },
+  {
+   "key": "관리자 초대는 새 Code.gs 를 배포한 시트에서 쓸 수 있어요.",
+   "context": "app.js:1071: ? t('관리자 초대는 새 Code.gs 를 배포한 시트에서 쓸 수 있어요.')"
+  },
+  {
+   "key": "초대받은 관리자예요. 관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.",
+   "context": "app.js:1073: ? t('초대받은 관리자예요. 관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.')"
+  },
+  {
+   "key": "초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.",
+   "context": "app.js:1075: ? t('초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.')"
+  },
+  {
+   "key": "아직 함께 관리하는 사람이 없어요. 초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.",
+   "context": "app.js:1076: : t('아직 함께 관리하는 사람이 없어요. 초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.');"
+  },
+  {
+   "key": "빼기",
+   "context": "app.js:1100: remove.textContent = t('빼기');"
+  },
+  {
+   "key": "하지 못했어요. 잠시 뒤 다시 해 주세요.",
+   "context": "app.js:1116: say(tm(response.message) || t('하지 못했어요. 잠시 뒤 다시 해 주세요.'));"
+  },
+  {
+   "key": "관리자 초대 글을 복사했어요. 관리자로 함께할 한 사람에게만 카톡으로 보내 주세요.",
+   "context": "app.js:1135: await copyText(buildAdminShareText(link, lastState ? lastState.room : '', connFingerprint), t('관리자 초대 글을 복사했어요. 관리자로 함께할 한 사람에게만 카톡으로 보내 주세요.'));"
+  },
+  {
+   "key": "관리자 빼기",
+   "context": "app.js:1139: if (!await confirmBox(t('관리자 빼기'), t('{name} 님을 관리자에서 뺄까요? 그 기기는 바로 관리자 기능을 잃어요.', { name: name || '—' }))) return;"
+  },
+  {
+   "key": "{name} 님을 관리자에서 뺄까요? 그 기기는 바로 관리자 기능을 잃어요.",
+   "context": "app.js:1139: if (!await confirmBox(t('관리자 빼기'), t('{name} 님을 관리자에서 뺄까요? 그 기기는 바로 관리자 기능을 잃어요.', { name: name || '—' }))) return;"
+  },
+  {
+   "key": "관리자에서 뺐어요.",
+   "context": "app.js:1140: if (await teamRequest('adminRemove', { id })) say(t('관리자에서 뺐어요.'));"
+  },
+  {
+   "key": "초대 링크 무효로",
+   "context": "app.js:1144: if (!await confirmBox(t('초대 링크 무효로'), t('아직 아무도 쓰지 않은 관리자 초대 링크를 모두 못 쓰게 할까요? 이미 들어온 관리자는 그대로예요.'))) return;"
+  },
+  {
+   "key": "아직 아무도 쓰지 않은 관리자 초대 링크를 모두 못 쓰게 할까요? 이미 들어온 관리자는 그대로예요.",
+   "context": "app.js:1144: if (!await confirmBox(t('초대 링크 무효로'), t('아직 아무도 쓰지 않은 관리자 초대 링크를 모두 못 쓰게 할까요? 이미 들어온 관리자는 그대로예요.'))) return;"
+  },
+  {
+   "key": "안 쓴 관리자 초대 링크를 모두 무효로 했어요.",
+   "context": "app.js:1145: if (await teamRequest('adminDropInvites')) say(t('안 쓴 관리자 초대 링크를 모두 무효로 했어요.'));"
   },
   {
    "key": "복사하지 못했어요. 다시 눌러 주세요.",
-   "context": "app.js:833: say(ok ? doneText : t('복사하지 못했어요. 다시 눌러 주세요.'));"
+   "context": "app.js:1160: say(ok ? doneText : t('복사하지 못했어요. 다시 눌러 주세요.'));"
   },
   {
    "key": "체험 모드에서는 내 자리 링크를 만들 수 없어요.",
-   "context": "app.js:849: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 내 자리 링크를 만들 수 없어요.') : t('이 연결 주소로는 내 자리 링크를 만들 수 없어요.'));"
+   "context": "app.js:1176: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 내 자리 링크를 만들 수 없어요.') : t('이 연결 주소로는 내 자리 링크를 만들 수 없어요.'));"
   },
   {
    "key": "이 연결 주소로는 내 자리 링크를 만들 수 없어요.",
-   "context": "app.js:849: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 내 자리 링크를 만들 수 없어요.') : t('이 연결 주소로는 내 자리 링크를 만들 수 없어요.'));"
+   "context": "app.js:1176: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 내 자리 링크를 만들 수 없어요.') : t('이 연결 주소로는 내 자리 링크를 만들 수 없어요.'));"
   },
   {
    "key": "나만 갖고 계세요. 이 링크를 누르면 어느 기기에서든 내가 찜한 자리로 들어가요.",
-   "context": "app.js:853: const text = `[${room ? room + ' ' : ''}${t('내 자리 링크')}]\\n${t('나만 갖고 계세요. 이 링크를 누르면 어느 기기에서든 내가 찜한 자리로 들어가요.')}\\n${link}`;"
+   "context": "app.js:1180: const text = `[${room ? room + ' ' : ''}${t('내 자리 링크')}]\\n${t('나만 갖고 계세요. 이 링크를 누르면 어느 기기에서든 내가 찜한 자리로 들어가요.')}\\n${link}`;"
   },
   {
    "key": "내 자리 링크를 보냈어요. '나와의 채팅'에 잘 들어갔는지 한 번 봐 주세요.",
-   "context": "app.js:860: say(t(\"내 자리 링크를 보냈어요. '나와의 채팅'에 잘 들어갔는지 한 번 봐 주세요.\"));"
+   "context": "app.js:1187: say(t(\"내 자리 링크를 보냈어요. '나와의 채팅'에 잘 들어갔는지 한 번 봐 주세요.\"));"
   },
   {
    "key": "내 자리 링크를 복사했어요. 카톡 '나와의 채팅'이나 메모에 붙여 두세요.",
-   "context": "app.js:867: if (!done) done = await copyText(text, t(\"내 자리 링크를 복사했어요. 카톡 '나와의 채팅'이나 메모에 붙여 두세요.\"));"
+   "context": "app.js:1194: if (!done) done = await copyText(text, t(\"내 자리 링크를 복사했어요. 카톡 '나와의 채팅'이나 메모에 붙여 두세요.\"));"
   },
   {
    "key": "비밀번호 바꾸기",
-   "context": "app.js:887: $('pinTitle').textContent = setting ? (hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기')) : t('내 자리 되찾기'); / app.js:1829: $('pinButton').textContent = hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기');"
+   "context": "app.js:1214: $('pinTitle').textContent = setting ? (hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기')) : t('내 자리 되찾기'); / app.js:2199: $('pinButton').textContent = hasPin() ? t('비밀번호 바꾸기') : t('비밀번호 정하기');"
   },
   {
    "key": "기록을 지우거나 기기를 바꿨을 때 이 이름과 비밀번호로 내 자리를 되찾아요. 생일처럼 남이 짐작하기 쉬운 번호는 피해 주세요.",
-   "context": "app.js:889: ? t('기록을 지우거나 기기를 바꿨을 때 이 이름과 비밀번호로 내 자리를 되찾아요. 생일처럼 남이 짐작하기 쉬운 번호는 피해 주세요.')"
+   "context": "app.js:1216: ? t('기록을 지우거나 기기를 바꿨을 때 이 이름과 비밀번호로 내 자리를 되찾아요. 생일처럼 남이 짐작하기 쉬운 번호는 피해 주세요.')"
   },
   {
    "key": "비밀번호를 정할 때 쓴 이름과 비밀번호를 넣으세요. 그때 찜한 자리가 다시 내 자리로 보여요.",
-   "context": "app.js:890: : t('비밀번호를 정할 때 쓴 이름과 비밀번호를 넣으세요. 그때 찜한 자리가 다시 내 자리로 보여요.');"
+   "context": "app.js:1217: : t('비밀번호를 정할 때 쓴 이름과 비밀번호를 넣으세요. 그때 찜한 자리가 다시 내 자리로 보여요.');"
   },
   {
    "key": "비밀번호는 숫자 4자리로 적어 주세요.",
-   "context": "app.js:916: if (!/^\\d{4}$/.test(pin)) return showPinMessage(t('비밀번호는 숫자 4자리로 적어 주세요.')); / 서버(구글 시트) 오류 문구: bad-pin"
+   "context": "app.js:1243: if (!/^\\d{4}$/.test(pin)) return showPinMessage(t('비밀번호는 숫자 4자리로 적어 주세요.')); / 서버(구글 시트) 오류 문구: bad-pin"
   },
   {
    "key": "보내는 중…",
-   "context": "app.js:920: showPinMessage(t('보내는 중…'));"
+   "context": "app.js:1247: showPinMessage(t('보내는 중…'));"
   },
   {
    "key": "이 좌석 예약 시트가 아직 옛 판이라 비밀번호를 쓸 수 없어요. 관리자에게 시트를 새 판으로 배포해 달라고 해 주세요.",
-   "context": "app.js:926: ? t('이 좌석 예약 시트가 아직 옛 판이라 비밀번호를 쓸 수 없어요. 관리자에게 시트를 새 판으로 배포해 달라고 해 주세요.')"
+   "context": "app.js:1253: ? t('이 좌석 예약 시트가 아직 옛 판이라 비밀번호를 쓸 수 없어요. 관리자에게 시트를 새 판으로 배포해 달라고 해 주세요.')"
+  },
+  {
+   "key": "틀린 횟수가 많아요. {n}분 뒤에 다시 해 주세요.",
+   "context": "app.js:1255: ? t('틀린 횟수가 많아요. {n}분 뒤에 다시 해 주세요.', { n: Math.ceil(response.retryAfter / 60) })"
   },
   {
    "key": "되지 않았어요. 다시 해 주세요.",
-   "context": "app.js:927: : tm(response.message) || t('되지 않았어요. 다시 해 주세요.'));"
+   "context": "app.js:1256: : tm(response.message) || t('되지 않았어요. 다시 해 주세요.'));"
   },
   {
    "key": "답을 읽지 못했어요. 다시 해 주세요.",
-   "context": "app.js:931: showPinMessage(t('답을 읽지 못했어요. 다시 해 주세요.'));"
+   "context": "app.js:1260: showPinMessage(t('답을 읽지 못했어요. 다시 해 주세요.'));"
   },
   {
    "key": "같은 이름이 있어서 '{name}'(으)로 정했어요. 되찾을 때도 이 이름과 비밀번호로 적어 주세요.",
-   "context": "app.js:949: ? t(\"같은 이름이 있어서 '{name}'(으)로 정했어요. 되찾을 때도 이 이름과 비밀번호로 적어 주세요.\", { name: store.name })"
+   "context": "app.js:1278: ? t(\"같은 이름이 있어서 '{name}'(으)로 정했어요. 되찾을 때도 이 이름과 비밀번호로 적어 주세요.\", { name: store.name })"
   },
   {
    "key": "비밀번호를 정했어요. 이름과 함께 꼭 기억해 두세요. 이제 자리를 찜하세요!",
-   "context": "app.js:950: : t('비밀번호를 정했어요. 이름과 함께 꼭 기억해 두세요. 이제 자리를 찜하세요!'));"
+   "context": "app.js:1279: : t('비밀번호를 정했어요. 이름과 함께 꼭 기억해 두세요. 이제 자리를 찜하세요!'));"
   },
   {
    "key": "내 자리를 되찾았어요.",
-   "context": "app.js:954: await adoptPerson(response.device, name, t('내 자리를 되찾았어요.'));"
+   "context": "app.js:1283: await adoptPerson(response.device, name, t('내 자리를 되찾았어요.'));"
   },
   {
    "key": "체험 모드에서는 초대 QR 을 만들 수 없어요.",
-   "context": "app.js:965: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 QR 을 만들 수 없어요.') : t('이 연결 주소로는 초대 QR 을 만들 수 없어요.'));"
+   "context": "app.js:1294: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 QR 을 만들 수 없어요.') : t('이 연결 주소로는 초대 QR 을 만들 수 없어요.'));"
   },
   {
    "key": "이 연결 주소로는 초대 QR 을 만들 수 없어요.",
-   "context": "app.js:965: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 QR 을 만들 수 없어요.') : t('이 연결 주소로는 초대 QR 을 만들 수 없어요.'));"
+   "context": "app.js:1294: say(store.conn && store.conn.url === DEMO_URL ? t('체험 모드에서는 초대 QR 을 만들 수 없어요.') : t('이 연결 주소로는 초대 QR 을 만들 수 없어요.'));"
   },
   {
    "key": "QR 그리기를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.",
-   "context": "app.js:969: say(t('QR 그리기를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'));"
+   "context": "app.js:1298: say(t('QR 그리기를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'));"
   },
   {
    "key": "도구를 고르고 칸을 누르거나 끌어서 의자를 그리세요. 장의자는 한 줄로 끌면 한 덩어리가 돼요.",
-   "context": "app.js:995: ? t('도구를 고르고 칸을 누르거나 끌어서 의자를 그리세요. 장의자는 한 줄로 끌면 한 덩어리가 돼요.')"
+   "context": "app.js:1325: ? t('도구를 고르고 칸을 누르거나 끌어서 의자를 그리세요. 장의자는 한 줄로 끌면 한 덩어리가 돼요.')"
   },
   {
    "key": "도구를 고르고 칸을 누르거나 끌어서 고치세요. 다 되면 [저장].",
-   "context": "app.js:996: : t('도구를 고르고 칸을 누르거나 끌어서 고치세요. 다 되면 [저장].'));"
+   "context": "app.js:1326: : t('도구를 고르고 칸을 누르거나 끌어서 고치세요. 다 되면 [저장].'));"
+  },
+  {
+   "key": "이 배치도에는 여기서 고칠 수 없는 자리가 {n}개 있어요. 그대로 저장하면 그 자리와 그 자리의 예약이 지워져요.",
+   "context": "app.js:1330: noticeBox(t('배치도 고치기'), t('이 배치도에는 여기서 고칠 수 없는 자리가 {n}개 있어요. 그대로 저장하면 그 자리와 그 자리의 예약이 지워져요.', { n: draft.dropped }));"
   },
   {
    "key": "배치도 고치기 그만",
-   "context": "app.js:1012: if (draftChanged() && !await confirmBox(t('배치도 고치기 그만'), t('저장하지 않은 고친 내용이 사라져요. 그만할까요?'))) return;"
+   "context": "app.js:1347: if (draftChanged() && !await confirmBox(t('배치도 고치기 그만'), t('저장하지 않은 고친 내용이 사라져요. 그만할까요?'))) return;"
   },
   {
    "key": "저장하지 않은 고친 내용이 사라져요. 그만할까요?",
-   "context": "app.js:1012: if (draftChanged() && !await confirmBox(t('배치도 고치기 그만'), t('저장하지 않은 고친 내용이 사라져요. 그만할까요?'))) return;"
+   "context": "app.js:1347: if (draftChanged() && !await confirmBox(t('배치도 고치기 그만'), t('저장하지 않은 고친 내용이 사라져요. 그만할까요?'))) return;"
   },
   {
    "key": "앞에서 뒤로 지운 자리를 곧은 통로로 바꿨어요.",
-   "context": "app.js:1036: say(t('앞에서 뒤로 지운 자리를 곧은 통로로 바꿨어요.'));"
+   "context": "app.js:1371: say(t('앞에서 뒤로 지운 자리를 곧은 통로로 바꿨어요.'));"
   },
   {
    "key": "판 줄이기",
-   "context": "app.js:1050: if (lost > 0 && !await confirmBox(t('판 줄이기'), t('판 밖으로 나가는 의자 {n}개가 지워져요. 줄일까요?', { n: lost }))) return;"
+   "context": "app.js:1385: if (lost > 0 && !await confirmBox(t('판 줄이기'), t('판 밖으로 나가는 의자 {n}개가 지워져요. 줄일까요?', { n: lost }))) return;"
   },
   {
    "key": "판 밖으로 나가는 의자 {n}개가 지워져요. 줄일까요?",
-   "context": "app.js:1050: if (lost > 0 && !await confirmBox(t('판 줄이기'), t('판 밖으로 나가는 의자 {n}개가 지워져요. 줄일까요?', { n: lost }))) return;"
+   "context": "app.js:1385: if (lost > 0 && !await confirmBox(t('판 줄이기'), t('판 밖으로 나가는 의자 {n}개가 지워져요. 줄일까요?', { n: lost }))) return;"
   },
   {
    "key": "모양 바꾸기",
-   "context": "app.js:1063: if (lost > 0 && !await confirmBox(t('모양 바꾸기'), t('새 모양에 들어가지 않는 의자 {n}개가 지워져요. 바꿀까요?', { n: lost }))) {"
+   "context": "app.js:1398: if (lost > 0 && !await confirmBox(t('모양 바꾸기'), t('새 모양에 들어가지 않는 의자 {n}개가 지워져요. 바꿀까요?', { n: lost }))) {"
   },
   {
    "key": "새 모양에 들어가지 않는 의자 {n}개가 지워져요. 바꿀까요?",
-   "context": "app.js:1063: if (lost > 0 && !await confirmBox(t('모양 바꾸기'), t('새 모양에 들어가지 않는 의자 {n}개가 지워져요. 바꿀까요?', { n: lost }))) {"
+   "context": "app.js:1398: if (lost > 0 && !await confirmBox(t('모양 바꾸기'), t('새 모양에 들어가지 않는 의자 {n}개가 지워져요. 바꿀까요?', { n: lost }))) {"
   },
   {
    "key": "이 좌석 예약 시트가 아직 옛 판이라 통로를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.",
-   "context": "app.js:1075: say(t('이 좌석 예약 시트가 아직 옛 판이라 통로를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
+   "context": "app.js:1410: say(t('이 좌석 예약 시트가 아직 옛 판이라 통로를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
   },
   {
    "key": "통로 자리에 있던 의자 {n}개를 지웠어요.",
-   "context": "app.js:1082: if (lost > 0) say(t('통로 자리에 있던 의자 {n}개를 지웠어요.', { n: lost }));"
+   "context": "app.js:1417: if (lost > 0) say(t('통로 자리에 있던 의자 {n}개를 지웠어요.', { n: lost }));"
   },
   {
    "key": "그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.",
-   "context": "app.js:1087: if (!await confirmBox(t('통로 없애기'), t('그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.'))) return;"
+   "context": "app.js:1422: if (!await confirmBox(t('통로 없애기'), t('그은 통로를 모두 없앨까요? 의자는 남은 자리에 다시 맞춰져요.'))) return;"
   },
   {
    "key": "이 좌석 예약 시트가 아직 옛 판이라 앞뒤 맞추기를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.",
-   "context": "app.js:1096: say(t('이 좌석 예약 시트가 아직 옛 판이라 앞뒤 맞추기를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
+   "context": "app.js:1431: say(t('이 좌석 예약 시트가 아직 옛 판이라 앞뒤 맞추기를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
   },
   {
    "key": "{floor}을 더했어요. 모양을 고르고 의자를 그리세요.",
-   "context": "app.js:1125: say(error || t('{floor}을 더했어요. 모양을 고르고 의자를 그리세요.', { floor: floorLabel(draft.current) }));"
+   "context": "app.js:1460: say(error || t('{floor}을 더했어요. 모양을 고르고 의자를 그리세요.', { floor: floorLabel(draft.current) }));"
   },
   {
    "key": "층 지우기",
-   "context": "app.js:1134: if (!await confirmBox(t('층 지우기'), t('{floor}의 의자 {n}개가 함께 지워져요. 지울까요?', { floor: name, n: draft.currentFloorSeatCount }))) return; / app.js:1136: if (!await confirmBox(t('층 지우기'), t('{floor}에 그린 외벽 · 물건도 함께 지워져요. 지울까요?', { floor: name }))) return;"
+   "context": "app.js:1469: if (!await confirmBox(t('층 지우기'), t('{floor}의 의자 {n}개가 함께 지워져요. 지울까요?', { floor: name, n: draft.currentFloorSeatCount }))) return; / app.js:1471: if (!await confirmBox(t('층 지우기'), t('{floor}에 그린 외벽 · 물건도 함께 지워져요. 지울까요?', { floor: name }))) return;"
   },
   {
    "key": "{floor}의 의자 {n}개가 함께 지워져요. 지울까요?",
-   "context": "app.js:1134: if (!await confirmBox(t('층 지우기'), t('{floor}의 의자 {n}개가 함께 지워져요. 지울까요?', { floor: name, n: draft.currentFloorSeatCount }))) return;"
+   "context": "app.js:1469: if (!await confirmBox(t('층 지우기'), t('{floor}의 의자 {n}개가 함께 지워져요. 지울까요?', { floor: name, n: draft.currentFloorSeatCount }))) return;"
   },
   {
    "key": "{floor}에 그린 외벽 · 물건도 함께 지워져요. 지울까요?",
-   "context": "app.js:1136: if (!await confirmBox(t('층 지우기'), t('{floor}에 그린 외벽 · 물건도 함께 지워져요. 지울까요?', { floor: name }))) return;"
+   "context": "app.js:1471: if (!await confirmBox(t('층 지우기'), t('{floor}에 그린 외벽 · 물건도 함께 지워져요. 지울까요?', { floor: name }))) return;"
   },
   {
    "key": "{floor}을 지웠어요. [저장] 해야 반영돼요.",
-   "context": "app.js:1142: say(t('{floor}을 지웠어요. [저장] 해야 반영돼요.', { floor: name }));"
+   "context": "app.js:1477: say(t('{floor}을 지웠어요. [저장] 해야 반영돼요.', { floor: name }));"
   },
   {
    "key": "이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.",
-   "context": "app.js:1150: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:1455: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:1693: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
+   "context": "app.js:1485: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:1812: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.')); / app.js:2053: say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
   },
   {
    "key": "'{name}' 구역을 더했어요. [구역 옮기기] 로 자리를 잡고 의자를 그리세요.",
-   "context": "app.js:1189: say(error || t(\"'{name}' 구역을 더했어요. [구역 옮기기] 로 자리를 잡고 의자를 그리세요.\", { name: draft.blk.n }));"
+   "context": "app.js:1524: say(error || t(\"'{name}' 구역을 더했어요. [구역 옮기기] 로 자리를 잡고 의자를 그리세요.\", { name: draft.blk.n }));"
   },
   {
    "key": "'{from}' 구역을 좌우로 뒤집어 '{name}' 구역으로 복사했어요.",
-   "context": "app.js:1212: ? t(\"'{from}' 구역을 좌우로 뒤집어 '{name}' 구역으로 복사했어요.\", { from, name: draft.blk.n })"
+   "context": "app.js:1547: ? t(\"'{from}' 구역을 좌우로 뒤집어 '{name}' 구역으로 복사했어요.\", { from, name: draft.blk.n })"
   },
   {
    "key": "'{from}' 구역을 '{name}' 구역으로 복사했어요.",
-   "context": "app.js:1213: : t(\"'{from}' 구역을 '{name}' 구역으로 복사했어요.\", { from, name: draft.blk.n }));"
+   "context": "app.js:1548: : t(\"'{from}' 구역을 '{name}' 구역으로 복사했어요.\", { from, name: draft.blk.n }));"
   },
   {
    "key": "'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?",
-   "context": "app.js:1221: if (block.cells.size > 0 && !await confirmBox(t('구역 지우기'), t(\"'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?\", { name, n: block.cells.size }))) return;"
+   "context": "app.js:1556: if (block.cells.size > 0 && !await confirmBox(t('구역 지우기'), t(\"'{name}' 구역의 의자 {n}개가 함께 지워져요. 지울까요?\", { name, n: block.cells.size }))) return;"
   },
   {
    "key": "'{name}' 구역을 지웠어요. [저장] 해야 반영돼요.",
-   "context": "app.js:1226: say(t(\"'{name}' 구역을 지웠어요. [저장] 해야 반영돼요.\", { name }));"
+   "context": "app.js:1561: say(t(\"'{name}' 구역을 지웠어요. [저장] 해야 반영돼요.\", { name }));"
   },
   {
    "key": "구역 이름은 비울 수 없어요.",
-   "context": "app.js:1244: say(t('구역 이름은 비울 수 없어요.'));"
+   "context": "app.js:1579: say(t('구역 이름은 비울 수 없어요.'));"
   },
   {
    "key": "'{name}' 이름의 구역이 이미 있어요. 다른 이름을 써 주세요.",
-   "context": "app.js:1249: say(t(\"'{name}' 이름의 구역이 이미 있어요. 다른 이름을 써 주세요.\", { name }));"
+   "context": "app.js:1584: say(t(\"'{name}' 이름의 구역이 이미 있어요. 다른 이름을 써 주세요.\", { name }));"
   },
   {
    "key": "+ 구역",
-   "context": "app.js:1310: specs.push({ text: t('+ 구역'), cls: 'ghosty', disabled: busy || draft.blocks.length > MAX_BLOCKS, run: addBlock });"
+   "context": "app.js:1652: specs.push({ text: t('+ 구역'), cls: 'ghosty', disabled: busy || draft.blocks.length > MAX_BLOCKS, run: addBlock });"
   },
   {
    "key": "기본 구역은 제자리에 있어요. 더한 구역만 옮길 수 있어요.",
-   "context": "app.js:1320: say(t('기본 구역은 제자리에 있어요. 더한 구역만 옮길 수 있어요.'));"
+   "context": "app.js:1662: say(t('기본 구역은 제자리에 있어요. 더한 구역만 옮길 수 있어요.'));"
   },
   {
    "key": "도면이 너무 커서 이 브라우저에 담지 못했어요. 다른 층의 도면을 지우거나 더 작은 그림으로 해 주세요.",
-   "context": "app.js:1361: say(t('도면이 너무 커서 이 브라우저에 담지 못했어요. 다른 층의 도면을 지우거나 더 작은 그림으로 해 주세요.'));"
+   "context": "app.js:1710: say(t('도면이 너무 커서 이 브라우저에 담지 못했어요. 다른 층의 도면을 지우거나 더 작은 그림으로 해 주세요.'));"
   },
   {
    "key": "그림을 읽지 못했어요. 사진(JPG · PNG) 파일을 골라 주세요.",
-   "context": "app.js:1420: say(t('그림을 읽지 못했어요. 사진(JPG · PNG) 파일을 골라 주세요.'));"
+   "context": "app.js:1769: say(t('그림을 읽지 못했어요. 사진(JPG · PNG) 파일을 골라 주세요.'));"
   },
   {
    "key": "도면을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.",
-   "context": "app.js:1442: say(t('도면을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));"
+   "context": "app.js:1791: say((recognizeNote ? recognizeNote + ' ' : '') + t('도면을 깔았어요. 끌어서 옮기고 크기를 맞춘 뒤, 그 위에 의자를 따라 그리세요.'));"
+  },
+  {
+   "key": "그림에서 의자를 찾지 못해 도면만 깔았어요.",
+   "context": "app.js:1808: recognizeNote = t('그림에서 의자를 찾지 못해 도면만 깔았어요.');"
   },
   {
    "key": "그림에서 의자 {n}개를 찾았어요. 지금 층의 의자 · 구역 · 외벽 · 물건을 모두 지우고 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.",
-   "context": "app.js:1462: ? t('그림에서 의자 {n}개를 찾았어요. 지금 층의 의자 · 구역 · 외벽 · 물건을 모두 지우고 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.', { n: plan.placed })"
+   "context": "app.js:1819: ? t('그림에서 의자 {n}개를 찾았어요. 지금 층의 의자 · 구역 · 외벽 · 물건을 모두 지우고 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.', { n: plan.placed })"
   },
   {
    "key": "그림에서 의자 {n}개를 찾았어요. 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.",
-   "context": "app.js:1463: : t('그림에서 의자 {n}개를 찾았어요. 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.', { n: plan.placed });"
+   "context": "app.js:1820: : t('그림에서 의자 {n}개를 찾았어요. 그림과 똑같이 그릴까요? [아니요] 를 누르면 도면만 깔아요.', { n: plan.placed });"
   },
   {
    "key": "그림대로 그리기",
-   "context": "app.js:1464: if (!await confirmBox(t('그림대로 그리기'), text)) return false;"
+   "context": "app.js:1821: if (!await confirmBox(t('그림대로 그리기'), text)) return false;"
   },
   {
    "key": "그림대로 의자 {n}개를 그렸어요. 도면과 비교해 보고 다르면 고친 뒤 [저장] 하세요.",
-   "context": "app.js:1474: say(t('그림대로 의자 {n}개를 그렸어요. 도면과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }) +"
+   "context": "app.js:1831: say(t('그림대로 의자 {n}개를 그렸어요. 도면과 비교해 보고 다르면 고친 뒤 [저장] 하세요.', { n: draft.currentFloorSeatCount }) +"
+  },
+  {
+   "key": "그림에서 찾은 의자 {n}개는 옮기지 못했어요. 직접 더해 주세요.",
+   "context": "app.js:1832: (plan.dropped > 0 ? ' ' + t('그림에서 찾은 의자 {n}개는 옮기지 못했어요. 직접 더해 주세요.', { n: plan.dropped }) : '') +"
+  },
+  {
+   "key": "의자가 붙어 있어 한 줄의 의자 수는 어림했어요. 줄마다 확인해 주세요.",
+   "context": "app.js:1833: (plan.approx ? ' ' + t('의자가 붙어 있어 한 줄의 의자 수는 어림했어요. 줄마다 확인해 주세요.') : '') +"
+  },
+  {
+   "key": "도면이 기울어 있어 바로 세워 그렸어요. 밑그림과 조금 어긋날 수 있어요.",
+   "context": "app.js:1834: (Math.abs(plan.tilt || 0) >= 3 ? ' ' + t('도면이 기울어 있어 바로 세워 그렸어요. 밑그림과 조금 어긋날 수 있어요.') : '') +"
   },
   {
    "key": "시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.",
-   "context": "app.js:1475: (lastState && !lastState.canRowH ? ' ' + t('시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.') : ''));"
+   "context": "app.js:1835: (lastState && !lastState.canRowH ? ' ' + t('시트가 옛 판이라 줄 간격은 비슷하게만 맞췄어요. 관리자 사용법의 새 판 배포를 하면 그림과 똑같이 그려요.') : ''));"
   },
   {
    "key": "도면을 숨겼어요. 다시 보려면 [도면 보이기] 를 누르세요.",
-   "context": "app.js:1510: say(off ? t('도면을 숨겼어요. 다시 보려면 [도면 보이기] 를 누르세요.') : t('도면을 다시 보여요.'));"
+   "context": "app.js:1870: say(off ? t('도면을 숨겼어요. 다시 보려면 [도면 보이기] 를 누르세요.') : t('도면을 다시 보여요.'));"
   },
   {
    "key": "도면을 다시 보여요.",
-   "context": "app.js:1510: say(off ? t('도면을 숨겼어요. 다시 보려면 [도면 보이기] 를 누르세요.') : t('도면을 다시 보여요.'));"
+   "context": "app.js:1870: say(off ? t('도면을 숨겼어요. 다시 보려면 [도면 보이기] 를 누르세요.') : t('도면을 다시 보여요.'));"
   },
   {
    "key": "도면을 지웠어요.",
-   "context": "app.js:1519: say(t('도면을 지웠어요.'));"
+   "context": "app.js:1879: say(t('도면을 지웠어요.'));"
   },
   {
    "key": "① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.",
-   "context": "app.js:1543: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')] / app.js:1544: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
+   "context": "app.js:1903: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')] / app.js:1904: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
   },
   {
    "key": "② 첫 줄 가운데쯤 의자를 누르세요.",
-   "context": "app.js:1543: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
+   "context": "app.js:1903: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
   },
   {
    "key": "③ 첫 줄 다른 쪽 끝 의자를 누르세요.",
-   "context": "app.js:1543: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
+   "context": "app.js:1903: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
   },
   {
    "key": "④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.",
-   "context": "app.js:1543: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
+   "context": "app.js:1903: ? [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 가운데쯤 의자를 누르세요.'), t('③ 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('④ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')]"
   },
   {
    "key": "② 첫 줄 다른 쪽 끝 의자를 누르세요.",
-   "context": "app.js:1544: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
+   "context": "app.js:1904: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
   },
   {
    "key": "③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.",
-   "context": "app.js:1544: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
+   "context": "app.js:1904: : [t('① 첫 줄(앞쪽) 한쪽 끝 의자를 누르세요.'), t('② 첫 줄 다른 쪽 끝 의자를 누르세요.'), t('③ 맨 뒷줄 의자 아무거나 누르세요. 한 줄뿐이면 첫 줄 의자를 한 번 더 누르세요.')];"
   },
   {
    "key": "도면에서 센 수와 다르면 고쳐 주세요.",
-   "context": "app.js:1582: ? t('도면에서 센 수와 다르면 고쳐 주세요.')"
+   "context": "app.js:1942: ? t('도면에서 센 수와 다르면 고쳐 주세요.')"
   },
   {
    "key": "도면에서 첫 줄 의자 수와 줄 수를 세어 적어 주세요. 처음 한 번은 이 수로 도면 크기를 의자 간격에 맞춰요.",
-   "context": "app.js:1583: : t('도면에서 첫 줄 의자 수와 줄 수를 세어 적어 주세요. 처음 한 번은 이 수로 도면 크기를 의자 간격에 맞춰요.');"
+   "context": "app.js:1943: : t('도면에서 첫 줄 의자 수와 줄 수를 세어 적어 주세요. 처음 한 번은 이 수로 도면 크기를 의자 간격에 맞춰요.');"
   },
   {
    "key": "'{name}' 구역 바꾸기",
-   "context": "app.js:1589: $('traceThisButton').textContent = t(\"'{name}' 구역 바꾸기\", { name: editorBlockName(draft.block) });"
+   "context": "app.js:1949: $('traceThisButton').textContent = t(\"'{name}' 구역 바꾸기\", { name: editorBlockName(draft.block) });"
   },
   {
    "key": "첫 줄 의자 수는 2~{n}개로 적어 주세요.",
-   "context": "app.js:1607: if (!Number.isInteger(seats) || seats < 2 || seats > MAX_COLS) return showTraceMessage(t('첫 줄 의자 수는 2~{n}개로 적어 주세요.', { n: MAX_COLS }));"
+   "context": "app.js:1967: if (!Number.isInteger(seats) || seats < 2 || seats > MAX_COLS) return showTraceMessage(t('첫 줄 의자 수는 2~{n}개로 적어 주세요.', { n: MAX_COLS }));"
   },
   {
    "key": "줄 수는 1~{n}줄로 적어 주세요.",
-   "context": "app.js:1608: if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return showTraceMessage(t('줄 수는 1~{n}줄로 적어 주세요.', { n: MAX_ROWS }));"
+   "context": "app.js:1968: if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return showTraceMessage(t('줄 수는 1~{n}줄로 적어 주세요.', { n: MAX_ROWS }));"
   },
   {
    "key": "누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.",
-   "context": "app.js:1620: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.')); / app.js:1655: say(t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.'));"
+   "context": "app.js:1980: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.')); / app.js:2015: say(t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.'));"
   },
   {
    "key": "첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.",
-   "context": "app.js:1620: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.'));"
+   "context": "app.js:1980: if (measure.error) say(measure.error === 'flat' ? t('누른 점이 거의 한 줄로 놓였어요. 네모 구역으로 해 보세요.') : t('첫 줄 양 끝을 너무 가깝게 눌렀어요. 다시 눌러 주세요.'));"
   },
   {
    "key": "기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.",
-   "context": "app.js:1628: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.')); / app.js:1662: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.'));"
+   "context": "app.js:1988: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.')); / app.js:2022: say(t('기본 구역은 돌리거나 뒤집을 수 없어요. 첫 줄 왼쪽 끝부터 누르거나 [새 구역으로] 를 골라 주세요.'));"
   },
   {
    "key": "도면 크기를 맞추지 못했어요. 의자 수와 누른 자리를 다시 확인해 주세요.",
-   "context": "app.js:1641: say(t('도면 크기를 맞추지 못했어요. 의자 수와 누른 자리를 다시 확인해 주세요.'));"
+   "context": "app.js:2001: say(t('도면 크기를 맞추지 못했어요. 의자 수와 누른 자리를 다시 확인해 주세요.'));"
   },
   {
    "key": "구역 바꾸기",
-   "context": "app.js:1670: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
+   "context": "app.js:2030: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
   },
   {
    "key": "'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?",
-   "context": "app.js:1670: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
+   "context": "app.js:2030: !await confirmBox(t('구역 바꾸기'), t(\"'{name}' 구역의 의자 {n}개를 지우고 도면대로 새로 깔아요. 할까요?\", { name: editorBlockName(draft.block), n: target.cells.size }))) return;"
   },
   {
    "key": "'{name}' 구역에 의자 {n}개를 깔았어요. 다른 구역도 같은 방법으로 누르세요.",
-   "context": "app.js:1686: say(t(\"'{name}' 구역에 의자 {n}개를 깔았어요. 다른 구역도 같은 방법으로 누르세요.\", { name: editorBlockName(draft.block), n: draft.blk.cells.size }));"
+   "context": "app.js:2046: say(t(\"'{name}' 구역에 의자 {n}개를 깔았어요. 다른 구역도 같은 방법으로 누르세요.\", { name: editorBlockName(draft.block), n: draft.blk.cells.size }));"
   },
   {
    "key": "이름이 없거나 겹치는 구역이 있어요. 구역 이름을 고친 뒤 저장해 주세요.",
-   "context": "app.js:1704: say(t('이름이 없거나 겹치는 구역이 있어요. 구역 이름을 고친 뒤 저장해 주세요.'));"
+   "context": "app.js:2064: say(t('이름이 없거나 겹치는 구역이 있어요. 구역 이름을 고친 뒤 저장해 주세요.'));"
   },
   {
    "key": "의자를 하나 이상 그려 주세요.",
-   "context": "app.js:1710: say(t('의자를 하나 이상 그려 주세요.'));"
+   "context": "app.js:2070: say(t('의자를 하나 이상 그려 주세요.'));"
   },
   {
    "key": "배치도 저장",
-   "context": "app.js:1723: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return; / app.js:1730: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
+   "context": "app.js:2084: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return; / app.js:2091: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
   },
   {
    "key": "지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?",
-   "context": "app.js:1723: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return;"
+   "context": "app.js:2084: if (lost > 0 && !await confirmBox(t('배치도 저장'), t('지우거나 비워 두는 자리에 예약이 {n}개 있어요. 저장하면 그 예약은 취소돼요(기록 탭에 남아요). 저장할까요?', { n: lost }))) return;"
   },
   {
    "key": "이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?",
-   "context": "app.js:1730: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
+   "context": "app.js:2091: !await confirmBox(t('배치도 저장'), t('이 좌석 예약 시트가 옛 판이라 외벽 · 물건은 저장되지 않아요(관리자 사용법의 새 판 배포를 해 주세요). 의자만 저장할까요?'))) return;"
   },
   {
    "key": "배치도 저장하는 중…",
-   "context": "app.js:1734: say(t('배치도 저장하는 중…'));"
+   "context": "app.js:2095: say(t('배치도 저장하는 중…'));"
   },
   {
    "key": "배치도를 저장했어요.",
-   "context": "app.js:1748: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
+   "context": "app.js:2110: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
   },
   {
    "key": "배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.",
-   "context": "app.js:1748: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
+   "context": "app.js:2110: say(lastState && lastState.published ? t('배치도를 저장했어요.') : t('배치도를 저장했어요. 다 됐으면 [공개] 를 켜 주세요.'));"
   },
   {
    "key": "좌석 예약",
-   "context": "app.js:1780: $('roomName').textContent = (state && state.room) || store.conn.room || t('좌석 예약'); / links.js:131: const name = title ? title + ' ' + t('좌석 예약') : t('좌석 예약');"
+   "context": "app.js:2144: $('roomName').textContent = (state && state.room) || store.conn.room || t('좌석 예약'); / links.js:152: const name = title ? title + ' ' + t('좌석 예약') : t('좌석 예약');"
   },
   {
    "key": "{n}% 찼어요",
-   "context": "app.js:1794: $('reservedCount').textContent = open ? t('{n}% 찼어요', { n: percent }) : '';"
+   "context": "app.js:2160: $('reservedCount').textContent = open ? t('{n}% 찼어요', { n: percent }) : '';"
+  },
+  {
+   "key": "연결 안 됨",
+   "context": "app.js:2163: $('statusChip').textContent = { failed: t('연결 안 됨'), loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "불러오는 중",
-   "context": "app.js:1797: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:2163: $('statusChip').textContent = { failed: t('연결 안 됨'), loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "공개 전",
-   "context": "app.js:1797: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:2163: $('statusChip').textContent = { failed: t('연결 안 됨'), loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "예약 중",
-   "context": "app.js:1797: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:2163: $('statusChip').textContent = { failed: t('연결 안 됨'), loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "예약 시간 아님",
-   "context": "app.js:1797: $('statusChip').textContent = { loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
+   "context": "app.js:2163: $('statusChip').textContent = { failed: t('연결 안 됨'), loading: t('불러오는 중'), off: t('공개 전'), on: t('예약 중'), closed: t('예약 시간 아님') }[phase];"
   },
   {
    "key": "배치도에 없는 자리의 내 예약 {n}개 — 관리자가 배치도를 한 번 저장하면 정리돼요",
-   "context": "app.js:1805: const ghostText = t('배치도에 없는 자리의 내 예약 {n}개 — 관리자가 배치도를 한 번 저장하면 정리돼요', { n: ghosts });"
+   "context": "app.js:2171: const ghostText = t('배치도에 없는 자리의 내 예약 {n}개 — 관리자가 배치도를 한 번 저장하면 정리돼요', { n: ghosts });"
+  },
+  {
+   "key": "연결이 끊겨 좌석표가 지금 상태와 다를 수 있어요. [새로 고침] 을 눌러 주세요.",
+   "context": "app.js:2178: ? (state ? t('연결이 끊겨 좌석표가 지금 상태와 다를 수 있어요. [새로 고침] 을 눌러 주세요.') : t('좌석표를 불러오지 못했어요. 인터넷 연결을 확인하고 [새로 고침] 을 눌러 주세요.'))"
+  },
+  {
+   "key": "좌석표를 불러오지 못했어요. 인터넷 연결을 확인하고 [새로 고침] 을 눌러 주세요.",
+   "context": "app.js:2178: ? (state ? t('연결이 끊겨 좌석표가 지금 상태와 다를 수 있어요. [새로 고침] 을 눌러 주세요.') : t('좌석표를 불러오지 못했어요. 인터넷 연결을 확인하고 [새로 고침] 을 눌러 주세요.'))"
   },
   {
    "key": "불러오는 중…",
-   "context": "app.js:1811: $('statusText').textContent = state ? statusText(state) : t('불러오는 중…');"
+   "context": "app.js:2179: : state ? statusText(state) : t('불러오는 중…');"
   },
   {
    "key": "{n}회차",
-   "context": "app.js:1819: $('sessionText').textContent = t('{n}회차', { n: state.session || 1 });"
+   "context": "app.js:2187: $('sessionText').textContent = t('{n}회차', { n: state.session || 1 });"
   },
   {
    "key": "이 기기에서 비밀번호를 정해 뒀어요.",
-   "context": "app.js:1830: $('pinState').textContent = hasPin() ? t('이 기기에서 비밀번호를 정해 뒀어요.') : '';"
+   "context": "app.js:2200: $('pinState').textContent = hasPin() ? t('이 기기에서 비밀번호를 정해 뒀어요.') : '';"
   },
   {
    "key": "넓이",
-   "context": "app.js:1850: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
+   "context": "app.js:2220: $('stageStepLabel').textContent = isArc ? t('넓이') : t('길이');"
   },
   {
    "key": "첫 줄 자리",
-   "context": "app.js:1857: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
+   "context": "app.js:2227: $('colsLabel').textContent = isArc ? t('첫 줄 자리') : t('칸');"
   },
   {
    "key": "도면 바꾸기",
-   "context": "app.js:1869: $('underlayButtonLabel').textContent = under ? t('도면 바꾸기') : t('도면 올리기');"
+   "context": "app.js:2239: $('underlayButtonLabel').textContent = under ? t('도면 바꾸기') : t('도면 올리기');"
   },
   {
    "key": "도면 보이기",
-   "context": "app.js:1873: $('underlayHideLabel').textContent = under && under.off ? t('도면 보이기') : t('도면 숨기기');"
+   "context": "app.js:2243: $('underlayHideLabel').textContent = under && under.off ? t('도면 보이기') : t('도면 숨기기');"
   },
   {
    "key": "{name} 구역",
-   "context": "app.js:1879: const floor = (draft.floorCount > 1 ? floorLabel(draft.current) + ' · ' : '') + (draft.blocks.length > 1 ? t('{name} 구역', { name: editorBlockName(draft.block) }) + ' · ' : '');"
+   "context": "app.js:2249: const floor = (draft.floorCount > 1 ? floorLabel(draft.current) + ' · ' : '') + (draft.blocks.length > 1 ? t('{name} 구역', { name: editorBlockName(draft.block) }) + ' · ' : '');"
   },
   {
    "key": "{rows}줄 · 첫 줄 {cols}자리 · {angle}° · 의자 {n}개",
-   "context": "app.js:1881: ? floor + t('{rows}줄 · 첫 줄 {cols}자리 · {angle}° · 의자 {n}개', { rows: draft.rows, cols: draft.cols, angle: draft.angle, n: draft.seatCount })"
+   "context": "app.js:2251: ? floor + t('{rows}줄 · 첫 줄 {cols}자리 · {angle}° · 의자 {n}개', { rows: draft.rows, cols: draft.cols, angle: draft.angle, n: draft.seatCount })"
   },
   {
    "key": "판 {rows}줄 × {cols}칸 · 의자 {n}개",
-   "context": "app.js:1882: : floor + t('판 {rows}줄 × {cols}칸 · 의자 {n}개', { rows: draft.rows, cols: draft.cols, n: draft.seatCount });"
+   "context": "app.js:2252: : floor + t('판 {rows}줄 × {cols}칸 · 의자 {n}개', { rows: draft.rows, cols: draft.cols, n: draft.seatCount });"
   },
   {
    "key": "먼저 [도면 올리기] 로 그림을 깔아 주세요.",
-   "context": "app.js:1903: say(t('먼저 [도면 올리기] 로 그림을 깔아 주세요.'));"
+   "context": "app.js:2273: say(t('먼저 [도면 올리기] 로 그림을 깔아 주세요.'));"
+  },
+  {
+   "key": "이 좌석 예약 시트가 아직 옛 판이라 지정석을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.",
+   "context": "app.js:2277: say(t('이 좌석 예약 시트가 아직 옛 판이라 지정석을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));"
   },
   {
    "key": "[+ 구역] 으로 구역을 더하면 옮길 수 있어요.",
-   "context": "app.js:1907: say(t('[+ 구역] 으로 구역을 더하면 옮길 수 있어요.'));"
+   "context": "app.js:2281: say(t('[+ 구역] 으로 구역을 더하면 옮길 수 있어요.'));"
   },
   {
    "key": "옮길 구역을 누른 채 끌어요.",
-   "context": "app.js:1915: if (tool === 'move') say(t('옮길 구역을 누른 채 끌어요.'));"
+   "context": "app.js:2289: if (tool === 'move') say(t('옮길 구역을 누른 채 끌어요.'));"
   },
   {
    "key": "도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.",
-   "context": "app.js:1916: if (isTraceTool()) say(t('도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.'));"
+   "context": "app.js:2290: if (isTraceTool()) say(t('도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.'));"
   },
   {
    "key": "그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.",
-   "context": "app.js:1919: say(t('그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.'));"
+   "context": "app.js:2293: say(t('그려 둔 의자 · 물건을 외벽으로 감쌌어요. 동그라미(꼭짓점)를 끌어 모양을 맞추세요. 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.'));"
   },
   {
    "key": "지금 그려 둔 의자 · 물건을 다시 감쌌어요.",
-   "context": "app.js:2068: say(t('지금 그려 둔 의자 · 물건을 다시 감쌌어요.'));"
+   "context": "app.js:2442: say(t('지금 그려 둔 의자 · 물건을 다시 감쌌어요.'));"
   },
   {
    "key": "외벽을 없앴어요. [저장] 해야 반영돼요.",
-   "context": "app.js:2077: say(t('외벽을 없앴어요. [저장] 해야 반영돼요.'));"
+   "context": "app.js:2451: say(t('외벽을 없앴어요. [저장] 해야 반영돼요.'));"
   },
   {
    "key": "+ 층",
-   "context": "app.js:2109: specs.push({ text: t('+ 층'), cls: 'ghosty', run: addFloor });"
+   "context": "app.js:2483: specs.push({ text: t('+ 층'), cls: 'ghosty', run: addFloor });"
   },
   {
    "key": "{floor} 지우기",
-   "context": "app.js:2110: if (draft.floorCount > 1) specs.push({ text: t('{floor} 지우기', { floor: floorLabel(draft.current) }), run: removeFloor });"
+   "context": "app.js:2484: if (draft.floorCount > 1) specs.push({ text: t('{floor} 지우기', { floor: floorLabel(draft.current) }), run: removeFloor });"
   },
   {
    "key": "무대",
-   "context": "app.js:2298: stage.textContent = t('무대');"
+   "context": "app.js:2673: stage.textContent = t('무대');"
   },
   {
    "key": "앉을 수 없는 자리",
-   "context": "app.js:2498: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];"
+   "context": "app.js:2889: const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), designated: t('지정석'), free: t('빈자리') }[seat.state];"
   },
   {
    "key": "장",
-   "context": "app.js:2519: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
+   "context": "app.js:2940: const shortKind = { desk: t('책상'), pew: t('장'), extra: t('보조'), chair: t('의자') };"
   },
   {
    "key": "기본",
-   "context": "app.js:2554: return block.n || (index === 0 ? t('기본') : '?');"
+   "context": "app.js:2975: return block.n || (index === 0 ? t('기본') : '?');"
   },
   {
    "key": "통로는 {n}개까지 그을 수 있어요.",
-   "context": "app.js:2642: say(t('통로는 {n}개까지 그을 수 있어요.', { n: MAX_AISLES }));"
+   "context": "app.js:3063: say(t('통로는 {n}개까지 그을 수 있어요.', { n: MAX_AISLES }));"
   },
   {
    "key": "이 물건 지우기",
-   "context": "app.js:2774: remove.title = t('이 물건 지우기');"
+   "context": "app.js:3195: remove.title = t('이 물건 지우기');"
   },
   {
    "key": "꼭짓점은 {n}개까지예요.",
-   "context": "app.js:2825: say(t('꼭짓점은 {n}개까지예요.', { n: MAX_WALL_POINTS }));"
+   "context": "app.js:3246: say(t('꼭짓점은 {n}개까지예요.', { n: MAX_WALL_POINTS }));"
+  },
+  {
+   "key": "전체 화면 끝내기",
+   "context": "app.js:3398: const label = on ? t('전체 화면 끝내기') : t('전체 화면');"
   },
   {
    "key": "'{name}' 구역을 고쳐요.",
-   "context": "app.js:3081: say(t(\"'{name}' 구역을 고쳐요.\", { name: editorBlockName(other) }));"
+   "context": "app.js:3539: say(t(\"'{name}' 구역을 고쳐요.\", { name: editorBlockName(other) }));"
   },
   {
    "key": "체험자",
-   "context": "app.js:3157: if (!$('nameInput').value.trim()) $('nameInput').value = t('체험자');"
+   "context": "app.js:3620: if (!$('nameInput').value.trim()) $('nameInput').value = t('체험자');"
   },
   {
    "key": "밝은 화면으로",
-   "context": "app.js:3297: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로')); / app.js:3298: $('themeButton').title = dark ? t('밝은 화면으로') : t('어두운 화면으로');"
+   "context": "app.js:3774: $('themeButton').setAttribute('aria-label', dark ? t('밝은 화면으로') : t('어두운 화면으로')); / app.js:3775: $('themeButton').title = dark ? t('밝은 화면으로') : t('어두운 화면으로');"
+  },
+  {
+   "key": "문제가 생겼어요. 페이지를 새로 고쳐 주세요.",
+   "context": "app.js:3876: say(t('문제가 생겼어요. 페이지를 새로 고쳐 주세요.'));"
   },
   {
    "key": "{n}명",
-   "context": "stats.js:129: const people = n => t('{n}명', { n: n.toLocaleString(LANG) });"
+   "context": "stats.js:132: const people = n => t('{n}명', { n: n.toLocaleString(NUM_LOCALE) });"
   },
   {
    "key": "{n}개",
-   "context": "stats.js:130: const sheets = n => t('{n}개', { n: n.toLocaleString(LANG) });"
+   "context": "stats.js:133: const sheets = n => t('{n}개', { n: n.toLocaleString(NUM_LOCALE) });"
   },
   {
    "key": "인터넷에 연결되어 있는지 확인해 주세요.",
-   "context": "api.js:45: if (navigator.onLine === false || reading) return fail('network', t('인터넷에 연결되어 있는지 확인해 주세요.'));"
+   "context": "api.js:45: if (navigator.onLine === false || reading) return fail('network', t('인터넷에 연결되어 있는지 확인해 주세요.')); / api.js:47: return fail('network', t('인터넷에 연결되어 있는지 확인해 주세요.')); // 구글에도 닿지 않으면 배포 문제가 아니라 내 인터넷 문제다"
   },
   {
    "key": "좌석 예약 서버와 연결하지 못했어요. 관리자에게 웹 앱 배포가 살아 있고 액세스 권한이 '모든 사용자' 인지 확인해 달라고 해 주세요.",
-   "context": "api.js:46: if (await reachable(url)) return fail('gone', t('좌석 예약 서버와 연결하지 못했어요. 관리자에게 웹 앱 배포가 살아 있고 액세스 권한이 \\'모든 사용자\\' 인지 확인해 달라고 해 주세요.')); / api.js:47: return fail('network', t('좌석 예약 서버와 연결하지 못했어요. 관리자에게 웹 앱 배포가 살아 있고 액세스 권한이 \\'모든 사용자\\' 인지 확인해 달라고 해 주세요.'));"
+   "context": "api.js:46: if (await reachable(url)) return fail('gone', t('좌석 예약 서버와 연결하지 못했어요. 관리자에게 웹 앱 배포가 살아 있고 액세스 권한이 \\'모든 사용자\\' 인지 확인해 달라고 해 주세요.'));"
   },
   {
    "key": "좌석 예약 서버를 찾지 못했어요(404). 관리자에게 연결 코드가 맞는지 확인해 달라고 해 주세요.",
@@ -1358,7 +1562,7 @@
   },
   {
    "key": "지금 예약하는 분이 많아요. 잠시 뒤 다시 해 주세요.",
-   "context": "api.js:56: if (code === 429) return fail('server', t('지금 예약하는 분이 많아요. 잠시 뒤 다시 해 주세요.'));"
+   "context": "api.js:56: if (code === 429) return fail('server', t('지금 예약하는 분이 많아요. 잠시 뒤 다시 해 주세요.')); / api.js:65: return fail('busy', t('지금 예약하는 분이 많아요. 잠시 뒤 다시 해 주세요.'));"
   },
   {
    "key": "좌석 예약 서버에 문제가 생겼어요({code}). 잠시 뒤 다시 해 주세요.",
@@ -1370,51 +1574,59 @@
   },
   {
    "key": "좌석 예약 서버가 올바른 답을 주지 않았어요. 웹 앱 액세스 권한이 '모든 사용자' 인지 확인해 주세요.",
-   "context": "api.js:61: return fail('bad-response', t('좌석 예약 서버가 올바른 답을 주지 않았어요. 웹 앱 액세스 권한이 \\'모든 사용자\\' 인지 확인해 주세요.'));"
+   "context": "api.js:63: return fail('bad-response', t('좌석 예약 서버가 올바른 답을 주지 않았어요. 웹 앱 액세스 권한이 \\'모든 사용자\\' 인지 확인해 주세요.'));"
   },
   {
    "key": "요청이 받아들여지지 않았어요.",
-   "context": "api.js:66: if (!parsed.ok && !parsed.message) parsed.message = t('요청이 받아들여지지 않았어요.');"
+   "context": "api.js:70: if (!parsed.ok && !parsed.message) parsed.message = t('요청이 받아들여지지 않았어요.');"
   },
   {
    "key": "답을 읽지 못했어요.",
-   "context": "api.js:69: return fail('bad-response', t('답을 읽지 못했어요.')); / api.js:150: if (full.layoutSame) return fail('bad-response', t('답을 읽지 못했어요.'));"
+   "context": "api.js:73: return fail('bad-response', t('답을 읽지 못했어요.')); / api.js:100: return fail('bad-response', t('답을 읽지 못했어요.')); / api.js:170: if (full.layoutSame) return fail('bad-response', t('답을 읽지 못했어요.'));"
+  },
+  {
+   "key": "{room} 관리자 초대",
+   "context": "links.js:72: const name = title ? t('{room} 관리자 초대', { room: title }) : t('관리자 초대');"
   },
   {
    "key": "확인 번호: {code} — 화면에 보이는 번호가 이것과 다르면 연결하지 마세요.",
-   "context": "links.js:132: const check = fingerprint ? t('확인 번호: {code} — 화면에 보이는 번호가 이것과 다르면 연결하지 마세요.', { code: fingerprint }) + '\\n' : '';"
+   "context": "links.js:73: const check = fingerprint ? t('확인 번호: {code} — 화면에 보이는 번호가 이것과 다르면 연결하지 마세요.', { code: fingerprint }) + '\\n' : ''; / links.js:153: const check = fingerprint ? t('확인 번호: {code} — 화면에 보이는 번호가 이것과 다르면 연결하지 마세요.', { code: fingerprint }) + '\\n' : '';"
+  },
+  {
+   "key": "이 링크는 한 사람만 7일 안에 한 번 쓸 수 있어요. 링크를 누르고 이름을 적은 뒤 [연결] 을 누르면 관리자가 돼요. 다른 사람에게 넘기지 마세요.",
+   "context": "links.js:74: return `[${name}]\\n${t('이 링크는 한 사람만 7일 안에 한 번 쓸 수 있어요. 링크를 누르고 이름을 적은 뒤 [연결] 을 누르면 관리자가 돼요. 다른 사람에게 넘기지 마세요.')}\\n${check}${link}`;"
   },
   {
    "key": "아래 링크를 눌러 이름을 적고 [연결] 을 누른 뒤, 빈자리를 찜하세요!",
-   "context": "links.js:133: return `[${name}]\\n${t('아래 링크를 눌러 이름을 적고 [연결] 을 누른 뒤, 빈자리를 찜하세요!')}\\n${check}${link}`;"
+   "context": "links.js:154: return `[${name}]\\n${t('아래 링크를 눌러 이름을 적고 [연결] 을 누른 뒤, 빈자리를 찜하세요!')}\\n${check}${link}`;"
   },
   {
    "key": "구역은 한 층에 {n}개까지 만들 수 있어요.",
-   "context": "geometry.js:564: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:576: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:601: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });"
+   "context": "geometry.js:691: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:703: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 }); / geometry.js:734: if (this.cur.blocks.length >= MAX_BLOCKS) return t('구역은 한 층에 {n}개까지 만들 수 있어요.', { n: MAX_BLOCKS + 1 });"
   },
   {
    "key": "구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.",
-   "context": "geometry.js:566: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:578: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:602: if (!this.nextBlockId()) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
+   "context": "geometry.js:693: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:705: if (!b) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.'); / geometry.js:735: if (!this.nextBlockId()) return t('구역을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
   },
   {
    "key": "좌석은 {n}개까지 만들 수 있어요.",
-   "context": "geometry.js:579: if (this.seatCount + source.cells.size > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:608: if (others + count > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:844: if (this.seatCount + added > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });"
+   "context": "geometry.js:706: if (this.seatCount + source.cells.size > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:741: if (others + count > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS }); / geometry.js:985: if (this.seatCount + added > MAX_SEATS) return t('좌석은 {n}개까지 만들 수 있어요.', { n: MAX_SEATS });"
   },
   {
    "key": "층은 {n}개까지 만들 수 있어요.",
-   "context": "geometry.js:719: if (this.floors.length >= MAX_FLOORS) return t('층은 {n}개까지 만들 수 있어요.', { n: MAX_FLOORS });"
+   "context": "geometry.js:852: if (this.floors.length >= MAX_FLOORS) return t('층은 {n}개까지 만들 수 있어요.', { n: MAX_FLOORS });"
   },
   {
    "key": "층을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.",
-   "context": "geometry.js:722: if (id > MAX_FLOOR_ID) return t('층을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
+   "context": "geometry.js:855: if (id > MAX_FLOOR_ID) return t('층을 너무 여러 번 지웠다 더했어요. 한 번 저장한 뒤 다시 더해 주세요.');"
   },
   {
    "key": "물건은 {n}개까지 놓을 수 있어요.",
-   "context": "geometry.js:806: if (this.itemCount >= MAX_ITEMS) return t('물건은 {n}개까지 놓을 수 있어요.', { n: MAX_ITEMS });"
+   "context": "geometry.js:932: if (this.itemCount >= MAX_ITEMS) return t('물건은 {n}개까지 놓을 수 있어요.', { n: MAX_ITEMS });"
   },
   {
    "key": "찜콩 체험관 (demo)",
-   "context": "demo.js:64: room: t('찜콩 체험관 (demo)'),"
+   "context": "demo.js:75: room: t('찜콩 체험관 (demo)'),"
   },
   {
    "key": "같은 이름이 너무 많아요. 이름을 조금 다르게 적어 주세요.",
@@ -1481,6 +1693,30 @@
    "context": "서버(구글 시트) 오류 문구: bad-request, id = 좌석 ID"
   },
   {
+   "key": "그 사이 다른 관리자가 배치도를 고쳤습니다. 새로 불러온 뒤 다시 고쳐 주세요.",
+   "context": "서버(구글 시트) 오류 문구: stale"
+  },
+  {
+   "key": "구역은 한 층에 {n}개까지 만들 수 있습니다.",
+   "context": "서버(구글 시트) 오류 문구: too-many, n = 숫자"
+  },
+  {
+   "key": "구역을 읽지 못했습니다.",
+   "context": "서버(구글 시트) 오류 문구: bad-request"
+  },
+  {
+   "key": "이 관리자 초대 링크는 이미 쓰였거나 기한이 지났어요. 시트 주인 관리자에게 새 링크를 받아 주세요.",
+   "context": "서버(구글 시트) 오류 문구: invite-used"
+  },
+  {
+   "key": "관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.",
+   "context": "서버(구글 시트) 오류 문구: not-owner"
+  },
+  {
+   "key": "함께 관리하는 사람은 {n}명까지예요. 안 쓰는 관리자를 먼저 빼 주세요.",
+   "context": "서버(구글 시트) 오류 문구: too-many, n = 숫자"
+  },
+  {
    "key": "없는 층의 자리가 있습니다: {id}",
    "context": "서버(구글 시트) 오류 문구: bad-request, id = 좌석 ID"
   },
@@ -1511,6 +1747,10 @@
   {
    "key": "비워 둔 자리라 예약할 수 없어요.",
    "context": "서버(구글 시트) 오류 문구: blocked"
+  },
+  {
+   "key": "지정석만 이름으로 예약할 수 있어요.",
+   "context": "서버(구글 시트) 오류 문구: not-designated"
   },
   {
    "key": "배치도가 바뀌었어요. 좌석표를 새로 불러올게요.",
@@ -1547,75 +1787,7 @@
   {
    "key": "찜콩 사용법",
    "context": "사용법 페이지 브라우저 탭 제목"
-  },
-  {
-   "key": "이 브라우저는 기록을 저장하지 못해요. 창을 닫으면 찜한 자리가 내 자리로 보이지 않을 수 있으니 비밀번호를 꼭 정해 두세요.",
-   "context": "app.js: 브라우저 저장소가 막혔을 때 유저에게 한 번 띄우는 알림 창 본문"
-  },
-  {
-   "key": "이 링크는 자리 주인만 갖고 있어야 해요. 내가 직접 만들어 둔 내 자리 링크가 맞나요? 남이 보내 준 링크라면 [아니요] 를 누르세요. 보낸 사람이 내 자리를 바꾸거나 취소할 수 있어요.",
-   "context": "app.js: 내 자리 링크로 들어왔을 때 확인 창 본문. [아니요] 는 확인 창 단추 이름(기존 키 \"아니요\"의 번역과 똑같이)"
-  },
-  {
-   "key": "자리 옮기기",
-   "context": "app.js: 확인 창 제목"
-  },
-  {
-   "key": "{from} 자리를 {seat} 로 옮길까요?",
-   "context": "app.js: 확인 창 본문. {from} {seat} 은 좌석 이름(A5 등)"
-  },
-  {
-   "key": "연결 안 됨",
-   "context": "app.js: 상단 상태 칩(아주 짧게). 서버에서 좌석표를 불러오지 못하는 상태"
-  },
-  {
-   "key": "연결이 끊겨 좌석표가 지금 상태와 다를 수 있어요. [새로 고침] 을 눌러 주세요.",
-   "context": "app.js: 안내 글. [새로 고침] 은 상단 단추 이름(기존 키 \"새로 고침\"의 번역과 똑같이)"
-  },
-  {
-   "key": "좌석표를 불러오지 못했어요. 인터넷 연결을 확인하고 [새로 고침] 을 눌러 주세요.",
-   "context": "app.js: 안내 글. [새로 고침] 은 상단 단추 이름"
-  },
-  {
-   "key": "문제가 생겼어요. 페이지를 새로 고쳐 주세요.",
-   "context": "app.js: 예상 못 한 오류 알림"
-  },
-  {
-   "key": "이 배치도에는 여기서 고칠 수 없는 자리가 {n}개 있어요. 그대로 저장하면 그 자리와 그 자리의 예약이 지워져요.",
-   "context": "app.js: 관리자가 배치도 고치기를 시작할 때 알림 창 본문"
-  },
-  {
-   "key": "틀린 횟수가 많아요. {n}분 뒤에 다시 해 주세요.",
-   "context": "app.js: 비밀번호를 여러 번 틀렸을 때. 기존 키 \"틀린 횟수가 많아요. 10분 뒤에 다시 해 주세요.\" 와 같은 말투로"
-  },
-  {
-   "key": "그림에서 의자를 찾지 못해 도면만 깔았어요.",
-   "context": "app.js: 관리자가 도면 그림을 올렸는데 의자를 인식하지 못했을 때. \"도면\"은 기존 번역어(floor plan 뜻)와 똑같이"
-  },
-  {
-   "key": "그림에서 찾은 의자 {n}개는 옮기지 못했어요. 직접 더해 주세요.",
-   "context": "app.js: 도면 인식 뒤 일부 의자를 배치도에 못 옮겼을 때"
-  },
-  {
-   "key": "의자가 붙어 있어 한 줄의 의자 수는 어림했어요. 줄마다 확인해 주세요.",
-   "context": "app.js: 도면 인식 뒤 안내"
-  },
-  {
-   "key": "도면이 기울어 있어 바로 세워 그렸어요. 밑그림과 조금 어긋날 수 있어요.",
-   "context": "app.js: 도면 인식 뒤 안내. 밑그림 = 깔아 둔 도면 그림"
-  },
-  {
-   "key": "그 사이 다른 관리자가 배치도를 고쳤습니다. 새로 불러온 뒤 다시 고쳐 주세요.",
-   "context": "서버(구글 시트) 오류 문구: 배치도 저장이 거절됨"
-  },
-  {
-   "key": "구역은 한 층에 {n}개까지 만들 수 있습니다.",
-   "context": "서버(구글 시트) 오류 문구. 기존 키 \"구역은 한 층에 {n}개까지 만들 수 있어요.\" 와 같은 번역을 써도 됨"
-  },
-  {
-   "key": "구역을 읽지 못했습니다.",
-   "context": "서버(구글 시트) 오류 문구: 구역 정보가 잘못됨"
   }
  ],
- "guide": "<a class=\"back\" href=\"./\">← 찜콩으로</a>\n  <h1>찜콩 사용법</h1>\n  <p>찜콩은 초청한 분이 앉을 강의실 자리를 <strong>미리 찜해 두는</strong> 웹페이지예요. 앱을 깔 필요 없이 휴대폰 · PC 브라우저에서 바로 돼요.</p>\n\n  <nav class=\"toc\" aria-label=\"목차\">\n    <strong>목차</strong>\n    <ul>\n      <li><a href=\"#member\">유저용 — 자리 찜하기</a></li>\n      <li><a href=\"#admin\">관리자용 — 좌석 예약 열기</a></li>\n    </ul>\n  </nav>\n\n  <!-- ───────────── 유저용 ───────────── -->\n  <h2 id=\"member\">유저용 — 자리 찜하기</h2>\n\n  <h3>한눈에 보기</h3>\n  <ul>\n    <li>관리자가 단체방에 올린 <strong>찜콩 초대 링크</strong>를 누르면 시작돼요.</li>\n    <li><strong>빈자리를 누르면</strong> 내 자리가 돼요.</li>\n    <li><strong>내 자리를 다시 누르면</strong> 취소돼요.</li>\n    <li>좌석표는 <strong>20초마다</strong> 저절로 새로 고쳐져요.</li>\n  </ul>\n\n  <h3>처음 연결하기</h3>\n  <ol>\n    <li>단체방에 올라온 <strong>찜콩 초대 링크</strong>를 누르세요. 초대 QR 이면 휴대폰 카메라로 찍으세요.</li>\n    <li>찜콩이 열리고 연결 코드가 저절로 들어가 있어요.</li>\n    <li><strong>내 이름</strong> 칸에 이름을 적으세요. 좌석표에 이 이름이 보여요.</li>\n    <li>연결 코드 아래 <strong>확인 번호</strong>(8자리)가 관리자 <strong>공지</strong>의 번호와 같은지 보세요.</li>\n    <li>같으면 <strong>[연결]</strong>을 누르세요. 이어서 나오는 '내 자리 지키기' 화면에서 비밀번호 정하기나 내 자리 링크 보내기 중 하나를 하면 좌석표가 보여요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>확인 번호가 다르면 연결하지 마세요</strong>\n    가짜 링크일 수 있어요. 관리자에게 먼저 물어보세요.\n  </div>\n  <p>연결은 한 번이면 돼요. 같은 기기 · 같은 브라우저로 다시 오면 바로 좌석표가 보여요.</p>\n\n  <h3>자리 찜하기 · 옮기기 · 취소</h3>\n  <ol>\n    <li><strong>빈자리</strong>를 누르면 바로 찜돼요. 내 자리는 초록색으로 바뀌고, 위쪽 <strong>내 자리</strong> 칸에 A5 처럼 자리 이름이 보여요.</li>\n    <li>다른 <strong>빈자리</strong>를 누르면 옮길지 물어요. 네를 누르면 그리로 <strong>옮겨져요</strong>(한 사람 한 자리일 때).</li>\n    <li><strong>내 자리(초록색)</strong>를 다시 누르면 취소할지 물어요. <strong>네</strong>를 누르면 취소돼요.</li>\n  </ol>\n  <ul class=\"sub\">\n    <li>이름 칸이 비어 있으면 찜이 안 돼요. 이름부터 적어 주세요.</li>\n    <li>관리자가 한 사람이 여러 자리(가족 몫)를 잡게 해 두었으면, 옮기지 않고 <strong>한 자리 더</strong> 잡혀요. 몇 자리까지인지는 안내 글(휴대폰은 좌석표 바로 위, PC 는 오른쪽 '내 정보' 칸)에 나와요.</li>\n    <li>강의실이 2층 이상이면 위쪽 <strong>1층 · 2층</strong> 단추로 층을 바꿔 보세요.</li>\n  </ul>\n\n  <h3>좌석표 읽기</h3>\n  <ul>\n    <li><strong>빈자리</strong>: 눌러서 찜할 수 있어요.</li>\n    <li><strong>내 자리</strong>: 초록색이에요.</li>\n    <li><strong>예약됨</strong>: 다른 분 자리예요. 관리자가 켜 두면 이름도 보여요.</li>\n    <li><strong>앉을 수 없음(×)</strong>: 관리자가 막아 둔 자리예요.</li>\n    <li><strong>책상 의자</strong>는 위쪽 변이 굵고, <strong>보조 의자</strong>는 주황 테두리예요. <strong>장의자</strong>는 붙은 긴 의자로, 한 칸이 한 사람 자리예요.</li>\n    <li>부채꼴 · 원형 강의실은 무대에 가까운 줄부터 A, B, … 예요.</li>\n  </ul>\n\n  <h3>이렇게 보이면</h3>\n  <ul>\n    <li><strong>\"그 사이 다른 분이 먼저 잡았어요\"</strong>: 다른 자리를 골라 주세요.</li>\n    <li><strong>\"아직 예약을 받지 않아요\"</strong>: 관리자가 아직 열지 않았어요. 열리면 저절로 보여요.</li>\n    <li><strong>\"○○부터 예약할 수 있어요\" · \"예약이 마감됐어요\"</strong>: 정해진 예약 시간이 아니에요.</li>\n    <li><strong>\"인터넷에 연결되어 있는지 확인해 주세요\"</strong>: 와이파이나 데이터를 켜 주세요.</li>\n  </ul>\n\n  <div class=\"warn\">\n    <strong>브라우저 기록을 지우거나 기기를 바꾸면</strong>\n    \"나\"는 그 브라우저에만 기억돼요. 그래서 처음 연결하면 좌석표보다 먼저 <b>[내 자리 지키기]</b> 화면이 나와요. 거기서 둘 중 하나를 해 두세요(나중에 좌석표 화면의 '내 자리 지키기' 칸에서도 할 수 있어요).\n    <ul>\n      <li><b>내 자리 링크 보내기</b>: 카톡 '나와의 채팅'이나 메모에 보내 두세요. 어느 기기에서든 그 링크를 누르면 내 자리로 들어가요. 남에게 보내지 마세요.</li>\n      <li><b>비밀번호 정하기</b>: 이름과 숫자 4자리를 정해 두면, 새 기기에서 초대 링크로 연결한 뒤 <b>[내 자리 되찾기]</b> 로 돌아올 수 있어요.</li>\n    </ul>\n    둘 다 안 해 뒀다면 관리자에게 그 자리를 취소해 달라고 한 뒤 다시 찜해 주세요.\n  </div>\n\n  <div class=\"note\">\n    <strong>개인정보</strong>\n    예약 기록과 이름은 관리자의 구글 시트에만 저장돼요. 찜콩은 이름 없이 몇 명이 썼는지 숫자만 세요.\n  </div>\n\n  <!-- ───────────── 관리자용 ───────────── -->\n  <h2 id=\"admin\">관리자용 — 좌석 예약 열기</h2>\n  <p>구글 시트 하나로 좌석 예약을 받아요. 시트 · 예약 기록 · 이름은 모두 <strong>관리자의 구글 드라이브에만</strong> 있어요. 처음 준비는 PC 에서 한 번, 10분쯤 걸려요.</p>\n\n  <h3>① 시트 복사하고 처음 설정</h3>\n  <ol>\n    <li>구글 계정으로 로그인한 PC 브라우저에서 <a href=\"https://docs.google.com/spreadsheets/d/1qVZ3K_eEbeQo93u29RSlG7cqdCcTn0BaObz9WkMTUT8/copy\" target=\"_blank\" rel=\"noopener\">템플릿 시트 사본 만들기</a>를 여세요.</li>\n    <li><strong>[사본 만들기]</strong>를 누르세요. 내 드라이브에 시트가 생겨요.</li>\n    <li>사본 시트가 열리면 잠시 기다리거나 새로 고치세요. 위 메뉴 끝에 <strong>[좌석 예약]</strong>이 생겨요.</li>\n    <li><strong>[좌석 예약] → [1. 처음 설정 시작]</strong>을 누르세요.</li>\n    <li>\"승인 필요\" 창에서 <strong>[확인]</strong> → 계정 고르기. 팝업이 막히면 주소창 오른쪽에서 허용해 주세요.</li>\n    <li>\"Google에서 확인하지 않은 앱\" 경고가 나오면 <strong>[고급]</strong> → 맨 아래 <strong>\"…(으)로 이동(안전하지 않음)\"</strong>을 누르세요. 개발자는 관리자 자신이에요. 내 시트를 내 스크립트가 고치는 거라 안전해요.</li>\n    <li>권한 화면에서 <strong>\"모두 선택\"</strong>에 체크하고 <strong>[계속]</strong>을 누르세요.</li>\n    <li>\"좌석 예약 처음 설정\" 창에 <strong>강의실 이름</strong>을 넣고 [확인]. 탭 5개(설정 · 좌석 · 예약 · 지난 예약 · 기록)가 생겨요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>가장 막히기 쉬운 곳 — \"모두 선택\"</strong>\n    권한 화면의 체크 상자는 <strong>처음엔 비어 있어요.</strong> 체크하지 않고 계속을 누르면 나중에 찜콩 연결이 안 돼요. 꼭 \"모두 선택\"(Select all)을 누르세요. 단추가 아래에 있어 화면을 내려야 보일 수 있어요.\n  </div>\n\n  <h3>② 웹 앱 만들기(배포)</h3>\n  <ol>\n    <li>시트 위 메뉴 <strong>[확장 프로그램] → [Apps Script]</strong>. 코드는 건드리지 않아요.</li>\n    <li>오른쪽 위 <strong>[배포] → [새 배포]</strong>.</li>\n    <li>\"유형 선택\" 옆 톱니바퀴 → <strong>[웹 앱]</strong>.</li>\n    <li>실행: <strong>나</strong> · 액세스 권한: <strong>모든 사용자</strong> → <strong>[배포]</strong>.</li>\n    <li>\"액세스 승인\"이 나오면 ①과 같은 순서로 한 번 더 허락하세요(<strong>모두 선택</strong> 잊지 마세요).</li>\n    <li><strong>웹 앱 URL</strong> 아래 <strong>[복사]</strong> → [완료].</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>액세스는 그냥 \"모든 사용자\"</strong>\n    \"Google 계정이 있는 모든 사용자\"를 고르면 유저가 연결되지 않아요.\n  </div>\n\n  <h3>③ 찜콩에 관리자로 연결</h3>\n  <ol>\n    <li>시트로 돌아와 <strong>[좌석 예약] → [2. 연결 QR 보기]</strong>.</li>\n    <li>처음 한 번 웹 앱 주소를 물어요. 복사한 주소(<code>https://script.google.com/macros/s/…/exec</code>)를 붙여 넣으세요.</li>\n    <li>오른쪽 <strong>관리자용</strong> QR 아래 글(<code>…/exec#admin=…</code>)을 복사하세요.</li>\n    <li>찜콩 첫 화면에서 이름을 적고, <strong>연결 코드</strong> 칸에 붙여 넣은 뒤 <strong>[연결]</strong>.</li>\n    <li>강의실 이름 옆에 <strong>관리자</strong> 표시가 보이면 돼요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>관리자 글은 남에게 보여 주지 마세요</strong>\n    받은 사람은 배치도를 고치고 예약을 지울 수 있어요. 새어 나갔으면 시트 메뉴 <strong>[좌석 예약] → [관리자 키 새로 만들기]</strong>를 누르고, 새 관리자 글로 다시 연결하세요. 유저 초대 링크는 그대로 써도 돼요.\n  </div>\n\n  <h3>④ 배치도 그리기</h3>\n  <ol>\n    <li><strong>[배치도 고치기]</strong>를 누르세요.</li>\n    <li>도구를 고르고 칸을 <strong>누르거나 끌어</strong> 칠하세요.\n      <ul>\n        <li><strong>1인 의자 · 책상 의자 · 장의자 · 보조 의자</strong>: 그 의자를 놓아요. 장의자는 한 줄로 끌면 긴 의자 하나가 돼요.</li>\n        <li><strong>앉을 수 없음</strong>: 자리는 두되 찜은 못 하게 막아요(×). 다시 칠하면 풀려요.</li>\n        <li><strong>통로(지우기)</strong>: 의자를 없애요.</li>\n      </ul>\n    </li>\n    <li>의자 · 물건을 다 놓은 뒤 <strong>외벽</strong>을 누르면 그것들과 맨 앞의 <strong>강단</strong>까지 감싸는 외벽이 저절로 생겨요(<strong>[다시 감싸기]</strong>로 언제든 다시). 꼭짓점(동그라미)을 끌어 옮기고, 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.\n      꼭짓점을 두 번 누르면 지워져요. 세모 · 오각형 · ㄱ자 같은 강의실도 그릴 수 있어요.</li>\n    <li><strong>강대상 · 출입문 · 창문 · 에어컨 · TV · 스피커 · 기둥</strong>은 고른 뒤 빈 곳을 누르면 놓여요. 끌어서 옮기고,\n      출입문 · 창문 · TV · 에어컨은 외벽 가까이 가면 벽에 착 붙어요. 고른 물건의 빨간 ×로 지워요.\n      <ul>\n        <li>의자 칸과 상관없이 어디든 놓을 수 있어요.</li>\n      </ul>\n    </li>\n    <li>모양을 고르세요. <strong>네모 · 부채꼴 · 원형</strong>. 부채꼴 · 원형은 각도를 <strong>15°씩</strong> 늘리고 줄여요.</li>\n    <li>줄 · 칸 단추로 판을 늘리고 줄이세요.</li>\n    <li>2층 이상이면 <strong>+ 층</strong>으로 층을 더하세요(최대 9층). 층마다 모양을 따로 고를 수 있어요.</li>\n    <li>공연장처럼 한 층에 좌석 덩어리가 여럿이면 <strong>+ 구역</strong>으로 구역을 더하세요(한 층에 17개까지). 구역마다 모양 · 줄 · 칸을 따로 정해요.\n      <ul>\n        <li><strong>구역 옮기기</strong>로 끌어 자리를 잡고, <strong>돌리기</strong> · <strong>좌우 뒤집기</strong>로 방향을 맞춰요.</li>\n        <li><strong>복사</strong>는 같은 구역을 하나 더, <strong>뒤집어 복사</strong>는 무대 가운데를 기준으로 반대편에 좌우가 뒤집힌 구역을 만들어요.</li>\n        <li>자리 이름은 구역이 달라도 <strong>줄 글자가 이어져요</strong>. 기본 구역이 L줄에서 끝나면 다음 구역은 <strong>M1</strong>부터예요(구역을 만든 차례대로). 구역 <strong>이름</strong>(3자까지)은 고칠 때 구별하는 이름이라 유저 화면에는 나오지 않아요.</li>\n        <li>다른 구역의 칸을 누르면 그 구역을 고쳐요. 처음 있던 <strong>기본</strong> 구역은 옮기지 않아요.</li>\n      </ul>\n    </li>\n    <li>공연장 좌석표 그림이 있으면 <strong>도면 올리기</strong>로 깔고 그 위에 따라 그리세요. 크기 · 진하기를 맞추고 <strong>도면 옮기기</strong>로 끌어요. 도면은 이 브라우저에만 남고 유저에게는 보이지 않아요.\n      <ul>\n        <li><strong>그림대로 그리기</strong>: 도면을 올리면 찜콩이 그림 속 의자를 찾아 똑같이 그릴지 물어요. [네] 를 누르면 지금 층을 비우고 그림대로 구역 · 의자를 깔아요(부채꼴 · 원형은 줄마다 구역이 하나씩 생겨요). 글자 · 무대는 그리지 않으니 도면과 비교해 다른 곳만 고치세요.</li>\n        <li><strong>네모 구역 따라 만들기</strong>: 도면에서 첫 줄 양 끝 의자 → 맨 뒷줄 의자 하나, 차례로 세 번 누르고 첫 줄 의자 수 · 줄 수를 적으면 그 자리에 구역이 생기고 의자가 깔려요.</li>\n        <li><strong>부채꼴 구역 따라 만들기</strong>: 첫 줄 한쪽 끝 → 첫 줄 가운데쯤 → 첫 줄 다른 쪽 끝 → 맨 뒷줄 의자 하나, 네 번 눌러요.</li>\n        <li>처음 한 번은 적은 의자 수로 도면 크기를 의자 간격에 맞춰요. 그다음부터는 수를 미리 세어 채워 주니 맞는지만 보세요.</li>\n        <li>찜콩의 줄 간격은 정해져 있어서, 도면의 줄 간격이 넓으면 첫 줄은 도면에 맞고 뒷줄은 조금 앞으로 당겨져요. 자리 수와 모양은 그대로예요.</li>\n      </ul>\n    </li>\n    <li>다 그렸으면 <strong>[저장]</strong>. 그만두려면 [그만].</li>\n  </ol>\n  <ul class=\"sub\">\n    <li>의자는 모든 층을 합해 <strong>2000석</strong>까지예요.</li>\n    <li>이름표(A1, A2, …)는 저장할 때 저절로 붙어요.</li>\n    <li>구역은 새 판 시트에서만 저장돼요. 옛 판이면 [+ 구역]을 누를 때 알려 줘요.</li>\n    <li>외벽 · 물건은 새 판 시트에서만 저장돼요. 옛 판이면 저장 전에 알려 줘요(위 ②의 [새 버전] 배포).</li>\n    <li>예약이 있는 자리를 지우면 저장 전에 알려 줘요. 남은 자리의 예약은 그대로예요.</li>\n  </ul>\n\n  <h3>⑤ 예약 받기</h3>\n  <ol>\n    <li><strong>[공개]</strong>를 켜세요. 그래야 유저에게 좌석표가 보여요.</li>\n    <li><strong>[초대 링크 복사]</strong> 또는 <strong>[초대 QR]</strong>로 단체방에 나눠 주세요.</li>\n    <li>이름 옆 <strong>확인 번호</strong>(8자리)도 단체방 <strong>공지</strong>에 적어 두세요. 가짜 링크를 가려내는 데 써요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>시트의 유저용 QR 도 찜콩으로 열려요</strong>\n    새 판 Code.gs 를 배포한 시트라면 <strong>유저용 QR</strong> 을 휴대폰 카메라로 찍기만 해도 찜콩이 열리고 연결 칸이 채워져요. 예전 판 시트에서는 Apps Script 안내 페이지만 뜨니, Code.gs 를 새 판으로 배포하거나 찜콩의 [초대 링크 복사] · [초대 QR]을 쓰세요.\n  </div>\n\n  <h3>필요할 때 쓰는 것</h3>\n  <ul>\n    <li><strong>이름 보이기</strong>: 끄면 유저에게는 남의 자리가 \"예약됨\"으로만 보여요. 관리자에게는 늘 보여요.</li>\n    <li><strong>1인 최대</strong>: 가족 몫까지 잡게 하려면 늘리세요. 1이면 다른 자리를 누를 때 옮기기가 돼요.</li>\n    <li><strong>관리자 취소</strong>: 남의 예약 자리를 누르면 취소할지 물어요. 기기를 바꿔 자기 자리를 못 지우는 분께 써 주세요.</li>\n    <li><strong>[다음 회차로]</strong>: 예약을 모두 시트의 '지난 예약' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개는 그대로예요.</li>\n    <li><strong>여는 · 닫는 시각</strong>: 시트 <strong>[설정] 탭</strong>에 손으로 넣어요. 예: <code>2026-12-01 21:00</code>. 비워 두면 공개하자마자 받고 닫지 않아요.</li>\n  </ul>\n\n  <h3>이럴 땐</h3>\n  <ul>\n    <li><strong>[좌석 예약] 메뉴가 안 보여요</strong>: 시트를 새로 고치고 10초쯤 기다리세요.</li>\n    <li><strong>찜콩 연결이 안 돼요</strong>: 대개 \"모두 선택\"을 안 했거나 액세스가 \"모든 사용자\"가 아니에요. Apps Script <strong>[배포] → [배포 관리] → 연필</strong>에서 고치고 <strong>버전 [새 버전] → [배포]</strong> 하세요. 주소는 그대로예요.</li>\n    <li><strong>스크립트를 고쳤어요</strong>: 위와 같이 <strong>[배포 관리] → 연필 → 새 버전</strong>으로 다시 배포하세요.</li>\n    <li>같은 자리를 동시에 누르면 먼저 온 한 사람만 잡혀요. 수십 명이 한 시각에 몰리는 \"선착순 오픈\"에는 맞지 않아요.</li>\n  </ul>\n\n  <div class=\"note\">\n    <strong>개인정보</strong>\n    예약 기록과 이름은 관리자의 구글 시트에만 저장돼요. 찜콩은 이름 없이 몇 명이 썼는지 숫자만 세요.\n  </div>\n\n  <p class=\"muted\"><a href=\"#member\">유저용으로</a> · <a href=\"./\">← 찜콩으로</a></p>"
+ "guide": "<a class=\"back\" href=\"./\">← 찜콩으로</a>\n  <h1>찜콩 사용법</h1>\n  <p>찜콩은 초청한 분이 앉을 강의실 자리를 <strong>미리 찜해 두는</strong> 웹페이지예요. 앱을 깔 필요 없이 휴대폰 · PC 브라우저에서 바로 돼요.</p>\n\n  <nav class=\"toc\" aria-label=\"목차\">\n    <strong>목차</strong>\n    <ul>\n      <li><a href=\"#member\">유저용 — 자리 찜하기</a></li>\n      <li><a href=\"#admin\">관리자용 — 좌석 예약 열기</a></li>\n    </ul>\n  </nav>\n\n  <!-- ───────────── 유저용 ───────────── -->\n  <h2 id=\"member\">유저용 — 자리 찜하기</h2>\n\n  <h3>한눈에 보기</h3>\n  <ul>\n    <li>관리자가 단체방에 올린 <strong>찜콩 초대 링크</strong>를 누르면 시작돼요.</li>\n    <li><strong>빈자리를 누르면</strong> 내 자리가 돼요.</li>\n    <li><strong>내 자리를 다시 누르면</strong> 취소돼요.</li>\n    <li>좌석표는 <strong>20초마다</strong> 저절로 새로 고쳐져요.</li>\n  </ul>\n\n  <h3>처음 연결하기</h3>\n  <ol>\n    <li>단체방에 올라온 <strong>찜콩 초대 링크</strong>를 누르세요. 초대 QR 이면 휴대폰 카메라로 찍으세요.</li>\n    <li>찜콩이 열리고 연결 코드가 저절로 들어가 있어요.</li>\n    <li><strong>내 이름</strong> 칸에 이름을 적으세요. 좌석표에 이 이름이 보여요.</li>\n    <li>연결 코드 아래 <strong>확인 번호</strong>(8자리)가 관리자 <strong>공지</strong>의 번호와 같은지 보세요.</li>\n    <li>같으면 <strong>[연결]</strong>을 누르세요. 이어서 나오는 '내 자리 지키기' 화면에서 비밀번호 정하기나 내 자리 링크 보내기 중 하나를 하면 좌석표가 보여요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>확인 번호가 다르면 연결하지 마세요</strong>\n    가짜 링크일 수 있어요. 관리자에게 먼저 물어보세요.\n  </div>\n  <p>연결은 한 번이면 돼요. 같은 기기 · 같은 브라우저로 다시 오면 바로 좌석표가 보여요.</p>\n\n  <h3>자리 찜하기 · 옮기기 · 취소</h3>\n  <ol>\n    <li><strong>빈자리</strong>를 누르면 바로 찜돼요. 내 자리는 초록색으로 바뀌고, 위쪽 <strong>내 자리</strong> 칸에 A5 처럼 자리 이름이 보여요.</li>\n    <li>다른 <strong>빈자리</strong>를 누르면 옮길지 물어요. 네를 누르면 그리로 <strong>옮겨져요</strong>(한 사람 한 자리일 때).</li>\n    <li><strong>내 자리(초록색)</strong>를 다시 누르면 취소할지 물어요. <strong>네</strong>를 누르면 취소돼요.</li>\n  </ol>\n  <ul class=\"sub\">\n    <li>이름 칸이 비어 있으면 찜이 안 돼요. 이름부터 적어 주세요.</li>\n    <li>관리자가 한 사람이 여러 자리(가족 몫)를 잡게 해 두었으면, 옮기지 않고 <strong>한 자리 더</strong> 잡혀요. 몇 자리까지인지는 안내 글(휴대폰은 좌석표 바로 위, PC 는 오른쪽 '내 정보' 칸)에 나와요.</li>\n    <li>강의실이 2층 이상이면 위쪽 <strong>1층 · 2층</strong> 단추로 층을 바꿔 보세요.</li>\n  </ul>\n\n  <h3>좌석표 읽기</h3>\n  <ul>\n    <li><strong>빈자리</strong>: 눌러서 찜할 수 있어요.</li>\n    <li><strong>내 자리</strong>: 초록색이에요.</li>\n    <li><strong>예약됨</strong>: 다른 분 자리예요. 관리자가 켜 두면 이름도 보여요.</li>\n    <li><strong>앉을 수 없음(×)</strong>: 관리자가 막아 둔 자리예요.</li>\n    <li><strong>지정석</strong>: 분홍색 자리예요. 관리자가 정해 둔 자리라 찜할 수 없어요. 필요하면 관리자에게 문의해 주세요.</li>\n    <li><strong>책상 의자</strong>는 위쪽 변이 굵고, <strong>보조 의자</strong>는 주황 테두리예요. <strong>장의자</strong>는 붙은 긴 의자로, 한 칸이 한 사람 자리예요.</li>\n    <li>부채꼴 · 원형 강의실은 무대에 가까운 줄부터 A, B, … 예요.</li>\n    <li>배치도 오른쪽 아래 <strong>[− · % · +]</strong> 로 크게 · 작게 볼 수 있어요. 가운데 숫자를 누르면 화면에 맞고, PC 는 Ctrl+휠, 휴대폰은 두 손가락으로도 돼요. 맨 오른쪽 <strong>네 귀퉁이 단추</strong>를 누르면 배치도만 화면 가득 보이고, 다시 누르거나 Esc 를 누르면 돌아와요.</li>\n  </ul>\n\n  <h3>이렇게 보이면</h3>\n  <ul>\n    <li><strong>\"그 사이 다른 분이 먼저 잡았어요\"</strong>: 다른 자리를 골라 주세요.</li>\n    <li><strong>\"아직 예약을 받지 않아요\"</strong>: 관리자가 아직 열지 않았어요. 열리면 저절로 보여요.</li>\n    <li><strong>\"○○부터 예약할 수 있어요\" · \"예약이 마감됐어요\"</strong>: 정해진 예약 시간이 아니에요.</li>\n    <li><strong>\"인터넷에 연결되어 있는지 확인해 주세요\"</strong>: 와이파이나 데이터를 켜 주세요.</li>\n  </ul>\n\n  <div class=\"warn\">\n    <strong>브라우저 기록을 지우거나 기기를 바꾸면</strong>\n    \"나\"는 그 브라우저에만 기억돼요. 그래서 처음 연결하면 좌석표보다 먼저 <b>[내 자리 지키기]</b> 화면이 나와요. 거기서 둘 중 하나를 해 두세요(나중에 좌석표 화면의 '내 자리 지키기' 칸에서도 할 수 있어요).\n    <ul>\n      <li><b>내 자리 링크 보내기</b>: 카톡 '나와의 채팅'이나 메모에 보내 두세요. 어느 기기에서든 그 링크를 누르면 내 자리로 들어가요. 남에게 보내지 마세요.</li>\n      <li><b>비밀번호 정하기</b>: 이름과 숫자 4자리를 정해 두면, 새 기기에서 초대 링크로 연결한 뒤 <b>[내 자리 되찾기]</b> 로 돌아올 수 있어요.</li>\n    </ul>\n    둘 다 안 해 뒀다면 관리자에게 그 자리를 취소해 달라고 한 뒤 다시 찜해 주세요.\n  </div>\n\n  <div class=\"note\">\n    <strong>개인정보</strong>\n    예약 기록과 이름은 관리자의 구글 시트에만 저장돼요. 찜콩은 이름 없이 몇 명이 썼는지 숫자만 세요.\n  </div>\n\n  <!-- ───────────── 관리자용 ───────────── -->\n  <h2 id=\"admin\">관리자용 — 좌석 예약 열기</h2>\n  <p>구글 시트 하나로 좌석 예약을 받아요. 시트 · 예약 기록 · 이름은 모두 <strong>관리자의 구글 드라이브에만</strong> 있어요. 처음 준비는 PC 에서 한 번, 10분쯤 걸려요.</p>\n\n  <h3>① 시트 복사하고 처음 설정</h3>\n  <ol>\n    <li>구글 계정으로 로그인한 PC 브라우저에서 <a href=\"https://docs.google.com/spreadsheets/d/1qVZ3K_eEbeQo93u29RSlG7cqdCcTn0BaObz9WkMTUT8/copy\" target=\"_blank\" rel=\"noopener\">템플릿 시트 사본 만들기</a>를 여세요.</li>\n    <li><strong>[사본 만들기]</strong>를 누르세요. 내 드라이브에 시트가 생겨요.</li>\n    <li>사본 시트가 열리면 잠시 기다리거나 새로 고치세요. 위 메뉴 끝에 <strong>[좌석 예약]</strong>이 생겨요.</li>\n    <li><strong>[좌석 예약] → [1. 처음 설정 시작]</strong>을 누르세요.</li>\n    <li>\"승인 필요\" 창에서 <strong>[확인]</strong> → 계정 고르기. 팝업이 막히면 주소창 오른쪽에서 허용해 주세요.</li>\n    <li>\"Google에서 확인하지 않은 앱\" 경고가 나오면 <strong>[고급]</strong> → 맨 아래 <strong>\"…(으)로 이동(안전하지 않음)\"</strong>을 누르세요. 개발자는 관리자 자신이에요. 내 시트를 내 스크립트가 고치는 거라 안전해요.</li>\n    <li>권한 화면에서 <strong>\"모두 선택\"</strong>에 체크하고 <strong>[계속]</strong>을 누르세요.</li>\n    <li>\"좌석 예약 처음 설정\" 창에 <strong>강의실 이름</strong>을 넣고 [확인]. 탭 5개(설정 · 좌석 · 예약 · 지난 예약 · 기록)가 생겨요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>가장 막히기 쉬운 곳 — \"모두 선택\"</strong>\n    권한 화면의 체크 상자는 <strong>처음엔 비어 있어요.</strong> 체크하지 않고 계속을 누르면 나중에 찜콩 연결이 안 돼요. 꼭 \"모두 선택\"(Select all)을 누르세요. 단추가 아래에 있어 화면을 내려야 보일 수 있어요.\n  </div>\n\n  <h3>② 웹 앱 만들기(배포)</h3>\n  <ol>\n    <li>시트 위 메뉴 <strong>[확장 프로그램] → [Apps Script]</strong>. 코드는 건드리지 않아요.</li>\n    <li>오른쪽 위 <strong>[배포] → [새 배포]</strong>.</li>\n    <li>\"유형 선택\" 옆 톱니바퀴 → <strong>[웹 앱]</strong>.</li>\n    <li>실행: <strong>나</strong> · 액세스 권한: <strong>모든 사용자</strong> → <strong>[배포]</strong>.</li>\n    <li>\"액세스 승인\"이 나오면 ①과 같은 순서로 한 번 더 허락하세요(<strong>모두 선택</strong> 잊지 마세요).</li>\n    <li><strong>웹 앱 URL</strong> 아래 <strong>[복사]</strong> → [완료].</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>액세스는 그냥 \"모든 사용자\"</strong>\n    \"Google 계정이 있는 모든 사용자\"를 고르면 유저가 연결되지 않아요.\n  </div>\n\n  <h3>③ 찜콩에 관리자로 연결</h3>\n  <ol>\n    <li>시트로 돌아와 <strong>[좌석 예약] → [2. 연결 QR 보기]</strong>.</li>\n    <li>처음 한 번 웹 앱 주소를 물어요. 복사한 주소(<code>https://script.google.com/macros/s/…/exec</code>)를 붙여 넣으세요.</li>\n    <li>오른쪽 <strong>관리자용</strong> QR 아래 글(<code>…/exec#admin=…</code>)을 복사하세요.</li>\n    <li>찜콩 첫 화면에서 이름을 적고, <strong>연결 코드</strong> 칸에 붙여 넣은 뒤 <strong>[연결]</strong>.</li>\n    <li>강의실 이름 옆에 <strong>관리자</strong> 표시가 보이면 돼요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>관리자 글은 남에게 보여 주지 마세요</strong>\n    받은 사람은 배치도를 고치고 예약을 지울 수 있어요. 새어 나갔으면 시트 메뉴 <strong>[좌석 예약] → [관리자 키 새로 만들기]</strong>를 누르고, 새 관리자 글로 다시 연결하세요. 유저 초대 링크는 그대로 써도 돼요.\n  </div>\n\n  <h3>④ 배치도 그리기</h3>\n  <ol>\n    <li><strong>[배치도 고치기]</strong>를 누르세요.</li>\n    <li>도구를 고르고 칸을 <strong>누르거나 끌어</strong> 칠하세요.\n      <ul>\n        <li><strong>1인 의자 · 책상 의자 · 장의자 · 보조 의자</strong>: 그 의자를 놓아요. 장의자는 한 줄로 끌면 긴 의자 하나가 돼요.</li>\n        <li><strong>앉을 수 없음</strong>: 자리는 두되 찜은 못 하게 막아요(×). 다시 칠하면 풀려요.</li>\n        <li><strong>지정석</strong>: 미리 정해 둘 자리를 분홍색으로 표시해요. 유저는 찜할 수 없고, 관리자가 앉을 분 이름으로 예약해요(아래 '지정석 예약'). 다시 칠하면 풀려요.</li>\n        <li><strong>통로(지우기)</strong>: 의자를 없애요.</li>\n      </ul>\n    </li>\n    <li>의자 · 물건을 다 놓은 뒤 <strong>외벽</strong>을 누르면 그것들과 맨 앞의 <strong>강단</strong>까지 감싸는 외벽이 저절로 생겨요(<strong>[다시 감싸기]</strong>로 언제든 다시). 꼭짓점(동그라미)을 끌어 옮기고, 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.\n      꼭짓점을 두 번 누르면 지워져요. 세모 · 오각형 · ㄱ자 같은 강의실도 그릴 수 있어요.</li>\n    <li><strong>강대상 · 출입문 · 창문 · 에어컨 · TV · 스피커 · 기둥</strong>은 고른 뒤 빈 곳을 누르면 놓여요. 끌어서 옮기고,\n      출입문 · 창문 · TV · 에어컨은 외벽 가까이 가면 벽에 착 붙어요. 고른 물건의 빨간 ×로 지워요.\n      <ul>\n        <li>의자 칸과 상관없이 어디든 놓을 수 있어요.</li>\n      </ul>\n    </li>\n    <li>모양을 고르세요. <strong>네모 · 부채꼴 · 원형</strong>. 부채꼴 · 원형은 각도를 <strong>15°씩</strong> 늘리고 줄여요.</li>\n    <li>줄 · 칸 단추로 판을 늘리고 줄이세요.</li>\n    <li>2층 이상이면 <strong>+ 층</strong>으로 층을 더하세요(최대 9층). 층마다 모양을 따로 고를 수 있어요.</li>\n    <li>공연장처럼 한 층에 좌석 덩어리가 여럿이면 <strong>+ 구역</strong>으로 구역을 더하세요(한 층에 17개까지). 구역마다 모양 · 줄 · 칸을 따로 정해요.\n      <ul>\n        <li><strong>구역 옮기기</strong>로 끌어 자리를 잡고, <strong>돌리기</strong> · <strong>좌우 뒤집기</strong>로 방향을 맞춰요.</li>\n        <li><strong>복사</strong>는 같은 구역을 하나 더, <strong>뒤집어 복사</strong>는 무대 가운데를 기준으로 반대편에 좌우가 뒤집힌 구역을 만들어요.</li>\n        <li>자리 이름은 구역이 달라도 <strong>줄 글자가 이어져요</strong>. 기본 구역이 L줄에서 끝나면 다음 구역은 <strong>M1</strong>부터예요(구역을 만든 차례대로). 구역 <strong>이름</strong>(3자까지)은 고칠 때 구별하는 이름이라 유저 화면에는 나오지 않아요.</li>\n        <li>다른 구역의 칸을 누르면 그 구역을 고쳐요. 처음 있던 <strong>기본</strong> 구역은 옮기지 않아요.</li>\n      </ul>\n    </li>\n    <li>공연장 좌석표 그림이 있으면 <strong>도면 올리기</strong>로 깔고 그 위에 따라 그리세요. 크기 · 진하기를 맞추고 <strong>도면 옮기기</strong>로 끌어요. 도면은 이 브라우저에만 남고 유저에게는 보이지 않아요.\n      <ul>\n        <li><strong>그림대로 그리기</strong>: 도면을 올리면 찜콩이 그림 속 의자를 찾아 똑같이 그릴지 물어요. [네] 를 누르면 지금 층을 비우고 그림대로 구역 · 의자를 깔아요(부채꼴 · 원형은 줄마다 구역이 하나씩 생겨요). 글자 · 무대는 그리지 않으니 도면과 비교해 다른 곳만 고치세요.</li>\n        <li><strong>네모 구역 따라 만들기</strong>: 도면에서 첫 줄 양 끝 의자 → 맨 뒷줄 의자 하나, 차례로 세 번 누르고 첫 줄 의자 수 · 줄 수를 적으면 그 자리에 구역이 생기고 의자가 깔려요.</li>\n        <li><strong>부채꼴 구역 따라 만들기</strong>: 첫 줄 한쪽 끝 → 첫 줄 가운데쯤 → 첫 줄 다른 쪽 끝 → 맨 뒷줄 의자 하나, 네 번 눌러요.</li>\n        <li>처음 한 번은 적은 의자 수로 도면 크기를 의자 간격에 맞춰요. 그다음부터는 수를 미리 세어 채워 주니 맞는지만 보세요.</li>\n        <li>찜콩의 줄 간격은 정해져 있어서, 도면의 줄 간격이 넓으면 첫 줄은 도면에 맞고 뒷줄은 조금 앞으로 당겨져요. 자리 수와 모양은 그대로예요.</li>\n      </ul>\n    </li>\n    <li>다 그렸으면 <strong>[저장]</strong>. 그만두려면 [그만].</li>\n  </ol>\n  <ul class=\"sub\">\n    <li>의자는 모든 층을 합해 <strong>2000석</strong>까지예요.</li>\n    <li>이름표(A1, A2, …)는 저장할 때 저절로 붙어요.</li>\n    <li>구역은 새 판 시트에서만 저장돼요. 옛 판이면 [+ 구역]을 누를 때 알려 줘요.</li>\n    <li>외벽 · 물건은 새 판 시트에서만 저장돼요. 옛 판이면 저장 전에 알려 줘요(위 ②의 [새 버전] 배포).</li>\n    <li>예약이 있는 자리를 지우면 저장 전에 알려 줘요. 남은 자리의 예약은 그대로예요.</li>\n  </ul>\n\n  <h3>⑤ 예약 받기</h3>\n  <ol>\n    <li><strong>[공개]</strong>를 켜세요. 그래야 유저에게 좌석표가 보여요.</li>\n    <li><strong>[초대 링크 복사]</strong> 또는 <strong>[초대 QR]</strong>로 단체방에 나눠 주세요.</li>\n    <li>이름 옆 <strong>확인 번호</strong>(8자리)도 단체방 <strong>공지</strong>에 적어 두세요. 가짜 링크를 가려내는 데 써요.</li>\n  </ol>\n  <div class=\"warn\">\n    <strong>시트의 유저용 QR 도 찜콩으로 열려요</strong>\n    새 판 Code.gs 를 배포한 시트라면 <strong>유저용 QR</strong> 을 휴대폰 카메라로 찍기만 해도 찜콩이 열리고 연결 칸이 채워져요. 예전 판 시트에서는 Apps Script 안내 페이지만 뜨니, Code.gs 를 새 판으로 배포하거나 찜콩의 [초대 링크 복사] · [초대 QR]을 쓰세요.\n  </div>\n\n  <h3>필요할 때 쓰는 것</h3>\n  <ul>\n    <li><strong>이름 보이기</strong>: 끄면 유저에게는 남의 자리가 \"예약됨\"으로만 보여요. 관리자에게는 늘 보여요.</li>\n    <li><strong>1인 최대</strong>: 가족 몫까지 잡게 하려면 늘리세요. 1이면 다른 자리를 누를 때 옮기기가 돼요.</li>\n    <li><strong>관리자 취소</strong>: 남의 예약 자리를 누르면 취소할지 물어요. 기기를 바꿔 자기 자리를 못 지우는 분께 써 주세요.</li>\n    <li><strong>지정석 예약</strong>: 지정석은 유저가 직접 찜할 수 없어요. 앉을 분이 관리자에게 말하면, 관리자가 그 지정석을 눌러 이름을 적고 <strong>[예약]</strong>을 눌러요. 취소는 그 자리를 다시 눌러요. 새 Code.gs 를 [새 버전] 으로 배포한 시트에서 돼요.</li>\n    <li><strong>[다음 회차로]</strong>: 예약을 모두 시트의 '지난 예약' 탭으로 옮기고 좌석표를 비워요. 배치도와 공개는 그대로예요.</li>\n    <li><strong>여는 · 닫는 시각</strong>: 시트 <strong>[설정] 탭</strong>에 손으로 넣어요. 예: <code>2026-12-01 21:00</code>. 비워 두면 공개하자마자 받고 닫지 않아요.</li>\n    <li><strong>관리자 함께하기</strong>: 관리 칸 아래 <strong>[관리자 초대 링크 복사]</strong>를 눌러 함께 관리할 분에게 카톡으로 보내세요. 링크 하나는 <strong>한 사람만 7일 안에 한 번</strong> 쓸 수 있어요. 받은 분이 링크를 누르고 이름을 적어 [연결] 하면 관리자가 되고, '함께 관리하는 사람' 목록에 이름이 나와요. 그만 맡기려면 이름 옆 <strong>[빼기]</strong>를 누르세요. 초대 · 빼기는 시트의 관리자용 글로 연결한 <strong>시트 주인</strong>만 할 수 있고, 시트에서 [관리자 키 새로 만들기] 를 하면 초대한 관리자도 모두 빠져요. 새 Code.gs 를 [새 버전] 으로 배포한 시트에서 돼요.</li>\n  </ul>\n\n  <h3>이럴 땐</h3>\n  <ul>\n    <li><strong>[좌석 예약] 메뉴가 안 보여요</strong>: 시트를 새로 고치고 10초쯤 기다리세요.</li>\n    <li><strong>찜콩 연결이 안 돼요</strong>: 대개 \"모두 선택\"을 안 했거나 액세스가 \"모든 사용자\"가 아니에요. Apps Script <strong>[배포] → [배포 관리] → 연필</strong>에서 고치고 <strong>버전 [새 버전] → [배포]</strong> 하세요. 주소는 그대로예요.</li>\n    <li><strong>스크립트를 고쳤어요</strong>: 위와 같이 <strong>[배포 관리] → 연필 → 새 버전</strong>으로 다시 배포하세요.</li>\n    <li>같은 자리를 동시에 누르면 먼저 온 한 사람만 잡혀요. 수십 명이 한 시각에 몰리는 \"선착순 오픈\"에는 맞지 않아요.</li>\n  </ul>\n\n  <div class=\"note\">\n    <strong>개인정보</strong>\n    예약 기록과 이름은 관리자의 구글 시트에만 저장돼요. 찜콩은 이름 없이 몇 명이 썼는지 숫자만 세요.\n  </div>\n\n  <p class=\"muted\"><a href=\"#member\">유저용으로</a> · <a href=\"./\">← 찜콩으로</a></p>"
 }

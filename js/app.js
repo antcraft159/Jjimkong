@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const { blockOfSeat, blocksOf, makeBlock, cleanBlockName, BLOCK_NAME_MAX, MAX_BLOCKS } = window.Jjim;
-const { cleanRowH, cleanStageBox, SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
+const { cleanRowH, cleanStageBox, SeatGeometry, LayoutDraft, measureTrace, fitTrace, recognizeLayout, CELL_W,CELL_H, FAN_ANGLE, ROUND_ANGLE, MIN_ANGLE, MAX_ANGLE, MAX_ROWS, MAX_COLS, normalizeKind, normalizeShape, normalizeAlign, MAX_AISLES, kindName, ITEMS, t, tm, LANGS, LANG, setLang, translatePage, withLang, formatDate, isItemKind, MAX_WALL_POINTS, parseCode, memberUrlFromParams, pickLink, buildInvite, buildShareText, readAdminInvite, buildAdminInvite, buildAdminShareText, fingerprint, TEMPLATE_COPY_URL, DEMO_URL, post, getState, saveLayout: postLayout, forgetLayout } = window.Jjim;
 const REFRESH_MS = 20000;
 const ADMIN_REFRESH_MS = 4000;
 const STORE_KEY = 'jjimkong.v1';
@@ -85,7 +85,8 @@ function setBusy(value) {
   if (value) refreshSeq++;
   document.body.classList.toggle('busy', value);
   ['connectButton', 'refreshButton', 'editLayoutButton', 'nextSessionButton', 'saveLayoutButton', 'cancelEditButton',
-    'publishedToggle', 'showNamesToggle', 'maxLimitToggle', 'maxMinus', 'maxPlus'].forEach(id => { $(id).disabled = value; });
+    'publishedToggle', 'showNamesToggle', 'maxLimitToggle', 'maxMinus', 'maxPlus', 'adminInviteButton', 'dropInvitesButton'].forEach(id => { $(id).disabled = value; });
+  $('teamList').querySelectorAll('button').forEach(b => { b.disabled = value; });
   $('editorPanel').querySelectorAll('button, input').forEach(b => { b.disabled = value; });
   updateConnectButton();
   if (!value && draft) syncEditorControls();
@@ -160,6 +161,7 @@ function askConfirm(title, text) {
 // ───────────── 연결 ─────────────
 
 let pendingOwn = null;
+let pendingAdminInvite = null;
 
 async function connect() {
   if (busy) return;
@@ -183,7 +185,19 @@ async function connect() {
   saveStore();
 
   const candidate = { url: link.url, adminKey: link.adminKey, room: '' };
+  const inviteToken = link.adminKey ? '' : readAdminInvite($('codeInput').value) || (pendingAdminInvite && pendingAdminInvite.url === link.url ? pendingAdminInvite.token : '');
   setBusy(true);
+  if (inviteToken) {
+    say(t('관리자로 들어가는 중…'));
+    const joined = await post(candidate, idFor(candidate.url), 'adminJoin', { invite: inviteToken, name: store.name });
+    pendingAdminInvite = null;
+    if (!joined.ok || !joined.adminKey) {
+      setBusy(false);
+      say(joinFailText(joined));
+      return;
+    }
+    candidate.adminKey = joined.adminKey;
+  }
   say(t('연결하는 중…'));
   const state = await getState(candidate, idFor(candidate.url));
   setBusy(false);
@@ -239,7 +253,7 @@ async function disconnect() {
 
 // 연결이 바뀌면 옛 연결을 두고 묻던 창(확인 · 비밀번호 · QR · 따라 그리기)은 닫는다. 확인 창은 '아니요'로 끝난다.
 function closeDialogs() {
-  for (const id of ['confirmDialog', 'pinDialog', 'qrDialog', 'traceDialog']) {
+  for (const id of ['confirmDialog', 'pinDialog', 'holdDialog', 'qrDialog', 'traceDialog']) {
     const dialog = $(id);
     if (dialog.open && typeof dialog.close === 'function') dialog.close('');
   }
@@ -340,6 +354,52 @@ async function onConnectionChanged() {
   render();
 }
 
+function joinFailText(response) {
+  if (response && response.error === 'bad-action') return t('이 시트는 아직 관리자 초대를 모르는 옛 판이에요. 시트 주인 관리자에게 새 Code.gs 배포를 부탁해 주세요.');
+  return tm(response && response.message) || t('관리자로 들어가지 못했어요.');
+}
+
+async function acceptAdminInvite(url, token) {
+  pendingOwn = null;
+  if (store.conn && store.conn.url === url && store.conn.adminKey) {
+    say(t('이미 관리자로 연결돼 있어요.'));
+    return;
+  }
+  if (store.conn && store.conn.url !== url) {
+    if (!await confirmBox(t('관리자 초대'), t('지금 다른 좌석 예약에 연결돼 있어요. 초대받은 좌석 예약으로 바꿀까요?'))) return;
+    await dropConnection();
+  }
+  if (store.conn) {
+    await joinAsAdmin(token);
+    return;
+  }
+  pendingAdminInvite = { url, token };
+  $('codeInput').value = url === DEMO_URL ? 'demo' : url;
+  updateCodeCheck();
+  say(t('관리자 초대 링크로 들어왔어요. 이름을 적고 [연결] 을 누르면 관리자가 돼요.'));
+  if (!$('nameInput').value) $('nameInput').focus();
+}
+
+async function joinAsAdmin(token) {
+  const conn = store.conn;
+  if (!conn || busy) return;
+  setBusy(true);
+  const joined = await post(conn, idFor(conn.url), 'adminJoin', { invite: token, name: store.name });
+  setBusy(false);
+  if (conn !== store.conn) return;
+  if (!joined.ok || !joined.adminKey) {
+    say(joinFailText(joined));
+    return;
+  }
+  store.conn = { ...conn, adminKey: joined.adminKey };
+  saveStore();
+  stopTimer();
+  await onConnectionChanged();
+  startTimer();
+  await refresh(false);
+  say(t('관리자가 됐어요. 배치도 고치기 · 공개 같은 관리 기능을 쓸 수 있어요.'));
+}
+
 function acceptInvite(memberUrl) {
   pendingOwn = null;
   if (!store.conn) {
@@ -364,12 +424,21 @@ async function readHash() {
   const hash = location.hash.replace(/^#/, '');
   if (!hash) return;
 
+  const adminInvite = readAdminInvite('#' + hash);
+  if (adminInvite && /(^|&)demo=1(&|$)/.test(hash)) {
+    history.replaceState(null, '', location.pathname + location.search);
+    for (let i = 0; busy && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 250));
+    await acceptAdminInvite(DEMO_URL, adminInvite);
+    return;
+  }
+
   if (/(^|&)s=/.test(hash)) {
     const url = memberUrlFromParams(hash);
     const own = readOwnKey('#' + hash);
     history.replaceState(null, '', location.pathname + location.search);
     for (let i = 0; busy && i < 40; i++) await new Promise(resolve => setTimeout(resolve, 250));
     if (!url) say(t('초대 링크를 읽지 못했어요. 링크가 잘렸을 수 있어요. 관리자에게 다시 받아 주세요.'));
+    else if (adminInvite) await acceptAdminInvite(url, adminInvite);
     else if (own.key) await acceptMyLink(url, own.key, own.name);
     else acceptInvite(url);
   }
@@ -541,6 +610,12 @@ function applyState(state) {
   if (pendingMax !== null) state.maxPerPerson = pendingMax;
   lastState = state;
 
+  if (store.conn && store.conn.adminKey && state.admin === false) {
+    delete store.conn.adminKey;
+    saveStore();
+    noticeBox(t('관리자에서 빠졌어요'), t('이 기기는 더 이상 관리자가 아니에요. 시트 주인 관리자가 빼거나 관리자 키를 새로 만들었어요. 유저로는 계속 쓸 수 있어요.'));
+  }
+
   if (store.conn && store.conn.room !== state.room) {
     store.conn.room = state.room || '';
     saveStore();
@@ -555,10 +630,10 @@ function applyState(state) {
     else if (reservation) {
       stateName = reservation.mine ? 'mine' : 'taken';
       name = reservation.name || '';
-    }
+    } else if (seat.ds === true) stateName = 'designated';
     return {
       id: seat.id, r: seat.r | 0, c: seat.c | 0, f: seat.f | 0, label: localLabel(String(seat.label || seat.id)), short: shortLabel(String(seat.label || seat.id)),
-      kind: normalizeKind(seat.kind), bench: seat.bench || '', state: stateName, name
+      kind: normalizeKind(seat.kind), bench: seat.bench || '', ds: seat.ds === true, state: stateName, name
     };
   });
 
@@ -686,6 +761,17 @@ async function tapSeat(seat) {
     return;
   }
 
+  if (seat.state === 'designated' && !isAdmin()) {
+    say(t('지정석이에요. 관리자에게 문의해 주세요.'));
+    return;
+  }
+
+  if (seat.state === 'designated' && isAdmin()) {
+    if (lastState && lastState.canHold) openHoldDialog(seat);
+    else await reserveOrMove(seat, true);
+    return;
+  }
+
   if (seat.state === 'mine') {
     await cancelMine(seat);
     return;
@@ -703,7 +789,53 @@ async function tapSeat(seat) {
   await reserveOrMove(seat);
 }
 
-async function reserveOrMove(seat) {
+let holdUpgradeNoted = false;
+
+function holdUpgradeNote() {
+  if (holdUpgradeNoted) return '';
+  holdUpgradeNoted = true;
+  return ' ' + t('이 좌석 예약 시트가 아직 옛 판이라 앉을 분 이름으로 예약할 수 없어 관리자 이름으로 찜했어요. 관리자 사용법의 새 판 배포를 해 주세요.');
+}
+
+let holdTarget = null;
+
+function openHoldDialog(seat) {
+  holdTarget = seat;
+  $('holdText').textContent = t('{seat} 에 앉을 분의 이름을 적어 주세요.', { seat: seat.label });
+  $('holdNameInput').value = '';
+  showHoldMessage('');
+  $('holdDialog').showModal();
+  $('holdNameInput').focus();
+}
+
+function showHoldMessage(text) {
+  $('holdMessage').textContent = text;
+  $('holdMessage').hidden = !text;
+}
+
+async function submitHold(event) {
+  if (event.submitter && event.submitter.value !== 'yes') return;
+  event.preventDefault();
+  const seat = holdTarget;
+  const conn = store.conn;
+  if (!conn || !seat || busy) return;
+  const name = $('holdNameInput').value.trim();
+  if (!name) return showHoldMessage(t('이름을 적어 주세요.'));
+
+  $('holdDialog').close('yes');
+  holdTarget = null;
+  setBusy(true);
+  say(t('{seat} 찜하는 중…', { seat: seat.label }));
+  const response = await post(conn, idFor(conn.url), 'holdSeat', { seat: seat.id, name });
+  if (conn !== store.conn) return;
+  setBusy(false);
+  say(response.ok
+    ? t('{seat} 을(를) {name} 님 자리로 예약했어요.', { seat: seat.label, name: typeof response.name === 'string' && response.name ? response.name : name })
+    : tm(response.message) || '');
+  await refresh(true);
+}
+
+async function reserveOrMove(seat, oldHold = false) {
   const conn = store.conn;
 
   if (!$('myNameInput').value.trim()) {
@@ -753,7 +885,7 @@ async function reserveOrMove(seat) {
   }
 
   say(response.ok
-    ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response))
+    ? (isMove ? t('{seat} 로 옮겼어요.', { seat: seat.label }) : t('{seat} 찜콩! 자리를 잡았어요.', { seat: seat.label })) + sameNameNote(adoptServerName(response)) + (oldHold ? holdUpgradeNote() : '')
     : tm(response.message) || '');
   await refresh(true);
 }
@@ -923,6 +1055,94 @@ async function copyInvite() {
   }
 
   await copyText(buildShareText(link, lastState ? lastState.room : '', connFingerprint), t('초대 글을 복사했어요. 카톡 단체방에 붙여 넣으세요.'));
+}
+
+let teamShownKey = '';
+
+function renderTeam(state) {
+  const owner = state.canTeam && state.owner;
+  const team = owner && state.team ? state.team : { members: [], invites: 0 };
+  const members = Array.isArray(team.members) ? team.members : [];
+  const invites = team.invites | 0;
+  $('adminInviteButton').hidden = !owner;
+  $('dropInvitesButton').hidden = !owner || invites === 0;
+  $('dropInvitesButton').textContent = t('안 쓴 초대 링크 {n}개 무효로', { n: invites });
+  $('teamHint').textContent = !state.canTeam
+    ? t('관리자 초대는 새 Code.gs 를 배포한 시트에서 쓸 수 있어요.')
+    : !state.owner
+      ? t('초대받은 관리자예요. 관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.')
+      : members.length
+        ? t('초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.')
+        : t('아직 함께 관리하는 사람이 없어요. 초대 링크 하나는 한 사람만 한 번 쓸 수 있어요.');
+
+  const key = owner ? JSON.stringify(members) + LANG : '';
+  if (key === teamShownKey) return;
+  teamShownKey = key;
+  const list = $('teamList');
+  list.textContent = '';
+  list.hidden = !owner || !members.length;
+  if (!owner) return;
+  for (const member of members) {
+    const item = document.createElement('li');
+    const text = document.createElement('span');
+    const name = document.createElement('b');
+    name.textContent = member.name || '—';
+    text.appendChild(name);
+    const joined = new Date(member.joined);
+    if (!isNaN(joined.getTime())) {
+      const when = document.createElement('small');
+      when.textContent = formatDate(joined);
+      text.appendChild(when);
+    }
+    const remove = document.createElement('button');
+    remove.className = 'btn small ghost';
+    remove.type = 'button';
+    remove.textContent = t('빼기');
+    remove.disabled = busy;
+    remove.addEventListener('click', () => removeAdmin(member.id, member.name));
+    item.append(text, remove);
+    list.appendChild(item);
+  }
+}
+
+async function teamRequest(action, extra) {
+  const conn = store.conn;
+  if (!conn || !isAdmin() || busy) return null;
+  setBusy(true);
+  const response = await post(conn, idFor(conn.url), action, extra);
+  setBusy(false);
+  if (conn !== store.conn) return null;
+  if (!response.ok) {
+    say(tm(response.message) || t('하지 못했어요. 잠시 뒤 다시 해 주세요.'));
+    return null;
+  }
+  if (lastState && response.team) {
+    lastState.team = response.team;
+    render();
+  }
+  return response;
+}
+
+async function inviteAdmin() {
+  const conn = store.conn;
+  const response = await teamRequest('adminInvite');
+  if (!response || conn !== store.conn) return;
+  const link = buildAdminInvite(conn.url, response.token);
+  if (!link) {
+    say(t('이 연결 주소로는 초대 링크를 만들 수 없어요.'));
+    return;
+  }
+  await copyText(buildAdminShareText(link, lastState ? lastState.room : '', connFingerprint), t('관리자 초대 글을 복사했어요. 관리자로 함께할 한 사람에게만 카톡으로 보내 주세요.'));
+}
+
+async function removeAdmin(id, name) {
+  if (!await confirmBox(t('관리자 빼기'), t('{name} 님을 관리자에서 뺄까요? 그 기기는 바로 관리자 기능을 잃어요.', { name: name || '—' }))) return;
+  if (await teamRequest('adminRemove', { id })) say(t('관리자에서 뺐어요.'));
+}
+
+async function dropInvites() {
+  if (!await confirmBox(t('초대 링크 무효로'), t('아직 아무도 쓰지 않은 관리자 초대 링크를 모두 못 쓰게 할까요? 이미 들어온 관리자는 그대로예요.'))) return;
+  if (await teamRequest('adminDropInvites')) say(t('안 쓴 관리자 초대 링크를 모두 무효로 했어요.'));
 }
 
 async function copyText(text, doneText) {
@@ -1928,11 +2148,13 @@ function render() {
 
   const open = seats.filter(seat => seat.state !== 'blocked').length;
   const reserved = seats.filter(seat => seat.state === 'taken' || seat.state === 'mine').length;
+  const free = seats.filter(seat => seat.state === 'free' || (admin && seat.state === 'designated')).length;
   const mine = seats.filter(seat => seat.state === 'mine').map(seat => seat.label);
   const percent = open ? Math.round(reserved / open * 100) : 0;
   $('statTotal').textContent = open;
   $('statReserved').textContent = reserved;
-  $('statFree').textContent = open - reserved;
+  $('statFree').textContent = free;
+  $('legendDesignated').hidden = !(editing() ? draft.hasDesignated : seats.some(seat => seat.ds));
   $('statMine').textContent = mine.length ? mine.join(', ') : '—';
   $('statMeter').style.width = percent + '%';
   $('reservedCount').textContent = open ? t('{n}% 찼어요', { n: percent }) : '';
@@ -1966,6 +2188,8 @@ function render() {
   }
   $('adminControls').hidden = editing();
   $('adminActions').hidden = editing();
+  $('teamBox').hidden = !admin || !state || editing();
+  if (admin && state && !editing()) renderTeam(state);
   $('editorPanel').hidden = !editing();
   $('guideLink').setAttribute('href', withLang(admin ? 'guide.html#admin' : 'guide.html#member'));
   const gate = needsKeepGate();
@@ -2047,6 +2271,10 @@ function afterFloorChange() {
 function chooseTool(next) {
   if ((next === 'under' || isTraceTool(next)) && !underlay()) {
     say(t('먼저 [도면 올리기] 로 그림을 깔아 주세요.'));
+    return;
+  }
+  if (next === 'designate' && lastState && !lastState.canDesignated) {
+    say(t('이 좌석 예약 시트가 아직 옛 판이라 지정석을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
     return;
   }
   if (next === 'move' && draft.blocks.length < 2) {
@@ -2636,6 +2864,7 @@ function buildSeats() {
     button.classList.toggle('mine', seat.state === 'mine');
     button.classList.toggle('taken', seat.state === 'taken');
     button.classList.toggle('blocked', seat.state === 'blocked');
+    button.classList.toggle('designated', seat.state === 'designated');
 
     const txt = button.firstChild;
     txt.textContent = '';
@@ -2648,7 +2877,8 @@ function buildSeats() {
 
     const sub = seat.state === 'mine' ? (seat.name || t('내 자리'))
       : seat.state === 'taken' ? (seat.name || t('찜함'))
-        : seat.kind === 'extra' ? t('보조') : '';
+        : seat.state === 'designated' ? t('지정석')
+          : seat.kind === 'extra' ? t('보조') : '';
     if (sub) {
       const nm = document.createElement('span');
       nm.className = 'nm';
@@ -2656,7 +2886,7 @@ function buildSeats() {
       txt.appendChild(nm);
     }
 
-    const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), free: t('빈자리') }[seat.state];
+    const stateText = { mine: t('내 자리'), taken: seat.name || t('찜함'), blocked: t('앉을 수 없는 자리'), designated: t('지정석'), free: t('빈자리') }[seat.state];
     const tip = `${t(kindName(seat.kind))} · ${seat.label} · ${stateText}`;
     button.title = tip;
     button.setAttribute('aria-label', tip);
@@ -2721,7 +2951,7 @@ function buildEditor() {
       } else {
         const left = get(row, col - 1);
         const right = get(row, col + 1);
-        box.className = 'seat draft ' + value.kind + (value.blocked ? ' blocked' : '');
+        box.className = 'seat draft ' + value.kind + (value.blocked ? ' blocked' : value.ds ? ' designated' : '');
         if (value.kind === 'pew' && left && left.kind === 'pew' && left.bench === value.bench) box.classList.add('jl');
         if (value.kind === 'pew' && right && right.kind === 'pew' && right.bench === value.bench) box.classList.add('jr');
         const txt = document.createElement('span');
@@ -3116,11 +3346,11 @@ function updateZoom() {
   const box = $('boardScroll');
   const availableWidth = box.clientWidth - 2;
   const availableHeight = box.clientHeight - 2;
-  const wide = matchMedia('(min-width: 961px)').matches;
+  const wide = matchMedia('(min-width: 961px)').matches || boardFull();
   const canFit = !editing() || !matchMedia('(pointer: coarse)').matches;
   let fit = width > 0 ? availableWidth / width : 1;
   if (wide && height > 0 && availableHeight > 0) fit = Math.min(fit, availableHeight / height);
-  const base = canFit && availableWidth > 0 ? clamp(fit, MIN_ZOOM, wide ? MAX_ZOOM : 1) : 1;
+  const base = canFit && availableWidth > 0 ? clamp(fit, boardFull() ? ZOOM_MIN : MIN_ZOOM, wide ? MAX_ZOOM : 1) : 1;
   zoom = clamp(base * userZoom, ZOOM_MIN, ZOOM_MAX);
   userZoom = zoom / base;
   inner.style.transform = zoom !== 1 ? `scale(${zoom})` : '';
@@ -3128,6 +3358,7 @@ function updateZoom() {
   zoomBox.style.height = Math.ceil(height * zoom) + 'px';
   const shown = isConnected() && width > 0 && !$('boardZoom').hidden && seatsShown();
   $('zoomControls').hidden = !shown;
+  if (!shown && boardFull()) setBoardFull(false);
   $('zoomValue').textContent = Math.round(zoom * 100) + '%';
   $('zoomControls').querySelector('[data-zoom="out"]').disabled = zoom <= ZOOM_MIN + 1e-3;
   $('zoomControls').querySelector('[data-zoom="in"]').disabled = zoom >= ZOOM_MAX - 1e-3;
@@ -3155,6 +3386,32 @@ function zoomAt(next, clientX, clientY) {
   box.scrollTop += after.top + py * zoom - y;
 }
 
+function boardFull() {
+  return $('boardPanel').classList.contains('full');
+}
+
+function setBoardFull(on) {
+  if (boardFull() === on) return;
+  $('boardPanel').classList.toggle('full', on);
+  document.body.classList.toggle('board-full', on);
+  const button = $('fullButton');
+  const label = on ? t('전체 화면 끝내기') : t('전체 화면');
+  button.setAttribute('aria-pressed', String(on));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  const root = document.documentElement;
+  const current = document.fullscreenElement || document.webkitFullscreenElement;
+  if (on && !current) {
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (request) Promise.resolve(request.call(root)).catch(() => {});
+  } else if (!on && current) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+  }
+  userZoom = 1;
+  updateZoom();
+}
+
 let pinch = null;
 
 function wireZoom() {
@@ -3162,7 +3419,17 @@ function wireZoom() {
     const button = event.target.closest('[data-zoom]');
     if (!button) return;
     const action = button.dataset.zoom;
+    if (action === 'full') { setBoardFull(!boardFull()); return; }
     zoomAt(action === 'fit' ? 1 : userZoom * (action === 'in' ? 1.25 : 0.8));
+  });
+  const leftFullscreen = () => {
+    if (!(document.fullscreenElement || document.webkitFullscreenElement)) setBoardFull(false);
+  };
+  document.addEventListener('fullscreenchange', leftFullscreen);
+  document.addEventListener('webkitfullscreenchange', leftFullscreen);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !boardFull() || document.querySelector('dialog[open]')) return;
+    setBoardFull(false);
   });
   $('boardScroll').addEventListener('wheel', event => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -3398,6 +3665,8 @@ function wire() {
   $('nextSessionButton').addEventListener('click', nextSession);
   $('inviteCopyButton').addEventListener('click', copyInvite);
   $('inviteQrButton').addEventListener('click', showQr);
+  $('adminInviteButton').addEventListener('click', inviteAdmin);
+  $('dropInvitesButton').addEventListener('click', dropInvites);
   $('myLinkButton').addEventListener('click', copyMyLink);
   $('pinButton').addEventListener('click', () => openPinDialog('set'));
   $('reclaimButton').addEventListener('click', () => openPinDialog('reclaim'));
@@ -3405,6 +3674,12 @@ function wire() {
   $('gateLinkButton').addEventListener('click', copyMyLink);
   $('gateReclaimButton').addEventListener('click', () => openPinDialog('reclaim'));
   $('pinForm').addEventListener('submit', submitPin);
+  $('holdForm').addEventListener('submit', submitHold);
+  $('holdForm').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || !(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    $('holdOkButton').click();
+  });
   $('pinForm').addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing || !(event.target instanceof HTMLInputElement)) return;
     event.preventDefault();

@@ -53,6 +53,27 @@ function memberUrlFromParams(query, ignoreWhitespace = false) {
   return url.length <= MAX_CODE_LENGTH ? url : null;
 }
 
+const ADMIN_INVITE_PATTERN = /[#&?]ai=([A-Za-z0-9]{20,64})(?=[&\s]|$)/;
+
+function readAdminInvite(text) {
+  const match = ADMIN_INVITE_PATTERN.exec(String(text || ''));
+  return match ? match[1] : '';
+}
+
+function buildAdminInvite(memberUrl, token) {
+  if (!token) return null;
+  if (memberUrl === DEMO_URL) return pageUrl() + '#demo=1&ai=' + token;
+  const link = buildInvite(memberUrl);
+  return link ? link + '&ai=' + token : null;
+}
+
+function buildAdminShareText(link, room, fingerprint) {
+  const title = String(room || '').replace(/\s+/g, ' ').trim();
+  const name = title ? t('{room} 관리자 초대', { room: title }) : t('관리자 초대');
+  const check = fingerprint ? t('확인 번호: {code} — 화면에 보이는 번호가 이것과 다르면 연결하지 마세요.', { code: fingerprint }) + '\n' : '';
+  return `[${name}]\n${t('이 링크는 한 사람만 7일 안에 한 번 쓸 수 있어요. 링크를 누르고 이름을 적은 뒤 [연결] 을 누르면 관리자가 돼요. 다른 사람에게 넘기지 마세요.')}\n${check}${link}`;
+}
+
 function readInvite(text) {
   for (const page of INVITE_PAGES) {
     const match = page.exec(text);
@@ -147,5 +168,5 @@ async function fingerprint(memberUrl) {
   }
   return out;
 }
-Object.assign(window.Jjim = window.Jjim || {}, { DEMO_URL, DEMO_ADMIN_KEY, MAX_CODE_LENGTH, TEMPLATE_COPY_URL, pageUrl, memberUrlFromParams, pickLink, parseCode, buildInvite, buildShareText, fingerprint });
+Object.assign(window.Jjim = window.Jjim || {}, { DEMO_URL, DEMO_ADMIN_KEY, MAX_CODE_LENGTH, TEMPLATE_COPY_URL, pageUrl, memberUrlFromParams, pickLink, parseCode, buildInvite, buildShareText, readAdminInvite, buildAdminInvite, buildAdminShareText, fingerprint });
 })();

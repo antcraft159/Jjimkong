@@ -8,7 +8,7 @@ var TAB_LOG = '기록';
 
 var HEADERS = {};
 HEADERS[TAB_SETTINGS] = ['항목', '값', '설명'];
-HEADERS[TAB_SEATS] = ['좌석ID', '줄', '칸', '이름표', '비워둠', '종류', '장의자', '층'];
+HEADERS[TAB_SEATS] = ['좌석ID', '줄', '칸', '이름표', '비워둠', '종류', '장의자', '층', '지정석'];
 HEADERS[TAB_RESERVATIONS] = ['좌석ID', '기기ID', '이름', '시각'];
 HEADERS[TAB_PAST] = ['회차', '좌석ID', '이름', '시각', '넘긴 시각'];
 HEADERS[TAB_LOG] = ['시각', '일', '좌석ID', '이름', '기기'];
@@ -44,6 +44,7 @@ var MAX_ITEMS = 300;
 var MAX_WALL_POINTS = 64;
 
 var SEAT_KINDS = ['chair', 'desk', 'pew', 'extra'];
+var SEAT_DESIGNATED_COLUMN = 9;
 
 var SEAT_SHAPES = ['grid', 'arc'];
 var MAX_FLOORS = 9;
@@ -158,7 +159,7 @@ function menuResetAdminKey() {
   var ui = SpreadsheetApp.getUi();
   var answer = ui.alert(
     '관리자 키 새로 만들기',
-    '지금까지 연결한 관리자 기기는 모두 관리자 기능을 잃습니다(유저 연결은 그대로).\n관리자 QR 을 잃어버렸거나 남에게 넘어갔을 때만 하세요. 계속할까요?',
+    '지금까지 연결한 관리자 기기와 찜콩에서 초대한 관리자는 모두 관리자 기능을 잃습니다(유저 연결은 그대로).\n관리자 QR 을 잃어버렸거나 남에게 넘어갔을 때만 하세요. 계속할까요?',
     ui.ButtonSet.YES_NO);
 
   if (answer !== ui.Button.YES) {
@@ -166,8 +167,10 @@ function menuResetAdminKey() {
   }
 
   PropertiesService.getScriptProperties().setProperty('ADMIN_KEY', newKey());
+  PropertiesService.getScriptProperties().deleteProperty(ADMIN_TEAM_PROPERTY);
   forgetAdminKeyCache();
-  ui.alert('새 관리자 키를 만들었습니다. [2. 연결 QR 보기] 에서 관리자 QR 을 다시 찍어 주세요.');
+  forgetAdminTeamCache();
+  ui.alert('새 관리자 키를 만들었습니다. [2. 연결 QR 보기] 에서 관리자 QR 을 다시 찍어 주세요. 초대한 관리자도 모두 빠졌으니 다시 초대해 주세요.');
 }
 
 var QR_DIALOG_HTML =
@@ -243,12 +246,14 @@ function reply(body) {
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 }
 
-var ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'nextSession'];
+var ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'holdSeat', 'nextSession'];
+var OWNER_ACTIONS = ['adminInvite', 'adminRemove', 'adminDropInvites'];
 
 function handle(request) {
   var action = String(request.action || '');
   var device = cleanDevice(request.device);
-  var isAdmin = checkAdmin(request.admin);
+  var isOwner = checkAdmin(request.admin);
+  var isAdmin = isOwner || !!findTeamMember(request.admin);
 
   if (isAdmin && action === 'state') {
     syncTimeZoneOnce(request.tz);
@@ -256,7 +261,9 @@ function handle(request) {
 
   switch (action) {
     case 'state':
-      return buildState(device, isAdmin, String(request.layoutKey || ''));
+      return buildState(device, isAdmin, String(request.layoutKey || ''), isOwner);
+    case 'adminJoin':
+      return withLock(function () { return adminJoin(device, request.invite, request.name); });
     case 'reserve':
       return withLock(function () { return reserve(device, request.name, String(request.seat || ''), isAdmin); });
     case 'move':
@@ -269,6 +276,21 @@ function handle(request) {
       return withLock(function () { return setPin(device, request.name, request.pin); });
     case 'reclaim':
       return withLock(function () { return reclaim(request.name, request.pin); });
+  }
+
+  if (OWNER_ACTIONS.indexOf(action) >= 0) {
+    if (!isOwner) {
+      throw userError('not-owner', '관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.');
+    }
+
+    switch (action) {
+      case 'adminInvite':
+        return withLock(adminInvite);
+      case 'adminRemove':
+        return withLock(function () { return adminRemove(String(request.id || '')); });
+      case 'adminDropInvites':
+        return withLock(adminDropInvites);
+    }
   }
 
   if (ADMIN_ACTIONS.indexOf(action) < 0) {
@@ -286,6 +308,8 @@ function handle(request) {
       return withLock(function () { return saveSettings(request.settings || {}); });
     case 'forceCancel':
       return withLock(function () { return forceCancel(String(request.seat || ''), request.name); });
+    case 'holdSeat':
+      return withLock(function () { return holdSeat(String(request.seat || ''), request.name); });
     case 'nextSession':
       return withLock(function () { return nextSession(request.expect); });
   }
@@ -293,7 +317,7 @@ function handle(request) {
   throw userError('bad-action', '모르는 요청입니다. 앱을 최신 판으로 올려 주세요.');
 }
 
-function buildState(device, isAdmin, knownLayoutKey) {
+function buildState(device, isAdmin, knownLayoutKey, isOwner) {
   var settings = readSettings();
   var published = settings[KEY_PUBLISHED] === true;
   var result = {
@@ -307,6 +331,8 @@ function buildState(device, isAdmin, knownLayoutKey) {
     canAisle: true,
     canBlocks: true,
     canRowH: true,
+    canDesignated: true,
+    canHold: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -319,6 +345,15 @@ function buildState(device, isAdmin, knownLayoutKey) {
     walls: [],
     taken: []
   };
+
+  if (isAdmin) {
+    result.canTeam = true;
+    result.owner = isOwner === true;
+  }
+
+  if (isOwner) {
+    result.team = teamSummary(readAdminTeam());
+  }
 
   if (!published && !isAdmin) {
     return result;
@@ -356,7 +391,13 @@ function buildState(device, isAdmin, knownLayoutKey) {
 
 function readLayout(settings) {
   var seats = readSeats().map(function (seat) {
-    return { id: seat.id, r: seat.row, c: seat.col, f: seat.floor, label: seat.label, blocked: seat.blocked, kind: seat.kind, bench: seat.bench };
+    var item = { id: seat.id, r: seat.row, c: seat.col, f: seat.floor, label: seat.label, blocked: seat.blocked, kind: seat.kind, bench: seat.bench };
+
+    if (seat.designated) {
+      item.ds = true;
+    }
+
+    return item;
   });
   var floors = readFloors(settings);
   var items = readItems(settings, floors);
@@ -399,6 +440,8 @@ function reserve(device, rawName, seatId, isAdmin) {
     throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
   }
 
+  requireSeatAllowed(seat, isAdmin);
+
   var mineCount = reservations.filter(function (r) { return r.device === device; }).length;
   var max = readMaxPerPerson(settings);
 
@@ -432,6 +475,8 @@ function move(device, rawName, fromSeatId, toSeatId, isAdmin) {
   if (fromSeatId === toSeatId) {
     return { ok: true, seat: seat.id, name: name };
   }
+
+  requireSeatAllowed(seat, isAdmin);
 
   var target = findReservation(reservations, toSeatId);
 
@@ -779,7 +824,8 @@ function saveLayout(rawSeats, rawFloors, rawItems, rawWalls, baseKey) {
       throw userError('bad-request', '없는 층의 자리가 있습니다: ' + id);
     }
 
-    rows.push([id, row, col, safeCell(sliceChars(String(raw.label || id), 12)), raw.blocked === true, kind, bench, floor]);
+    var isBlocked = raw.blocked === true;
+    rows.push([id, row, col, safeCell(sliceChars(String(raw.label || id), 12)), isBlocked, kind, bench, floor, !isBlocked && (raw.ds === true || raw.ds === 1)]);
   });
 
   var items = Array.isArray(rawItems) ? cleanItems(rawItems, floors, true) : null;
@@ -895,6 +941,27 @@ function forceCancel(seatId, expectedName) {
   return { ok: true };
 }
 
+function holdSeat(seatId, rawName) {
+  var seat = findSeat(seatId);
+
+  if (!seat.designated) {
+    throw userError('not-designated', '지정석만 이름으로 예약할 수 있어요.');
+  }
+
+  var name = cleanName(rawName);
+  var reservations = readReservations();
+
+  if (findReservation(reservations, seatId)) {
+    throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
+  }
+
+  var device = 'held-' + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+  sheet(TAB_RESERVATIONS).appendRow([seat.id, device, safeCell(name), new Date()]);
+  log('관리자 지정석 예약', seat.id, name, device);
+
+  return { ok: true, seat: seat.id, name: name };
+}
+
 function nextSession(expect) {
   var settings = readSettings();
   var session = toPositiveInt(settings[KEY_SESSION], 1);
@@ -950,6 +1017,9 @@ function ensureTabs() {
       });
     } else if (tab.getLastColumn() < HEADERS[name].length) {
       tab.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]]).setFontWeight('bold');
+    } else if (name === TAB_SEATS && !seatsHaveDesignated(tab)) {
+      tab.insertColumnBefore(SEAT_DESIGNATED_COLUMN);
+      tab.getRange(1, SEAT_DESIGNATED_COLUMN).setValue(HEADERS[TAB_SEATS][SEAT_DESIGNATED_COLUMN - 1]).setFontWeight('bold');
     }
   });
 }
@@ -1406,11 +1476,19 @@ function readFloors(settings) {
   }
 }
 
+function seatsHaveDesignated(tab) {
+  return tab.getLastColumn() >= SEAT_DESIGNATED_COLUMN &&
+    String(tab.getRange(1, SEAT_DESIGNATED_COLUMN).getValue()).trim() === HEADERS[TAB_SEATS][SEAT_DESIGNATED_COLUMN - 1];
+}
+
 function readSeats() {
   var tab = sheet(TAB_SEATS);
-  var width = Math.min(Math.max(tab.getLastColumn(), 7), 8);
+  var last = tab.getLastRow();
+  var width = Math.min(Math.max(tab.getLastColumn(), 7), SEAT_DESIGNATED_COLUMN);
+  var values = last < 2 ? [] : tab.getRange(1, 1, last, width).getValues();
+  var hasDesignated = width >= SEAT_DESIGNATED_COLUMN && values.length > 0 && String(values[0][SEAT_DESIGNATED_COLUMN - 1]).trim() === HEADERS[TAB_SEATS][SEAT_DESIGNATED_COLUMN - 1];
 
-  return bodyValues(tab, width)
+  return values.slice(1)
     .filter(function (row) { return String(row[0] || '').trim() !== ''; })
     .map(function (row) {
       return {
@@ -1421,7 +1499,8 @@ function readSeats() {
         blocked: row[4] === true || row[4] === 'TRUE',
         kind: SEAT_KINDS.indexOf(String(row[5] || '')) >= 0 ? String(row[5]) : 'chair',
         bench: String(row[6] || ''),
-        floor: row.length > 7 ? toInt(row[7], 0) : 0
+        floor: row.length > 7 ? toInt(row[7], 0) : 0,
+        designated: hasDesignated && (row[8] === true || row[8] === 'TRUE')
       };
     });
 }
@@ -1454,6 +1533,12 @@ function findSeat(seatId) {
   }
 
   throw userError('no-seat', '배치도가 바뀌었어요. 좌석표를 새로 불러올게요.');
+}
+
+function requireSeatAllowed(seat, isAdmin) {
+  if (seat.designated && !isAdmin) {
+    throw userError('designated', '지정석이에요. 관리자에게 문의해 주세요.');
+  }
 }
 
 function findReservation(reservations, seatId) {
@@ -1647,6 +1732,172 @@ function checkAdmin(key) {
   }
 
   return !!expected && key === expected;
+}
+
+var ADMIN_TEAM_PROPERTY = 'ADMIN_TEAM';
+var ADMIN_TEAM_CACHE = 'ADMIN_TEAM_CACHE';
+var ADMIN_TEAM_CACHE_SECONDS = 60;
+var ADMIN_INVITE_DAYS = 7;
+var MAX_TEAM_MEMBERS = 30;
+var MAX_TEAM_INVITES = 20;
+
+function readAdminTeam() {
+  var text = null;
+  var cache = null;
+
+  try {
+    cache = CacheService.getScriptCache();
+    text = cache.get(ADMIN_TEAM_CACHE);
+  } catch (cacheError) {
+    cache = null;
+  }
+
+  if (text === null) {
+    text = PropertiesService.getScriptProperties().getProperty(ADMIN_TEAM_PROPERTY) || '';
+
+    if (cache) {
+      try { cache.put(ADMIN_TEAM_CACHE, text, ADMIN_TEAM_CACHE_SECONDS); } catch (putError) { /* 캐시는 없어도 된다 */ }
+    }
+  }
+
+  var team = null;
+
+  try {
+    team = text ? JSON.parse(text) : null;
+  } catch (parseError) {
+    team = null;
+  }
+
+  team = team && typeof team === 'object' ? team : {};
+  return {
+    members: Array.isArray(team.members) ? team.members.filter(function (m) { return m && typeof m.key === 'string' && m.key; }) : [],
+    invites: Array.isArray(team.invites) ? team.invites.filter(function (i) { return i && typeof i.token === 'string' && i.token; }) : []
+  };
+}
+
+function writeAdminTeam(team) {
+  PropertiesService.getScriptProperties().setProperty(ADMIN_TEAM_PROPERTY, JSON.stringify(team));
+  forgetAdminTeamCache();
+}
+
+function forgetAdminTeamCache() {
+  try {
+    CacheService.getScriptCache().remove(ADMIN_TEAM_CACHE);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function freshTeam() {
+  forgetAdminTeamCache();
+  var team = readAdminTeam();
+  var now = Date.now();
+  team.invites = team.invites.filter(function (invite) { return Number(invite.expires) > now; });
+  return team;
+}
+
+function findTeamMember(key) {
+  if (typeof key !== 'string' || key.length < 20) {
+    return null;
+  }
+
+  var members = readAdminTeam().members;
+
+  for (var i = 0; i < members.length; i++) {
+    if (members[i].key === key) {
+      return members[i];
+    }
+  }
+
+  return null;
+}
+
+function teamSummary(team) {
+  var now = Date.now();
+  return {
+    members: team.members.map(function (member) {
+      return { id: String(member.id || ''), name: String(member.name || ''), joined: String(member.joined || '') };
+    }),
+    invites: team.invites.filter(function (invite) { return Number(invite.expires) > now; }).length
+  };
+}
+
+function adminInvite() {
+  var team = freshTeam();
+
+  if (team.members.length >= MAX_TEAM_MEMBERS) {
+    throw userError('too-many', '함께 관리하는 사람은 {n}명까지예요. 안 쓰는 관리자를 먼저 빼 주세요.'.replace('{n}', MAX_TEAM_MEMBERS));
+  }
+
+  if (team.invites.length >= MAX_TEAM_INVITES) {
+    team.invites.shift();
+  }
+
+  var token = newKey();
+  var expires = Date.now() + ADMIN_INVITE_DAYS * 24 * 60 * 60 * 1000;
+  team.invites.push({ token: token, expires: expires });
+  writeAdminTeam(team);
+  log('관리자 초대', '', '', '');
+
+  return { ok: true, token: token, expires: new Date(expires).toISOString(), team: teamSummary(team) };
+}
+
+function adminJoin(device, rawInvite, rawName) {
+  requireDevice(device);
+  var token = String(rawInvite || '');
+  var name = cleanName(rawName);
+  var team = freshTeam();
+  var index = -1;
+
+  for (var i = 0; i < team.invites.length; i++) {
+    if (team.invites[i].token === token) {
+      index = i;
+    }
+  }
+
+  if (!token || index < 0) {
+    throw userError('invite-used', '이 관리자 초대 링크는 이미 쓰였거나 기한이 지났어요. 시트 주인 관리자에게 새 링크를 받아 주세요.');
+  }
+
+  if (team.members.length >= MAX_TEAM_MEMBERS) {
+    throw userError('too-many', '함께 관리하는 사람은 {n}명까지예요. 안 쓰는 관리자를 먼저 빼 주세요.'.replace('{n}', MAX_TEAM_MEMBERS));
+  }
+
+  team.invites.splice(index, 1);
+  var member = { id: newKey().slice(0, 12), key: newKey(), name: name, joined: new Date().toISOString() };
+  team.members.push(member);
+  writeAdminTeam(team);
+  log('관리자 들어옴', '', name, device);
+
+  return { ok: true, adminKey: member.key };
+}
+
+function adminRemove(id) {
+  var team = freshTeam();
+  var removed = null;
+
+  team.members = team.members.filter(function (member) {
+    if (id && member.id === id) {
+      removed = member;
+      return false;
+    }
+    return true;
+  });
+
+  if (removed) {
+    writeAdminTeam(team);
+    log('관리자 뺌', '', removed.name, '');
+  }
+
+  return { ok: true, team: teamSummary(team) };
+}
+
+function adminDropInvites() {
+  var team = freshTeam();
+  team.invites = [];
+  writeAdminTeam(team);
+  log('관리자 초대 링크 모두 무효', '', '', '');
+  return { ok: true, team: teamSummary(team) };
 }
 
 function forgetAdminKeyCache() {

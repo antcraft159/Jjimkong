@@ -14,7 +14,11 @@ const MAX_SEATS = 2000;
 const ITEM_KINDS = ['pulpit', 'door', 'window', 'ac', 'tv', 'speaker', 'pillar'];
 const MAX_ITEMS = 300;
 const MAX_WALL_POINTS = 64;
-const ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'nextSession'];
+const ADMIN_ACTIONS = ['saveLayout', 'saveSettings', 'forceCancel', 'holdSeat', 'nextSession'];
+const OWNER_ACTIONS = ['adminInvite', 'adminRemove', 'adminDropInvites'];
+const ADMIN_INVITE_DAYS = 7;
+const MAX_TEAM_MEMBERS = 30;
+const MAX_TEAM_INVITES = 20;
 const PIN_FAIL_PER_NAME = 5;
 const PIN_FAIL_SECONDS = 600;
 const PIN_LOCK_STEPS = [600, 1800, 3600, 18000];
@@ -35,6 +39,7 @@ function seed() {
   const cols = 13;
   const aisle = 6;
   const blocked = { r3c3: true, r3c9: true };
+  const designated = { r1c5: true, r1c7: true };
   const seats = [];
 
   for (let r = 0; r < rows; r++) {
@@ -59,7 +64,7 @@ function seed() {
       }
 
       number++;
-      seats.push({ id, r, c, f: 0, label: letter + number, blocked: blocked[id] === true, kind, bench });
+      seats.push({ id, r, c, f: 0, label: letter + number, blocked: blocked[id] === true, kind, bench, ...(designated[id] ? { ds: true } : {}) });
     }
   }
 
@@ -195,6 +200,10 @@ function findSeat(state, seatId) {
   return seat;
 }
 
+function requireSeatAllowed(seat, isAdmin) {
+  if (seat.ds === true && !isAdmin) throw userError('designated', '지정석이에요. 관리자에게 문의해 주세요.');
+}
+
 function findReservation(state, seatId) {
   return state.reservations.find(r => r.seat === seatId) || null;
 }
@@ -301,14 +310,14 @@ function layoutKey(version, seats, floors, items, walls) {
 
 function readLayout(state) {
   const settings = state.settings;
-  const seats = state.seats.map(s => ({ id: s.id, r: s.r, c: s.c, f: s.f, label: s.label, blocked: s.blocked, kind: s.kind, bench: s.bench }));
+  const seats = state.seats.map(s => ({ id: s.id, r: s.r, c: s.c, f: s.f, label: s.label, blocked: s.blocked, kind: s.kind, bench: s.bench, ...(s.ds === true ? { ds: true } : {}) }));
   const floors = Array.isArray(settings.floors) ? settings.floors.map(f => ({ ...f })) : [];
   const items = Array.isArray(state.items) ? state.items.map(item => ({ ...item })) : [];
   const walls = Array.isArray(state.walls) ? state.walls.map(wall => ({ f: wall.f, points: wall.points.map(p => p.slice()) })) : [];
   return { seats, floors, items, walls, key: layoutKey(toPositiveInt(settings.layoutVersion, 0), seats, floors, items, walls) };
 }
 
-function buildState(state, device, isAdmin, knownLayoutKey) {
+function buildState(state, device, isAdmin, knownLayoutKey, isOwner) {
   const settings = state.settings;
   const published = settings.published === true;
   const result = {
@@ -322,6 +331,8 @@ function buildState(state, device, isAdmin, knownLayoutKey) {
     canAisle: true,
     canBlocks: true,
     canRowH: true,
+    canDesignated: true,
+    canHold: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',
@@ -334,6 +345,12 @@ function buildState(state, device, isAdmin, knownLayoutKey) {
     walls: [],
     taken: []
   };
+
+  if (isAdmin) {
+    result.canTeam = true;
+    result.owner = isOwner === true;
+  }
+  if (isOwner) result.team = teamSummary(readTeam(state));
 
   if (!published && !isAdmin) return result;
 
@@ -373,6 +390,8 @@ function reserve(state, device, rawName, seatId, isAdmin) {
     throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
   }
 
+  requireSeatAllowed(seat, isAdmin);
+
   const mineCount = state.reservations.filter(r => r.device === device).length;
   const max = readMaxPerPerson(state.settings);
 
@@ -397,6 +416,7 @@ function move(state, device, rawName, fromSeatId, toSeatId, isAdmin) {
 
   if (!mine || mine.device !== device) throw userError('not-mine', '내 자리만 바꿀 수 있어요. 좌석표를 새로 불러올게요.');
   if (fromSeatId === toSeatId) return { ok: true, seat: seat.id, name };
+  requireSeatAllowed(seat, isAdmin);
 
   const target = findReservation(state, toSeatId);
   if (target) {
@@ -598,7 +618,8 @@ function saveLayout(state, rawSeats, rawFloors, rawItems, rawWalls, baseKey) {
 
     if (floors.length > 0 && !floorIds[f]) throw userError('bad-request', '없는 층의 자리가 있습니다: ' + id);
 
-    return { id, r, c, f, label: sliceChars(String(raw.label || id), 12), blocked: raw.blocked === true, kind, bench };
+    const blocked = raw.blocked === true;
+    return { id, r, c, f, label: sliceChars(String(raw.label || id), 12), blocked, kind, bench, ...(!blocked && (raw.ds === true || raw.ds === 1) ? { ds: true } : {}) };
   });
 
   const blocked = {};
@@ -644,6 +665,16 @@ function forceCancel(state, seatId, expectedName) {
   return { ok: true };
 }
 
+function holdSeat(state, seatId, rawName) {
+  const seat = findSeat(state, seatId);
+  if (seat.ds !== true) throw userError('not-designated', '지정석만 이름으로 예약할 수 있어요.');
+  const name = cleanName(rawName);
+  if (findReservation(state, seatId)) throw userError('taken', '그 사이 다른 분이 먼저 잡았어요. 다른 자리를 골라 주세요.');
+  state.reservations.push({ seat: seat.id, device: 'held-' + newKey().slice(0, 16), name, at: new Date().toISOString() });
+  save(state);
+  return { ok: true, seat: seat.id, name };
+}
+
 function nextSession(state, expect) {
   const session = toPositiveInt(state.settings.session, 1);
   if (expect !== undefined && expect !== null && Number(expect) !== session) {
@@ -659,20 +690,104 @@ function nextSession(state, expect) {
   return { ok: true, session: session + 1, moved };
 }
 
+function newKey() {
+  const bytes = new Uint8Array(20);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function readTeam(state) {
+  const team = state.team && typeof state.team === 'object' ? state.team : {};
+  const now = Date.now();
+  return {
+    members: Array.isArray(team.members) ? team.members.filter(m => m && typeof m.key === 'string' && m.key) : [],
+    invites: Array.isArray(team.invites) ? team.invites.filter(i => i && typeof i.token === 'string' && Number(i.expires) > now) : []
+  };
+}
+
+function teamSummary(team) {
+  return {
+    members: team.members.map(member => ({ id: String(member.id || ''), name: String(member.name || ''), joined: String(member.joined || '') })),
+    invites: team.invites.length
+  };
+}
+
+function findTeamMember(state, key) {
+  if (typeof key !== 'string' || key.length < 20) return null;
+  return readTeam(state).members.find(member => member.key === key) || null;
+}
+
+function teamFull() {
+  return userError('too-many', '함께 관리하는 사람은 {n}명까지예요. 안 쓰는 관리자를 먼저 빼 주세요.'.replace('{n}', MAX_TEAM_MEMBERS));
+}
+
+function adminInvite(state) {
+  const team = readTeam(state);
+  if (team.members.length >= MAX_TEAM_MEMBERS) throw teamFull();
+  if (team.invites.length >= MAX_TEAM_INVITES) team.invites.shift();
+  const token = newKey();
+  const expires = Date.now() + ADMIN_INVITE_DAYS * 24 * 60 * 60 * 1000;
+  team.invites.push({ token, expires });
+  state.team = team;
+  save(state);
+  return { ok: true, token, expires: new Date(expires).toISOString(), team: teamSummary(team) };
+}
+
+function adminJoin(state, device, rawInvite, rawName) {
+  requireDevice(device);
+  const token = String(rawInvite || '');
+  const name = cleanName(rawName);
+  const team = readTeam(state);
+  const index = team.invites.findIndex(invite => invite.token === token);
+  if (!token || index < 0) throw userError('invite-used', '이 관리자 초대 링크는 이미 쓰였거나 기한이 지났어요. 시트 주인 관리자에게 새 링크를 받아 주세요.');
+  if (team.members.length >= MAX_TEAM_MEMBERS) throw teamFull();
+  team.invites.splice(index, 1);
+  const member = { id: newKey().slice(0, 12), key: newKey(), name, joined: new Date().toISOString() };
+  team.members.push(member);
+  state.team = team;
+  save(state);
+  return { ok: true, adminKey: member.key };
+}
+
+function adminRemove(state, id) {
+  const team = readTeam(state);
+  team.members = team.members.filter(member => !(id && member.id === id));
+  state.team = team;
+  save(state);
+  return { ok: true, team: teamSummary(team) };
+}
+
+function adminDropInvites(state) {
+  const team = readTeam(state);
+  team.invites = [];
+  state.team = team;
+  save(state);
+  return { ok: true, team: teamSummary(team) };
+}
+
 function handle(request) {
   const state = load();
   const action = String(request.action || '');
   const device = cleanDevice(request.device);
-  const isAdmin = typeof request.admin === 'string' && request.admin === DEMO_ADMIN_KEY;
+  const isOwner = typeof request.admin === 'string' && request.admin === DEMO_ADMIN_KEY;
+  const isAdmin = isOwner || !!findTeamMember(state, request.admin);
 
   switch (action) {
-    case 'state': return buildState(state, device, isAdmin, String(request.layoutKey || ''));
+    case 'state': return buildState(state, device, isAdmin, String(request.layoutKey || ''), isOwner);
+    case 'adminJoin': return adminJoin(state, device, request.invite, request.name);
     case 'reserve': return reserve(state, device, request.name, String(request.seat || ''), isAdmin);
     case 'move': return move(state, device, request.name, String(request.from || ''), String(request.seat || ''), isAdmin);
     case 'cancel': return cancel(state, device, String(request.seat || ''));
     case 'rename': return rename(state, device, request.name);
     case 'setPin': return setPin(state, device, request.name, request.pin);
     case 'reclaim': return reclaim(state, request.name, request.pin);
+  }
+
+  if (OWNER_ACTIONS.indexOf(action) >= 0) {
+    if (!isOwner) throw userError('not-owner', '관리자 초대 · 빼기는 시트 주인 관리자만 할 수 있어요.');
+    if (action === 'adminInvite') return adminInvite(state);
+    if (action === 'adminRemove') return adminRemove(state, String(request.id || ''));
+    return adminDropInvites(state);
   }
 
   if (ADMIN_ACTIONS.indexOf(action) < 0) throw userError('bad-action', '모르는 요청입니다. 앱을 최신 판으로 올려 주세요.');
@@ -682,6 +797,7 @@ function handle(request) {
     case 'saveLayout': return saveLayout(state, request.seats, request.floors, request.items, request.walls, request.baseKey);
     case 'saveSettings': return saveSettings(state, request.settings || {});
     case 'forceCancel': return forceCancel(state, String(request.seat || ''), request.name);
+    case 'holdSeat': return holdSeat(state, String(request.seat || ''), request.name);
     case 'nextSession': return nextSession(state, request.expect);
   }
 
