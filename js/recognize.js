@@ -963,22 +963,28 @@ function arcSpec(item, rows, k) {
   const full = item.full || width > TWO_PI * FULL_SWEEP;
   const low = full ? MAX_ANGLE : clamp(Math.ceil(width * ARC_FIT_SLACK / RAD), MIN_ANGLE, MAX_ANGLE);
 
+  const aisles = full ? [] : sharedAisles(phis, pitch);
   const best = searchArc(low, full, k * radii[0], span, (angle, start, cols) => {
-    const geo = new SeatGeometry('arc', angle, start + span + 1, cols);
-    let matched = 0, error = 0;
-    const cells = [];
-    rows.forEach((_, i) => {
-      const r = start + steps[i];
-      const got = matchRow(slotsOf(geo, r), phis[i]);
-      matched += got.pairs.length;
-      error += got.error / (CELL_W / geo.rowRadius(r));
-      for (const c of got.pairs) cells.push([r, c]);
-    });
-    return { geo, gain: matched * 100 - error * 10, cells };
+    let pick = null;
+    for (const list of aisles.length ? [aisles, []] : [[]]) {
+      const geo = new SeatGeometry('arc', angle, start + span + 1, cols, 'fill', list);
+      let matched = 0, error = 0;
+      const cells = [];
+      rows.forEach((_, i) => {
+        const r = start + steps[i];
+        const got = matchRow(slotsOf(geo, r), phis[i]);
+        matched += got.pairs.length;
+        error += got.error / (CELL_W / geo.rowRadius(r));
+        for (const c of got.pairs) cells.push([r, c]);
+      });
+      const gain = matched * 100 - error * 10;
+      if (!pick || gain > pick.gain) pick = { geo, gain, cells };
+    }
+    return pick;
   });
   if (!best) return null;
   return {
-    shape: 'arc', angle: best.angle, rows: best.start + span + 1, cols: best.cols, aisles: [], cells: best.cells,
+    shape: 'arc', angle: best.angle, rows: best.start + span + 1, cols: best.cols, aisles: best.geo.aisles.slice(), cells: best.cells,
     rot: Math.atan2(-m.x, m.y) / RAD,
     ring: { x: item.center.x, y: item.center.y, r: radii[0] },
     local: { x: 0, y: best.geo.rowRadius(best.start) },
@@ -994,6 +1000,18 @@ function rowAisles(phis, pitch) {
     if (sorted[i] - sorted[i - 1] > pitch * AISLE_GAP) out.push(Math.round((sorted[i] + sorted[i - 1]) / 2 / RAD * 2) / 2);
   }
   return out;
+}
+
+// 줄의 절반 이상에 같은 각도(1.5도 안)로 난 틈만 구역 전체의 통로로 본다.
+function sharedAisles(phis, pitch) {
+  const lists = phis.map(list => rowAisles(list, rowPitch(list, pitch)));
+  const out = [];
+  for (const deg of lists.flat()) {
+    if (out.some(other => Math.abs(other - deg) < 1.5)) continue;
+    const hits = lists.filter(list => list.some(other => Math.abs(other - deg) < 1.5)).length;
+    if (hits * 2 >= lists.length) out.push(deg);
+  }
+  return out.slice(0, 12).sort((a, b) => a - b);
 }
 
 // 부채꼴의 한 줄을 한 줄짜리 구역으로. 맞는 규격이 없으면 null.
@@ -1118,20 +1136,17 @@ function recognize(data, width, height, opts = {}) {
   parts.splice(MAX_BLOCKS + 1);
   const k = CELL_W / (median(parts.map(p => p.step).filter(s => s > 0)) || pitch);
 
-  // 무리마다 구역 규격으로. 구역 수에 여유가 있으면 부채꼴은 줄마다 따로 구역을 만든다.
+  // 무리마다 구역 규격으로. 부채꼴은 한 구역으로 맞추고, 못 맞추면(구역 수에 여유가 있을 때) 줄마다 따로 구역을 만든다.
   let room = MAX_BLOCKS + 1 - parts.length;
   const groups = [];
   for (const part of parts) {
     if (part.item.kind === 'grid') { groups.push([gridSpec(part.item, k, exact)]); continue; }
+    const whole = arcSpec(part.item, part.rows, k);
+    let specs = whole ? [whole] : [];
     const extra = Math.min(part.rows.length, MAX_ROWS) - 1;
-    let specs = null;
-    if (extra > 0 && extra <= room) {
+    if (!specs.length && extra > 0 && extra <= room) {
       specs = arcRowSpecs(part.item, part.rows);
       if (specs.length) room -= specs.length - 1;
-    }
-    if (!specs || !specs.length) {
-      const whole = arcSpec(part.item, part.rows, k);
-      specs = whole ? [whole] : [];
     }
     if (specs.length) groups.push(specs);
   }
