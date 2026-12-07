@@ -1672,6 +1672,20 @@ function onBlockDown(event) {
 
 const UNDER_KEY = 'jjimkong.underlay';
 const UNDER_MAX_SIDE = 1400;
+// 인식은 도면보다 크게 읽는다. 큰 그림을 1400 으로 줄이면 의자 사이 틈이 뭉개져 의자를 못 찾는다.
+const RECOGNIZE_MAX_SIDE = 2400;
+
+function imageCanvas(image, side) {
+  const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
 let underCache = null;
 
 function readUnderlays() {
@@ -1762,13 +1776,6 @@ async function pickUnderlay(event) {
   const file = event.target.files && event.target.files[0];
   event.target.value = '';
   if (!file || !draft) return;
-  // [배치도 내려받기] 로 받은 그림이면 그림을 인식하지 않고, 안에 든 배치도 값으로 똑같이 되살린다.
-  const { loaded } = await readLayoutFile(file);
-  if (loaded) {
-    await applyLoadedLayout(loaded);
-    return;
-  }
-  if (!draft) return;
   let image;
   try {
     image = await loadImage(file);
@@ -1777,16 +1784,10 @@ async function pickUnderlay(event) {
     return;
   }
   if (!draft) return;
-  const scale = Math.min(1, UNDER_MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-  const context = canvas.getContext('2d');
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const canvas = imageCanvas(image, UNDER_MAX_SIDE);
   const src = canvas.toDataURL('image/jpeg', 0.72);
-  if (await drawFromImage(context, canvas.width, canvas.height, src)) return;
+  const sharp = imageCanvas(image, RECOGNIZE_MAX_SIDE);
+  if (await drawFromImage(sharp.getContext('2d'), sharp.width, sharp.height, src)) return;
   if (!draft) return;
 
   const parts = draftParts();
