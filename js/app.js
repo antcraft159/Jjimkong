@@ -2615,6 +2615,7 @@ function chooseTool(next) {
   selectedVertex = -1;
   if (tool === 'stage') draft.selectBlock(0);
   if (tool === 'move') say(t('옮길 구역을 누른 채 끌어요.'));
+  if (tool === 'rowend') say(t('줄 끝의 [+] 를 누르면 의자가 하나 늘고, [−] 를 누르면 끝 의자가 빠져요.'));
   if (isTraceTool()) say(t('도면의 의자를 차례로 누르세요. 바로 위에 순서가 나와요.'));
   if (tool === 'outline' && !draft.cur.outline) {
     draft.setOutline(defaultOutline());
@@ -3049,7 +3050,7 @@ function buildBoard() {
   const board = $('board');
   board.classList.toggle('editing', editing());
   board.classList.toggle('pan', editing() && $('panToggle').checked);
-  board.dataset.tool = editing() ? (['outline', 'stage', 'aisle', 'move', 'under'].includes(tool) ? tool : isItemKind(tool) ? 'item' : 'paint') : '';
+  board.dataset.tool = editing() ? (['outline', 'stage', 'aisle', 'move', 'under', 'rowend'].includes(tool) ? tool : isItemKind(tool) ? 'item' : 'paint') : '';
 
   if (editing()) buildEditor();
   else buildSeats();
@@ -3343,6 +3344,7 @@ function drawFree() {
   drawOutline(draft.cur.outline, tool === 'outline');
   drawThings(draft.cur.items, draft.cur.outline, isItemKind(tool));
   drawAisles();
+  drawRowEnds();
   drawTraceMarks();
 }
 
@@ -3381,6 +3383,73 @@ function drawAisles() {
     svg.appendChild(line);
   });
   board.appendChild(svg);
+}
+
+// 줄마다 이어진 의자 무리의 양 끝: 끝 의자에 [−], 바로 옆 빈 칸(통로로 끊기지 않은 칸)에 [+].
+function rowEndMarks() {
+  const geo = draft.geometry;
+  const has = (row, col) => draft.blk.cells.has(row + ',' + col);
+  const apart = (row, a, b) => geo.isArc && Math.abs(geo.angleOf(row, a) - geo.angleOf(row, b)) * geo.rowRadius(row) > CELL_W * 1.5;
+  const marks = [];
+  const plus = new Set();
+  for (let row = 0; row < geo.rows; row++) {
+    const cap = geo.capacity(row);
+    for (let col = 0; col < cap; col++) {
+      if (!has(row, col)) continue;
+      const first = col === 0 || !has(row, col - 1) || apart(row, col - 1, col);
+      const last = col === cap - 1 || !has(row, col + 1) || apart(row, col, col + 1);
+      if (!first && !last) continue;
+      marks.push({ op: 'minus', row, col, from: first && !last ? col + 1 : !first && last ? col - 1 : -1 });
+      for (const [side, next] of [[first, col - 1], [last, col + 1]]) {
+        if (!side || next < 0 || next >= cap || has(row, next) || apart(row, Math.min(col, next), Math.max(col, next)) || plus.has(row + ',' + next)) continue;
+        plus.add(row + ',' + next);
+        marks.push({ op: 'plus', row, col: next, from: col });
+      }
+    }
+  }
+  return marks;
+}
+
+function drawRowEnds() {
+  if (tool !== 'rowend' || !draft) return;
+  const geo = draft.geometry;
+  const board = $('board');
+  for (const mark of rowEndMarks()) {
+    const at = geo.place(mark.row, mark.col);
+    let x = at.x;
+    let y = at.y;
+    if (mark.op === 'minus' && mark.from >= 0) {
+      const inner = geo.place(mark.row, mark.from);
+      x += (at.x - inner.x) * 0.32;
+      y += (at.y - inner.y) * 0.32;
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'free row-end ' + mark.op;
+    button.textContent = mark.op === 'plus' ? '+' : '−';
+    button.setAttribute('aria-label', mark.op === 'plus' ? t('의자 하나 더하기') : t('끝 의자 빼기'));
+    button.dataset.row = mark.row;
+    button.dataset.col = mark.col;
+    button.dataset.op = mark.op;
+    button.dataset.from = mark.from;
+    button.style.left = x + offsetX + 'px';
+    button.style.top = y + offsetY + 'px';
+    board.appendChild(button);
+  }
+}
+
+function rowEndClick(mark) {
+  if (!draft || busy) return;
+  const row = Number(mark.dataset.row);
+  const col = Number(mark.dataset.col);
+  if (mark.dataset.op === 'minus') {
+    draft.apply('erase', row, col, row, col);
+  } else {
+    const near = draft.get(row, Number(mark.dataset.from));
+    const error = draft.apply(near ? near.kind : 'chair', row, col, row, col);
+    if (error) say(error);
+  }
+  render();
 }
 
 function aisleAngleAt(world) {
@@ -3872,6 +3941,22 @@ function onPointerDown(event) {
   }
   if (isTraceTool()) {
     if (onTraceDown(event)) event.preventDefault();
+    return;
+  }
+  if (tool === 'rowend') {
+    const mark = event.target.closest('.row-end');
+    if (mark) {
+      event.preventDefault();
+      rowEndClick(mark);
+      return;
+    }
+    const tag = event.target.closest('.block-name');
+    const other = tag ? draft.blocks.findIndex(block => block.b === Number(tag.dataset.b)) : blockIndexAt(boardPoint(event));
+    if (other >= 0 && other !== draft.block) {
+      event.preventDefault();
+      selectBlock(other);
+      say(t("'{name}' 구역을 고쳐요.", { name: editorBlockName(other) }));
+    }
     return;
   }
   if (tool === 'aisle' || tool === 'outline' || tool === 'move' || tool === 'under' || isItemKind(tool)) {
