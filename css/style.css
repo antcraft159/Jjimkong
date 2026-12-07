@@ -348,6 +348,12 @@ textarea { resize: vertical; font-size: .88rem; word-break: break-all; }
 button.seat:hover { border-color: var(--accent); transform: translateY(-1px); }
 .seat .lb { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .seat .nm { font-size: 10px; max-width: 54px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 한 줄에 안 들어가는 이름: 글씨를 조금 줄여 두 줄까지 보여 주고, 그래도 넘치면 말줄임 */
+.seat .nm.long {
+  font-size: 9px; line-height: 1.1; letter-spacing: -.03em; max-width: 48px; text-align: center;
+  white-space: normal; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
 .seat .txt { display: flex; flex-direction: column; align-items: center; }
 .seat.desk { border-top-width: 4px; }
 .seat.pew { border-bottom-width: 3px; }
