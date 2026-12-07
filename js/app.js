@@ -2047,6 +2047,316 @@ async function finishTrace() {
   render();
 }
 
+// ───────────── 관리자: 배치도 파일(내려받기 · 불러오기) ─────────────
+// 다음 모임 · 다른 시트에서 같은 배치도를 다시 쓰게 한다. 눈으로 볼 수 있게 JPG 그림으로 내려받고,
+// 그림 파일 안(APP9 조각)에 배치도 값(의자 · 구역 · 외벽 · 물건)을 함께 넣어 불러올 때 그대로 되살린다. 예약 · 이름은 담지 않는다.
+// 메신저가 사진을 다시 압축하면 이 값이 지워진다 — 그때는 불러오지 못한다고 알린다.
+
+const LAYOUT_FILE_APP = 'jjimkong-layout';
+const LAYOUT_FILE_MAX = 30 * 1024 * 1024;
+const LAYOUT_TAG = new TextEncoder().encode(LAYOUT_FILE_APP + '\0');
+const LAYOUT_CHUNK = 60000;
+const PICTURE_MAX_SIDE = 4096;
+const PICTURE_COLORS = {
+  paper: '#f4f5f7', room: '#ffffff', wall: '#6b7280', line: '#9099a6', text: '#161a20', muted: '#6b7280', seat: '#ffffff',
+  stage: '#e7e9ee', extra: '#d97706', designated: '#db2777', designatedBg: '#fdeef5', door: '#f59e0b', doorBg: '#fde9c4', window: '#0ea5e9', windowBg: '#d3eefb', thing: '#e7e9ee'
+};
+
+function layoutData() {
+  return { app: LAYOUT_FILE_APP, v: 1, seats: draft.toSeats(), floors: draft.toFloors(), items: draft.toItems(), walls: draft.toWalls() };
+}
+
+function roundedRect(context, x, y, w, h, radii) {
+  const [tl, tr, br, bl] = radii;
+  context.beginPath();
+  context.moveTo(x + tl, y);
+  context.lineTo(x + w - tr, y);
+  context.arcTo(x + w, y, x + w, y + tr, tr);
+  context.lineTo(x + w, y + h - br);
+  context.arcTo(x + w, y + h, x + w - br, y + h, br);
+  context.lineTo(x + bl, y + h);
+  context.arcTo(x, y + h, x, y + h - bl, bl);
+  context.lineTo(x, y + tl);
+  context.arcTo(x, y, x + tl, y, tl);
+  context.closePath();
+}
+
+// 배치도를 보기 화면과 같은 자리 · 모양으로 캔버스에 그린다(밝은 바탕, 층이 여럿이면 위에서 아래로).
+function drawLayoutPicture(data) {
+  const C = PICTURE_COLORS;
+  const MARGIN = 28;
+  const TITLE = 34;
+  const font = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  const sheets = [];
+  data.floors.forEach((floor, position) => {
+    const cells = data.seats.filter(seat => seat.f === floor.f);
+    const things = data.items.filter(item => item.f === floor.f);
+    const wall = data.walls.find(entry => entry.f === floor.f);
+    const outline = wall ? wall.points : null;
+    if (cells.length === 0 && things.length === 0 && !outline) return;
+    const parts = viewParts(floor, cells);
+    const front = frontRect(parts[0].geo, parts[0].cells, floor);
+    const names = blockNames(parts, -1, front);
+    const box = boundsOf(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front), ...names.map(name => [name.x, name.y])], MARGIN);
+    sheets.push({ position, parts, front, names, things, outline, box });
+  });
+  if (sheets.length === 0) return null;
+
+  const titled = data.floors.length > 1;
+  const width = Math.max(...sheets.map(sheet => sheet.box.maxX - sheet.box.minX));
+  const height = sheets.reduce((sum, sheet) => sum + sheet.box.maxY - sheet.box.minY + (titled ? TITLE : 0), 0);
+  const scale = Math.min(2, PICTURE_MAX_SIDE / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.ceil(width * scale));
+  canvas.height = Math.max(1, Math.ceil(height * scale));
+  const context = canvas.getContext('2d');
+  context.scale(scale, scale);
+  context.fillStyle = C.paper;
+  context.fillRect(0, 0, width, height);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.lineJoin = 'round';
+  const write = (text, x, y, size, color, weight = 600) => {
+    context.font = `${weight} ${size}px ${font}`;
+    context.fillStyle = color;
+    context.fillText(text, x, y);
+  };
+
+  let top = 0;
+  for (const sheet of sheets) {
+    const { box, parts, front, outline } = sheet;
+    if (titled) {
+      context.textAlign = 'left';
+      write(floorLabel(sheet.position), MARGIN, top + TITLE / 2 + 4, 15, C.text, 700);
+      context.textAlign = 'center';
+      top += TITLE;
+    }
+    context.save();
+    context.beginPath();
+    context.rect(0, top, width, box.maxY - box.minY);
+    context.clip();
+    context.translate((width - (box.maxX - box.minX)) / 2 - box.minX, top - box.minY);
+
+    if (outline && outline.length >= 3) {
+      context.beginPath();
+      outline.forEach(([x, y], index) => index ? context.lineTo(x, y) : context.moveTo(x, y));
+      context.closePath();
+      context.fillStyle = C.room;
+      context.fill();
+      context.lineWidth = 9;
+      context.strokeStyle = C.wall;
+      context.stroke();
+    }
+
+    const geo = parts[0].geo;
+    if (geo.isArc) {
+      const radius = stageRadius(geo);
+      context.beginPath();
+      context.arc(0, 0, radius, 0, Math.PI * 2);
+      context.fillStyle = C.stage;
+      context.fill();
+      context.lineWidth = 1;
+      context.strokeStyle = C.line;
+      context.stroke();
+      write(t('무대'), 0, isHalfStage(geo) ? radius - 20 : 0, 12, C.muted);
+    }
+    if (front) {
+      roundedRect(context, front.left, front.top, front.right - front.left, front.bottom - front.top, [6, 6, 6, 6]);
+      context.fillStyle = C.stage;
+      context.fill();
+      context.lineWidth = 1;
+      context.strokeStyle = C.line;
+      context.stroke();
+      write(t('앞 (강단)'), (front.left + front.right) / 2, (front.top + front.bottom) / 2, 12, C.muted);
+    }
+
+    for (const part of parts) {
+      const benchCells = new Set(part.seats.filter(seat => seat.kind === 'pew' && seat.bench).map(seat => seat.r + ',' + seat.c + ',' + seat.bench));
+      for (const seat of part.seats) {
+        const { x, y, rotation } = part.geo.place(seat.r, seat.c);
+        const joinLeft = !!seat.bench && benchCells.has(seat.r + ',' + (seat.c - 1) + ',' + seat.bench);
+        const joinRight = !!seat.bench && benchCells.has(seat.r + ',' + (seat.c + 1) + ',' + seat.bench);
+        const left = joinLeft ? -CELL_W / 2 : -CELL_W / 2 + 3;
+        const right = joinRight ? CELL_W / 2 : CELL_W / 2 - 3;
+        const halfH = CELL_H / 2 - 3;
+        context.save();
+        context.translate(x, y);
+        if (rotation) context.rotate(rotation * Math.PI / 180);
+        roundedRect(context, left, -halfH, right - left, halfH * 2, [joinLeft ? 0 : 7, joinRight ? 0 : 7, joinRight ? 0 : 7, joinLeft ? 0 : 7]);
+        context.globalAlpha = seat.blocked ? 0.45 : 1;
+        context.fillStyle = seat.blocked ? C.paper : seat.ds ? C.designatedBg : C.seat;
+        context.fill();
+        context.lineWidth = seat.kind === 'extra' ? 2 : 1.2;
+        context.strokeStyle = seat.kind === 'extra' ? C.extra : seat.ds ? C.designated : C.line;
+        context.setLineDash(seat.kind === 'extra' ? [5, 4] : []);
+        context.stroke();
+        context.setLineDash([]);
+        context.fillStyle = C.line;
+        if (seat.kind === 'desk') context.fillRect(left + 3, -halfH, right - left - 6, 4);
+        if (seat.kind === 'pew') context.fillRect(left + (joinLeft ? 0 : 3), halfH - 3, right - left - (joinLeft ? 0 : 3) - (joinRight ? 0 : 3), 3);
+        if (rotation) context.rotate(-rotation * Math.PI / 180);
+        const label = seat.blocked ? '×' : shortLabel(seat.label);
+        const sub = seat.blocked ? '' : seat.ds ? t('지정석') : seat.kind === 'extra' ? t('보조') : '';
+        write(label, 0, sub ? -5 : 1, label.length > 7 ? 9 : label.length > 5 ? 10 : 12, seat.blocked ? C.muted : C.text, 700);
+        if (sub) write(sub, 0, 9, 9, seat.ds ? C.designated : C.muted, 500);
+        context.restore();
+      }
+    }
+
+    for (const item of sheet.things) {
+      const info = ITEMS[item.kind];
+      if (!info) continue;
+      const angle = uprightAngle(item.a || 0);
+      const radians = angle * Math.PI / 180;
+      const look = {
+        door: [62, 12, C.doorBg, C.door, 2], window: [76, 9, C.windowBg, C.window, 2], tv: [72, 10, C.thing, C.text, 3], ac: [52, 14, C.thing, C.line, 4],
+        speaker: [34, 34, C.thing, C.line, 17], pillar: [30, 30, C.line, C.line, 3], pulpit: [70, 26, C.stage, C.line, 5]
+      }[item.kind];
+      if (!look) continue;
+      const [w, h, fill, stroke, radius] = look;
+      context.save();
+      context.translate(item.x, item.y);
+      context.rotate(radians);
+      roundedRect(context, -w / 2, -h / 2, w, h, [radius, radius, radius, radius]);
+      context.fillStyle = fill;
+      context.fill();
+      context.lineWidth = 2;
+      context.strokeStyle = stroke;
+      context.stroke();
+      if (item.kind === 'pulpit') write(t(info.name), 0, 1, 11, C.muted);
+      context.restore();
+      if (['pillar', 'door', 'window', 'pulpit'].includes(item.kind)) continue;
+      let nx = -Math.sin(radians);
+      let ny = Math.cos(radians);
+      if (outline && outline.length >= 3 && !insidePolygon(item.x + nx * 20, item.y + ny * 20, outline)) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const gap = item.kind === 'speaker' ? 30 : 20;
+      write(t(info.name), item.x + nx * gap, item.y + ny * gap, 10, C.muted);
+    }
+
+    for (const name of sheet.names) {
+      context.font = `700 12px ${font}`;
+      const w = context.measureText(name.text).width + 16;
+      roundedRect(context, name.x - w / 2, name.y - 10, w, 20, [10, 10, 10, 10]);
+      context.fillStyle = C.room;
+      context.fill();
+      context.lineWidth = 1;
+      context.strokeStyle = C.line;
+      context.stroke();
+      write(name.text, name.x, name.y + 1, 12, C.text, 700);
+    }
+    context.restore();
+    top += box.maxY - box.minY;
+  }
+  return canvas;
+}
+
+// JPG 의 맨 앞(SOI 바로 뒤)에 배치도 값을 APP9 조각으로 끼운다. 한 조각은 64KB 를 못 넘어 여러 조각으로 나눈다.
+function embedLayout(jpeg, data) {
+  const payload = new TextEncoder().encode(JSON.stringify(data));
+  const pieces = [jpeg.subarray(0, 2)];
+  for (let at = 0; at < payload.length; at += LAYOUT_CHUNK) {
+    const chunk = payload.subarray(at, at + LAYOUT_CHUNK);
+    const length = 2 + LAYOUT_TAG.length + chunk.length;
+    pieces.push(new Uint8Array([0xff, 0xe9, length >> 8, length & 0xff]), LAYOUT_TAG, chunk);
+  }
+  pieces.push(jpeg.subarray(2));
+  return new Blob(pieces, { type: 'image/jpeg' });
+}
+
+// JPG 에서 배치도 값을 꺼낸다. JPG 가 아니면 undefined, JPG 인데 값이 없으면(다시 압축된 사진) null.
+function extractLayout(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return undefined;
+  const chunks = [];
+  let at = 2;
+  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+    const marker = bytes[at + 1];
+    if (marker === 0xda || marker === 0xd9) break;
+    const length = bytes[at + 2] << 8 | bytes[at + 3];
+    if (length < 2 || at + 2 + length > bytes.length) break;
+    const body = bytes.subarray(at + 4, at + 2 + length);
+    if (marker === 0xe9 && body.length > LAYOUT_TAG.length && LAYOUT_TAG.every((value, index) => body[index] === value)) chunks.push(body.subarray(LAYOUT_TAG.length));
+    at += 2 + length;
+  }
+  if (chunks.length === 0) return null;
+  const joined = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.length;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(joined));
+  } catch (e) {
+    return null;
+  }
+}
+
+async function downloadLayout() {
+  if (!draft || busy) return;
+  if (draft.seatCount === 0) {
+    say(t('의자를 하나 이상 그려 주세요.'));
+    return;
+  }
+  const data = layoutData();
+  let file = null;
+  try {
+    const canvas = drawLayoutPicture(data);
+    const blob = canvas && await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (blob) file = embedLayout(new Uint8Array(await blob.arrayBuffer()), data);
+  } catch (e) {
+    file = null;
+  }
+  if (!file) {
+    say(t('배치도 그림을 만들지 못했어요. 다시 눌러 주세요.'));
+    return;
+  }
+  const room = String((lastState && lastState.room) || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'jjimkong-layout' + (room ? '-' + room : '') + '.jpg';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  say(t('배치도 그림(JPG)을 내려받았어요. 다음에 [배치도 불러오기] 로 다시 쓸 수 있어요.'));
+}
+
+async function pickLayoutFile(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file || !draft || busy) return;
+  let data;
+  let loaded = null;
+  try {
+    if (file.size > LAYOUT_FILE_MAX) throw new Error('size');
+    data = extractLayout(new Uint8Array(await file.arrayBuffer()));
+    if (data && data.app === LAYOUT_FILE_APP && Array.isArray(data.seats)) {
+      loaded = LayoutDraft.fromSeats(data.seats, data.floors, data.items, data.walls);
+    }
+  } catch (e) {
+    loaded = null;
+  }
+  if (!loaded || loaded.seatCount === 0) {
+    say(data === null
+      ? t('이 그림에는 배치도 정보가 없어요. 메신저에 사진으로 보내면 정보가 지워져요. [배치도 내려받기] 로 받은 JPG 파일을 그대로 골라 주세요.')
+      : t('배치도 파일을 읽지 못했어요. [배치도 내려받기] 로 받은 JPG 파일을 골라 주세요.'));
+    return;
+  }
+  if (!draft || busy) return;
+  if (draft.seatCount > 0 &&
+    !await confirmBox(t('배치도 불러오기'), t('지금 배치도를 지우고 파일의 배치도(의자 {n}개)로 바꿔요. 불러올까요?', { n: loaded.seatCount }))) return;
+  if (!draft || busy) return;
+  draft = loaded;
+  tool = 'chair';
+  afterFloorChange();
+  say(t('배치도를 불러왔어요(의자 {n}개). 확인하고 [저장] 을 눌러 주세요.', { n: loaded.seatCount }));
+  render();
+}
+
 async function saveLayoutNow() {
   if (!store.conn || !isAdmin() || !draft || busy) return;
   if (draft.usesBlocks && lastState && !lastState.canBlocks) {
@@ -2883,6 +3193,10 @@ function buildSeats() {
       const nm = document.createElement('span');
       nm.className = 'nm';
       nm.textContent = sub;
+      // 한글 · 한자 · 가나는 한 글자가 넓다. 한 줄(넓은 글자 다섯 자쯤)을 넘으면 두 줄로 보여 준다.
+      let wide = 0;
+      for (const ch of sub) wide += /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/.test(ch) ? 1 : 0.55;
+      nm.classList.toggle('long', wide > 5);
       txt.appendChild(nm);
     }
 
@@ -3749,6 +4063,9 @@ function wire() {
     if (fade) fadeUnderlay(Number(fade.dataset.underFade));
   });
   $('panToggle').addEventListener('change', () => $('board').classList.toggle('pan', $('panToggle').checked));
+  $('layoutDownloadButton').addEventListener('click', downloadLayout);
+  $('layoutLoadButton').addEventListener('click', () => $('layoutFile').click());
+  $('layoutFile').addEventListener('change', pickLayoutFile);
   $('saveLayoutButton').addEventListener('click', saveLayoutNow);
   $('cancelEditButton').addEventListener('click', cancelEdit);
 
