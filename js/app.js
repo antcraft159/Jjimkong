@@ -3010,7 +3010,7 @@ function drawAisles() {
   svg.setAttribute('height', board.style.height);
   svg.dataset.b = draft.blk.b;
   const geo = draft.geometry;
-  const { from, to } = geo.aisleSpan();
+  const { from, to } = draft.ringAisleSpan();
   const dragged = freeDrag && freeDrag.type === 'aisle' ? (freeDrag.index >= 0 ? freeDrag.index : list.length - 1) : -1;
   list.forEach((deg, index) => {
     const phi = deg * Math.PI / 180;
