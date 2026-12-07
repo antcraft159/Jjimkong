@@ -1762,6 +1762,13 @@ async function pickUnderlay(event) {
   const file = event.target.files && event.target.files[0];
   event.target.value = '';
   if (!file || !draft) return;
+  // [배치도 내려받기] 로 받은 그림이면 그림을 인식하지 않고, 안에 든 배치도 값으로 똑같이 되살린다.
+  const { loaded } = await readLayoutFile(file);
+  if (loaded) {
+    await applyLoadedLayout(loaded);
+    return;
+  }
+  if (!draft) return;
   let image;
   try {
     image = await loadImage(file);
@@ -2325,10 +2332,8 @@ async function downloadLayout() {
   say(t('배치도 그림(JPG)을 내려받았어요. 다음에 [배치도 불러오기] 로 다시 쓸 수 있어요.'));
 }
 
-async function pickLayoutFile(event) {
-  const file = event.target.files && event.target.files[0];
-  event.target.value = '';
-  if (!file || !draft || busy) return;
+// 고른 파일에서 배치도 값을 읽는다. data: JPG 가 아니면 undefined, 값이 없는 JPG 면 null. loaded: 되살린 배치도(없으면 null).
+async function readLayoutFile(file) {
   let data;
   let loaded = null;
   try {
@@ -2340,12 +2345,10 @@ async function pickLayoutFile(event) {
   } catch (e) {
     loaded = null;
   }
-  if (!loaded || loaded.seatCount === 0) {
-    say(data === null
-      ? t('이 그림에는 배치도 정보가 없어요. 메신저에 사진으로 보내면 정보가 지워져요. [배치도 내려받기] 로 받은 JPG 파일을 그대로 골라 주세요.')
-      : t('배치도 파일을 읽지 못했어요. [배치도 내려받기] 로 받은 JPG 파일을 골라 주세요.'));
-    return;
-  }
+  return { data, loaded: loaded && loaded.seatCount > 0 ? loaded : null };
+}
+
+async function applyLoadedLayout(loaded) {
   if (!draft || busy) return;
   if (draft.seatCount > 0 &&
     !await confirmBox(t('배치도 불러오기'), t('지금 배치도를 지우고 파일의 배치도(의자 {n}개)로 바꿔요. 불러올까요?', { n: loaded.seatCount }))) return;
@@ -2355,6 +2358,20 @@ async function pickLayoutFile(event) {
   afterFloorChange();
   say(t('배치도를 불러왔어요(의자 {n}개). 확인하고 [저장] 을 눌러 주세요.', { n: loaded.seatCount }));
   render();
+}
+
+async function pickLayoutFile(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file || !draft || busy) return;
+  const { data, loaded } = await readLayoutFile(file);
+  if (!loaded) {
+    say(data === null
+      ? t('이 그림에는 배치도 정보가 없어요. 메신저에 사진으로 보내면 정보가 지워져요. [배치도 내려받기] 로 받은 JPG 파일을 그대로 골라 주세요.')
+      : t('배치도 파일을 읽지 못했어요. [배치도 내려받기] 로 받은 JPG 파일을 골라 주세요.'));
+    return;
+  }
+  await applyLoadedLayout(loaded);
 }
 
 async function saveLayoutNow() {
