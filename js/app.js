@@ -3101,9 +3101,33 @@ function blockNames(parts, current = -1, front = null) {
       minY = Math.min(minY, y);
     }
     const top = minY - CELL_H / 2 - 14;
-    names.push({ text: part.name, x: (minX + maxX) / 2, y: part.b === 0 && front ? Math.min(top, front.top - 14) : top, b: part.b, current: index === current });
+    const x = (minX + maxX) / 2;
+    const y = part.b === 0 && front ? Math.min(top, front.top - 14) : top;
+    const geo = part.geo;
+    names.push({ text: part.name, x, y, b: part.b, current: index === current, ring: geo.isArc ? { x: geo.tx || 0, y: geo.ty || 0 } : null });
   });
-  return names;
+  return mergeRingNames(names);
+}
+
+function mergeRingNames(names) {
+  const out = [];
+  const groups = [];
+  for (const name of names) {
+    const group = name.ring && groups.find(list => Math.hypot(list[0].ring.x - name.ring.x, list[0].ring.y - name.ring.y) <= 8);
+    if (group) group.push(name);
+    else if (name.ring) groups.push([name]);
+    else out.push(name);
+  }
+  for (const list of groups) {
+    const inner = list[0];
+    const outer = list[list.length - 1];
+    const current = list.find(name => name.current);
+    out.push({
+      text: list.length > 1 && inner.text !== outer.text ? inner.text + '–' + outer.text : inner.text,
+      x: inner.x, y: inner.y, b: (current || inner).b, current: !!current
+    });
+  }
+  return out;
 }
 
 function drawBlockNames(names) {
