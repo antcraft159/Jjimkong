@@ -16,9 +16,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15181d" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="icon.svg?v=20261207g" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=20261207h" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=20261207g">
+<link rel="stylesheet" href="css/style.css?v=20261207h">
 <style>
   body { margin: 0; background: var(--bg); color: var(--text); }
   .guide { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; box-sizing: border-box; line-height: 1.7; overflow-wrap: anywhere; word-break: keep-all; }
@@ -89,7 +89,7 @@
     root.setAttribute('data-theme', theme);
     paint();
     if (window.MutationObserver) new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261207g"><\/script>');
+    if (lang !== 'ko') document.write('<script src="js/lang/' + lang + '.js?v=20261207h"><\/script>');
   })();
 </script>
 </head>
@@ -235,7 +235,7 @@
         <li><strong>앉을 수 없음</strong>: 자리는 두되 찜은 못 하게 막아요(×). 다시 칠하면 풀려요.</li>
         <li><strong>지정석</strong>: 미리 정해 둘 자리를 분홍색으로 표시해요. 유저는 찜할 수 없고, 관리자가 앉을 분 이름으로 예약해요(아래 '지정석 예약'). 다시 칠하면 풀려요.</li>
         <li><strong>통로(지우기)</strong>: 의자를 없애요.</li>
-        <li><strong>줄 끝</strong>: 줄마다 끝 의자에 [−], 바로 옆 빈 칸에 [+] 가 떠요. 눌러서 줄 길이를 한 칸씩 맞춰요.</li>
+        <li><strong>줄 끝</strong>: 줄마다 끝 의자에 [−], 바로 옆 빈 칸에 [+] 가 떠요. 눌러서 줄 길이를 한 칸씩 맞춰요. 부채꼴 · 원형은 빈 칸이 없어도 [+] 로 줄 바깥까지 계속 늘릴 수 있어요(옆 의자와 겹치기 전까지).</li>
       </ul>
     </li>
     <li>의자 · 물건을 다 놓은 뒤 <strong>외벽</strong>을 누르면 그것들과 맨 앞의 <strong>강단</strong>까지 감싸는 외벽이 저절로 생겨요(<strong>[다시 감싸기]</strong>로 언제든 다시). 꼭짓점(동그라미)을 끌어 옮기고, 변 가운데 작은 점을 끌면 꼭짓점이 늘어요.

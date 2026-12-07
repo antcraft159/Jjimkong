@@ -246,6 +246,8 @@ function cleanBlocks(rawBlocks) {
     if (shape === 'arc') {
       const aisles = window.Jjim.normalizeAisles(raw.aisles, block.angle);
       if (aisles.length) block.aisles = aisles;
+      const ext = window.Jjim.cleanExt(raw.ext);
+      if (ext.length) block.ext = ext;
     }
     return block;
   });
@@ -272,6 +274,8 @@ function cleanFloors(rawFloors) {
     if (shape === 'arc') {
       const aisles = window.Jjim.normalizeAisles(raw.aisles, floor.angle);
       if (aisles.length) floor.aisles = aisles;
+      const ext = window.Jjim.cleanExt(raw.ext);
+      if (ext.length) floor.ext = ext;
     }
     if (shape === 'grid' && (raw.stage === 'rows' || raw.stage === 'none')) floor.stage = raw.stage;
     const rowH = cleanRowH(raw.rh);
@@ -333,6 +337,7 @@ function buildState(state, device, isAdmin, knownLayoutKey, isOwner) {
     canRowH: true,
     canDesignated: true,
     canHold: true,
+    canExt: true,
     showNames: settings.showNames !== false,
     opensAt: '',
     closesAt: '',
