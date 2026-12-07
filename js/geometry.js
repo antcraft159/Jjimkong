@@ -368,6 +368,7 @@ function blockOfSeat(id) {
 }
 
 const MAX_BLOCKS = 16;
+const RING_GAP = 8;
 const MAX_BLOCK_ID = 99;
 const BLOCK_NAME_MAX = 3;
 const BLOCK_MARK_MAX = 3; // 글자 하나에 붙는 부호 수 한도
@@ -885,7 +886,38 @@ class LayoutDraft {
     return this.removeOutside();
   }
 
+  ringMates() {
+    const me = this.blk;
+    const list = blocksOf(this.cur);
+    if (me.shape !== 'arc') return [this.block];
+    return list.map((block, index) => index).filter(index => {
+      const block = list[index];
+      return block.shape === 'arc' && Math.hypot((block.x || 0) - (me.x || 0), (block.y || 0) - (me.y || 0)) <= RING_GAP;
+    });
+  }
+
+  ringAisleSpan() {
+    const list = blocksOf(this.cur);
+    const spans = this.ringMates().map(index => floorGeometry(list[index]).aisleSpan());
+    return { from: Math.min(...spans.map(span => span.from)), to: Math.max(...spans.map(span => span.to)) };
+  }
+
   setAisles(list) {
+    const me = this.blk;
+    if (me.shape !== 'arc') return this.setOwnAisles(list);
+    const world = list.map(deg => (me.flip ? -deg : deg) - (me.rot || 0));
+    const keep = this.block;
+    let lost = 0;
+    for (const index of this.ringMates()) {
+      this.block = index;
+      const blk = this.blk;
+      lost += this.setOwnAisles(world.map(deg => (blk.flip ? -1 : 1) * (deg + (blk.rot || 0))));
+    }
+    this.block = keep;
+    return lost;
+  }
+
+  setOwnAisles(list) {
     const blk = this.blk;
     const before = this.geometry;
     blk.aisles = blk.shape === 'arc' ? normalizeAisles(list, blk.angle) : [];
