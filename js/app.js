@@ -647,7 +647,7 @@ function applyState(state) {
   const known = new Map();
   for (const floor of state.floors) {
     const id = floor.f | 0;
-    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, ...cleanStageBox(floor.sy, floor.sh), rh: cleanRowH(floor.rh), align: normalizeAlign(floor.align), aisles: Array.isArray(floor.aisles) ? floor.aisles : [], bn: cleanBlockName(floor.bn), blocks: Array.isArray(floor.blocks) ? floor.blocks : [] });
+    if (id >= 0 && !known.has(id)) known.set(id, { f: id, shape: normalizeShape(floor.shape), angle: floor.angle | 0, rows: floor.rows | 0, cols: floor.cols | 0, stage: ['rows', 'none', 'custom'].includes(floor.stage) ? floor.stage : 'full', sl: floor.sl | 0, sr: floor.sr | 0, ...cleanStageBox(floor.sy, floor.sh), rh: cleanRowH(floor.rh), align: normalizeAlign(floor.align), aisles: Array.isArray(floor.aisles) ? floor.aisles : [], ext: Array.isArray(floor.ext) ? floor.ext : [], bn: cleanBlockName(floor.bn), blocks: Array.isArray(floor.blocks) ? floor.blocks : [] });
   }
   for (const id of [...new Set(seats.map(seat => seat.f))].sort((a, b) => a - b)) {
     if (!known.has(id)) known.set(id, { f: id, shape: 'grid', angle: 0, rows: 0, cols: 0, blocks: [] });
@@ -2381,6 +2381,10 @@ async function saveLayoutNow() {
     say(t('이 좌석 예약 시트가 아직 옛 판이라 구역을 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
     return;
   }
+  if (draft.usesExt && lastState && !lastState.canExt) {
+    say(t('이 좌석 예약 시트가 아직 옛 판이라 줄을 늘린 배치도를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+    return;
+  }
   const badFloor = draft.floors.findIndex(floor => {
     const names = blocksOf(floor).map(block => block.n);
     return floor.blocks.some(block => !block.n) || names.some((name, index) => name && names.indexOf(name) !== index);
@@ -3078,7 +3082,7 @@ function viewParts(floor, cells) {
   const base = groups.get(0);
   const parts = [{
     b: 0, name: floor.bn || '', seats: base, cells: slotsOf(base),
-    geo: new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, rowsOf(base)), Math.max(floor.cols, 1), floor.align, floor.aisles).setRowH(floor.rh)
+    geo: new SeatGeometry(floor.shape, floor.angle, Math.max(floor.rows, rowsOf(base)), Math.max(floor.cols, 1), floor.align, floor.aisles).setRowH(floor.rh).setExt(floor.ext)
   }];
   for (const [b, list] of groups) {
     if (b === 0) continue;
@@ -3086,6 +3090,7 @@ function viewParts(floor, cells) {
     const arc = normalizeShape(raw.shape) === 'arc';
     const block = makeBlock(b, raw.n, raw.shape, raw.angle, Math.max(raw.rows | 0, rowsOf(list)), arc ? raw.cols | 0 : Math.max(raw.cols | 0, colsOf(list)),
       raw.align, raw.aisles, raw.x, raw.y, raw.rot, raw.flip === true, raw.rh);
+    block.ext = raw.ext;
     parts.push({ b, name: block.n, seats: list, cells: slotsOf(list), geo: SeatGeometry.forFloor(block) });
   }
   return parts;
@@ -3157,7 +3162,7 @@ function buildSeats() {
   const floor = floors.find(item => item.f === viewFloorId) || { shape: 'grid', angle: 0, rows: 0, cols: 0, blocks: [] };
   const parts = viewParts(floor, cells);
   const geo = parts[0].geo;
-  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + geo.aisles.join('/') + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' + floor.sy + ':' + floor.sh + ':' + floor.rh + ':' +
+  const shapeKey = 'view:' + floor.f + ':' + geo.isArc + ':' + geo.angle + ':' + geo.cols + ':' + geo.line + ':' + geo.aisles.join('/') + ':' + JSON.stringify(floor.ext || []) + ':' + floor.stage + ':' + floor.sl + ':' + floor.sr + ':' + floor.sy + ':' + floor.sh + ':' + floor.rh + ':' +
     cells.map(seat => seat.id + '/' + seat.r + '/' + seat.c + '/' + seat.label + '/' + seat.kind + '/' + seat.bench).join('|') + '#' +
     JSON.stringify([things, outline, floor.bn || '', floor.blocks || []]);
 
@@ -3385,25 +3390,36 @@ function drawAisles() {
   board.appendChild(svg);
 }
 
-// 줄마다 이어진 의자 무리의 양 끝: 끝 의자에 [−], 바로 옆 빈 칸(통로로 끊기지 않은 칸)에 [+].
+// 줄마다 이어진 의자 무리의 양 끝: 끝 의자에 [−], 바로 옆 빈 칸에 [+].
+// 부채꼴은 통로 조각 끝에서도 [+] 가 떠서 칸을 바깥으로 늘린다(옆 의자와 겹치기 전까지).
 function rowEndMarks() {
   const geo = draft.geometry;
   const has = (row, col) => draft.blk.cells.has(row + ',' + col);
-  const apart = (row, a, b) => geo.isArc && Math.abs(geo.angleOf(row, a) - geo.angleOf(row, b)) * geo.rowRadius(row) > CELL_W * 1.5;
   const marks = [];
   const plus = new Set();
   for (let row = 0; row < geo.rows; row++) {
-    const cap = geo.capacity(row);
-    for (let col = 0; col < cap; col++) {
-      if (!has(row, col)) continue;
-      const first = col === 0 || !has(row, col - 1) || apart(row, col - 1, col);
-      const last = col === cap - 1 || !has(row, col + 1) || apart(row, col, col + 1);
-      if (!first && !last) continue;
-      marks.push({ op: 'minus', row, col, from: first && !last ? col + 1 : !first && last ? col - 1 : -1 });
-      for (const [side, next] of [[first, col - 1], [last, col + 1]]) {
-        if (!side || next < 0 || next >= cap || has(row, next) || apart(row, Math.min(col, next), Math.max(col, next)) || plus.has(row + ',' + next)) continue;
-        plus.add(row + ',' + next);
-        marks.push({ op: 'plus', row, col: next, from: col });
+    const sections = geo.isArc ? geo.rowSections(row) : [{ sec: 0, start: 0, len: geo.capacity(row) }];
+    for (const section of sections) {
+      const end = section.start + section.len - 1;
+      for (let col = section.start; col <= end; col++) {
+        if (!has(row, col)) continue;
+        const first = col === section.start || !has(row, col - 1);
+        const last = col === end || !has(row, col + 1);
+        if (!first && !last) continue;
+        marks.push({ op: 'minus', row, col, from: first && !last ? col + 1 : !first && last ? col - 1 : -1 });
+        for (const [side, step] of [[first, -1], [last, 1]]) {
+          if (!side) continue;
+          const next = col + step;
+          if (next >= section.start && next <= end) {
+            if (!has(row, next) && !plus.has(row + ',' + next)) {
+              plus.add(row + ',' + next);
+              marks.push({ op: 'plus', row, col: next, from: col });
+            }
+          } else if (geo.isArc) {
+            const phi = geo.growAngle(row, section.sec, step);
+            if (phi !== null) marks.push({ op: 'grow', row, col, sec: section.sec, side: step, phi });
+          }
+        }
       }
     }
   }
@@ -3415,23 +3431,20 @@ function drawRowEnds() {
   const geo = draft.geometry;
   const board = $('board');
   for (const mark of rowEndMarks()) {
-    const at = geo.place(mark.row, mark.col);
+    const at = mark.op === 'grow' ? geo.placeAt(mark.row, mark.phi) : geo.place(mark.row, mark.col);
     let x = at.x;
     let y = at.y;
     if (mark.op === 'minus' && mark.from >= 0) {
       const inner = geo.place(mark.row, mark.from);
-      x += (at.x - inner.x) * 0.32;
-      y += (at.y - inner.y) * 0.32;
+      x += (at.x - inner.x) * 0.3;
+      y += (at.y - inner.y) * 0.3;
     }
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'free row-end ' + mark.op;
-    button.textContent = mark.op === 'plus' ? '+' : '−';
-    button.setAttribute('aria-label', mark.op === 'plus' ? t('의자 하나 더하기') : t('끝 의자 빼기'));
-    button.dataset.row = mark.row;
-    button.dataset.col = mark.col;
-    button.dataset.op = mark.op;
-    button.dataset.from = mark.from;
+    button.className = 'free row-end ' + (mark.op === 'minus' ? 'minus' : 'plus');
+    button.textContent = mark.op === 'minus' ? '−' : '+';
+    button.setAttribute('aria-label', mark.op === 'minus' ? t('끝 의자 빼기') : t('의자 하나 더하기'));
+    for (const name of ['op', 'row', 'col', 'from', 'sec', 'side']) if (mark[name] !== undefined) button.dataset[name] = mark[name];
     button.style.left = x + offsetX + 'px';
     button.style.top = y + offsetY + 'px';
     board.appendChild(button);
@@ -3442,13 +3455,22 @@ function rowEndClick(mark) {
   if (!draft || busy) return;
   const row = Number(mark.dataset.row);
   const col = Number(mark.dataset.col);
+  let error = null;
   if (mark.dataset.op === 'minus') {
     draft.apply('erase', row, col, row, col);
+    draft.trimRow(row);
+  } else if (mark.dataset.op === 'grow') {
+    if (lastState && !lastState.canExt) {
+      say(t('이 좌석 예약 시트가 아직 옛 판이라 줄을 늘린 배치도를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
+      return;
+    }
+    const near = draft.get(row, col);
+    error = draft.growRow(row, Number(mark.dataset.sec), Number(mark.dataset.side), near ? near.kind : 'chair');
   } else {
     const near = draft.get(row, Number(mark.dataset.from));
-    const error = draft.apply(near ? near.kind : 'chair', row, col, row, col);
-    if (error) say(error);
+    error = draft.apply(near ? near.kind : 'chair', row, col, row, col);
   }
+  if (error) say(error);
   render();
 }
 
@@ -3779,6 +3801,7 @@ function updateZoom() {
   zoom = clamp(base * userZoom, ZOOM_MIN, ZOOM_MAX);
   userZoom = zoom / base;
   inner.style.transform = zoom !== 1 ? `scale(${zoom})` : '';
+  inner.style.setProperty('--mark-scale', String(clamp(1 / zoom, 1, 1.5)));
   zoomBox.style.width = Math.ceil(width * zoom) + 'px';
   zoomBox.style.height = Math.ceil(height * zoom) + 'px';
   const shown = isConnected() && width > 0 && !$('boardZoom').hidden && seatsShown();

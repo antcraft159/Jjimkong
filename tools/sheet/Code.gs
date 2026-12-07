@@ -333,6 +333,7 @@ function buildState(device, isAdmin, knownLayoutKey, isOwner) {
     canRowH: true,
     canDesignated: true,
     canHold: true,
+    canExt: true,
     showNames: settings[KEY_SHOW_NAMES] !== false,
     opensAt: formatTime(settings[KEY_OPENS_AT]),
     closesAt: formatTime(settings[KEY_CLOSES_AT]),
@@ -1218,6 +1219,37 @@ function cleanBlockName(raw) {
   return out;
 }
 
+function cleanExt(raw) {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  var seen = {};
+  var out = [];
+
+  for (var i = 0; i < raw.length && out.length < 600; i++) {
+    var item = raw[i];
+
+    if (!Array.isArray(item)) {
+      continue;
+    }
+
+    var row = Math.round(Number(item[0]));
+    var sec = Math.round(Number(item[1]));
+    var left = Math.min(Math.max(Math.round(Number(item[2])) || 0, 0), 99);
+    var right = Math.min(Math.max(Math.round(Number(item[3])) || 0, 0), 99);
+
+    if (!isFinite(row) || !isFinite(sec) || row < 0 || row >= 99 || sec < 0 || sec > 12 || (left === 0 && right === 0) || seen[row + ',' + sec]) {
+      continue;
+    }
+
+    seen[row + ',' + sec] = true;
+    out.push([row, sec, left, right]);
+  }
+
+  return out.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+}
+
 function cleanRowH(raw) {
   var rh = toInt(raw, 50);
   return rh > 0 ? Math.min(Math.max(rh, 40), 300) : 50;
@@ -1281,6 +1313,12 @@ function cleanBlocks(rawBlocks) {
       if (aisles.length > 0) {
         block.aisles = aisles;
       }
+
+      var blockExt = cleanExt(raw.ext);
+
+      if (blockExt.length > 0) {
+        block.ext = blockExt;
+      }
     }
 
     return block;
@@ -1325,6 +1363,12 @@ function cleanFloors(rawFloors) {
 
       if (aisles.length > 0) {
         floor.aisles = aisles;
+      }
+
+      var floorExt = cleanExt(raw.ext);
+
+      if (floorExt.length > 0) {
+        floor.ext = floorExt;
       }
     }
 
