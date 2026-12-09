@@ -251,6 +251,11 @@ var OWNER_ACTIONS = ['adminInvite', 'adminRemove', 'adminDropInvites'];
 
 function handle(request) {
   var action = String(request.action || '');
+
+  if (isTrashed()) {
+    throw userError('trashed', '좌석 예약 시트가 지워졌습니다.');
+  }
+
   var device = cleanDevice(request.device);
   var isOwner = checkAdmin(request.admin);
   var isAdmin = isOwner || !!findTeamMember(request.admin);
@@ -1742,6 +1747,43 @@ function syncTimeZoneOnce(zone) {
       lock.releaseLock();
     }
   }
+}
+
+var TRASHED_CACHE = 'TRASHED_CACHE';
+var TRASHED_CACHE_SECONDS = 30;
+
+// 시트를 휴지통에 넣어도 구글은 30일 동안 파일을 살려 두어 웹 앱이 계속 답한다. 그러면 지운 시트에 예약이 계속 쌓인다.
+// 그래서 요청마다(30초에 한 번만 실제로) 드라이브에 휴지통 여부를 물어, 휴지통에 있으면 모든 요청을 'trashed' 로 거절한다.
+// 휴지통에서 되살리면 30초 안에 다시 받는다. 드라이브에 물을 수 없으면(고급 서비스 · 권한이 없는 옛 사본) 살아 있는 것으로 본다.
+function isTrashed() {
+  var cache = null;
+  var known = null;
+
+  try {
+    cache = CacheService.getScriptCache();
+    known = cache.get(TRASHED_CACHE);
+  } catch (cacheError) {
+    cache = null;
+  }
+
+  if (known === '1' || known === '0') {
+    return known === '1';
+  }
+
+  var trashed = false;
+
+  try {
+    var file = Drive.Files.get(SpreadsheetApp.getActiveSpreadsheet().getId(), { fields: 'trashed' });
+    trashed = !!file && file.trashed === true;
+  } catch (driveError) {
+    trashed = false;
+  }
+
+  if (cache) {
+    try { cache.put(TRASHED_CACHE, trashed ? '1' : '0', TRASHED_CACHE_SECONDS); } catch (putError) { /* 캐시는 없어도 된다 */ }
+  }
+
+  return trashed;
 }
 
 var ADMIN_KEY_CACHE = 'ADMIN_KEY_CACHE';

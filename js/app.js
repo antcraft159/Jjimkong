@@ -559,6 +559,18 @@ async function dropGoneConnection() {
   await noticeBox(t('좌석 예약이 닫혔어요'), t('관리자가 좌석 예약 시트를 지웠거나 닫은 것 같아요. 연결을 끊었어요. 관리자에게 받은 초대 링크(연결 코드)가 맞는지 다시 확인하고 들어와 주세요.'));
 }
 
+// 서버가 "시트가 휴지통에 있다"고 답했을 때. 확실하니 기다리지 않고 바로 끊는다(유저 · 관리자 모두).
+async function dropTrashedConnection(url) {
+  if (!store.conn || store.conn.url !== url) return;
+  const text = t('좌석 예약 시트가 지워져 이 연결은 더 쓸 수 없어요. 관리자에게 새 초대 링크를 받아, 확인 번호가 맞는지 확인하고 다시 연결해 주세요.');
+  goneCount = 0;
+  await dropConnection();
+  say(text);
+  await noticeBox(t('좌석 예약이 닫혔어요'), text);
+}
+
+window.Jjim.whenTrashed(dropTrashedConnection);
+
 let refreshing = false;
 
 async function refresh(quiet) {
