@@ -92,8 +92,19 @@ function post(connection, personId, action, extra = {}) {
   const body = { ...extra, action, device: personId };
   if (connection.adminKey) body.admin = connection.adminKey;
   // 어떤 경우에도 거절(reject)하지 않는다. 호출부가 잠금(setBusy)을 풀지 못하고 화면이 멈추는 일을 막는다.
-  return send(connection.url, body).catch(unreadable);
+  return send(connection.url, body).catch(unreadable).then(response => {
+    // 시트가 휴지통에 들어가도 웹 앱은 30일 동안 답한다. 서버가 그렇다고 알려 주면 안내하고 연결을 끊는다.
+    if (response && response.error === 'trashed') {
+      if (onTrashed) setTimeout(onTrashed, 0, connection.url);
+      return fail('trashed', t('좌석 예약 시트가 지워져 이 연결은 더 쓸 수 없어요. 관리자에게 새 초대 링크를 받아, 확인 번호가 맞는지 확인하고 다시 연결해 주세요.'));
+    }
+    return response;
+  });
 }
+
+// 지워진 시트라는 답이 오면 부른다(어느 요청에서 왔든 앱이 한곳에서 연결을 끊게).
+let onTrashed = null;
+function whenTrashed(handler) { onTrashed = handler; }
 
 function unreadable(error) {
   console.error(error);
@@ -180,5 +191,5 @@ async function saveLayout(connection, personId, seats, floors, items, walls, bas
   forgetLayout();
   return response;
 }
-Object.assign(window.Jjim = window.Jjim || {}, { forgetLayout, post, getState, saveLayout });
+Object.assign(window.Jjim = window.Jjim || {}, { forgetLayout, post, getState, saveLayout, whenTrashed });
 })();
