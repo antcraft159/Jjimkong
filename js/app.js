@@ -3207,18 +3207,33 @@ function gridAisles(parts, things = []) {
     const rowH = geo.rowH || CELL_H;
     const top = (r1 + 0.5) * rowH - CELL_H / 2;
     const bottom = (r2 + 0.5) * rowH + CELL_H / 2;
-    const add = (x1, y1, x2, y2, upright) => {
-      const at = (x, y) => { const p = geo.toWorld(x, y); return [p.x, p.y]; };
-      // 이름표는 가운데에 두되, 기둥 같은 물건과 겹치면 통로를 따라 비켜 적는다.
-      const spots = [0.5, 0.36, 0.64, 0.22, 0.78].map(k => upright ? at((x1 + x2) / 2, y1 + (y2 - y1) * k) : at(x1 + (x2 - x1) * k, (y1 + y2) / 2));
-      const [x, y] = spots.find(([px, py]) => things.every(item => Math.hypot(item.x - px, item.y - py) > 44)) || spots[0];
-      out.push({
-        lines: upright ? [[at(x1, y1), at(x1, y2)], [at(x2, y1), at(x2, y2)]] : [[at(x1, y1), at(x2, y1)], [at(x1, y2), at(x2, y2)]],
-        x, y, rot: geo.rot || 0, upright, room: upright ? x2 - x1 : Infinity
-      });
+    const at = (x, y) => { const p = geo.toWorld(x, y); return [p.x, p.y]; };
+    const upBands = runs(cols, c1, c2).map(([a, b]) => [a * CELL_W + AISLE_INSET, (b + 1) * CELL_W - AISLE_INSET]);
+    const sideBands = runs(rows, r1, r2).map(([a, b]) => [(a - 0.5) * rowH + CELL_H / 2 + AISLE_INSET, (b + 1.5) * rowH - CELL_H / 2 - AISLE_INSET]);
+    // from–to 에서 가로지르는 통로 폭만큼을 뺀 조각들. 통로가 만나는 곳을 점선이 막지 않게 한다.
+    const pieces = (from, to, gaps) => {
+      const list = [];
+      let start = from;
+      for (const [g1, g2] of gaps) {
+        if (g1 > start) list.push([start, Math.min(g1, to)]);
+        start = Math.max(start, g2);
+      }
+      if (start < to) list.push([start, to]);
+      return list;
     };
-    for (const [a, b] of runs(cols, c1, c2)) add(a * CELL_W + AISLE_INSET, top, (b + 1) * CELL_W - AISLE_INSET, bottom, true);
-    for (const [a, b] of runs(rows, r1, r2)) add(c1 * CELL_W, (a - 0.5) * rowH + CELL_H / 2 + AISLE_INSET, (c2 + 1) * CELL_W, (b + 1.5) * rowH - CELL_H / 2 - AISLE_INSET, false);
+    const add = (x1, y1, x2, y2, upright) => {
+      // 이름표는 가운데에 두되, 기둥 같은 물건이나 가로지르는 통로와 겹치면 통로를 따라 비켜 적는다.
+      const spots = [0.5, 0.36, 0.64, 0.22, 0.78].map(k => upright ? [(x1 + x2) / 2, y1 + (y2 - y1) * k] : [x1 + (x2 - x1) * k, (y1 + y2) / 2]);
+      const crossing = ([lx, ly]) => upright ? sideBands.some(([g1, g2]) => ly > g1 - 10 && ly < g2 + 10) : upBands.some(([g1, g2]) => lx > g1 - 20 && lx < g2 + 20);
+      const clear = spot => { const [px, py] = at(...spot); return things.every(item => Math.hypot(item.x - px, item.y - py) > 44); };
+      const [x, y] = at(...(spots.find(spot => !crossing(spot) && clear(spot)) || spots.find(clear) || spots[0]));
+      const lines = upright
+        ? [x1, x2].flatMap(lx => pieces(y1, y2, sideBands).map(([a, b]) => [at(lx, a), at(lx, b)]))
+        : [y1, y2].flatMap(ly => pieces(x1, x2, upBands).map(([a, b]) => [at(a, ly), at(b, ly)]));
+      out.push({ lines, x, y, rot: geo.rot || 0, upright, room: upright ? x2 - x1 : Infinity });
+    };
+    for (const [x1, x2] of upBands) add(x1, top, x2, bottom, true);
+    for (const [y1, y2] of sideBands) add(c1 * CELL_W, y1, (c2 + 1) * CELL_W, y2, false);
   }
   return out;
 }
