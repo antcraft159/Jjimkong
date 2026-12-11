@@ -2647,6 +2647,7 @@ function chooseTool(next) {
   }
   tool = next;
   tracePoints = [];
+  rowEndRow = -1;
   selectedItem = -1;
   selectedVertex = -1;
   if (tool === 'stage') draft.selectBlock(0);
@@ -3513,12 +3514,12 @@ function drawAisles() {
 
 // 줄마다 이어진 의자 무리의 양 끝: 끝 의자에 [−], 바로 옆 빈 칸에 [+].
 // 부채꼴은 통로 조각 끝에서도 [+] 가 떠서 칸을 바깥으로 늘린다(옆 의자와 겹치기 전까지).
-function rowEndMarks() {
+function rowEndMarks(only = -1) {
   const geo = draft.geometry;
   const has = (row, col) => draft.blk.cells.has(row + ',' + col);
   const marks = [];
   const plus = new Set();
-  for (let row = 0; row < geo.rows; row++) {
+  for (let row = only < 0 ? 0 : only; row < (only < 0 ? geo.rows : Math.min(only + 1, geo.rows)); row++) {
     const sections = geo.isArc ? geo.rowSections(row) : [{ sec: 0, start: 0, len: geo.capacity(row) }];
     for (const section of sections) {
       const end = section.start + section.len - 1;
@@ -3527,7 +3528,7 @@ function rowEndMarks() {
         const first = col === section.start || !has(row, col - 1);
         const last = col === end || !has(row, col + 1);
         if (!first && !last) continue;
-        marks.push({ op: 'minus', row, col, from: first && !last ? col + 1 : !first && last ? col - 1 : -1 });
+        marks.push({ op: 'minus', row, col, first, last, from: first && !last ? col + 1 : !first && last ? col - 1 : -1 });
         for (const [side, step] of [[first, -1], [last, 1]]) {
           if (!side) continue;
           const next = col + step;
@@ -3547,11 +3548,16 @@ function rowEndMarks() {
   return marks;
 }
 
+// [+][−] 는 가리킨 줄(터치는 누른 줄)에만 띄운다. 모든 줄에 한꺼번에 띄우면 서로 겹쳐 누르기 어렵다.
+let rowEndRow = -1;
+
 function drawRowEnds() {
   if (tool !== 'rowend' || !draft) return;
+  const row = freeDrag && freeDrag.type === 'rowend' ? freeDrag.row : rowEndRow;
+  if (row < 0) return;
   const geo = draft.geometry;
   const board = $('board');
-  for (const mark of rowEndMarks()) {
+  for (const mark of rowEndMarks(row)) {
     const at = mark.op === 'grow' ? geo.placeAt(mark.row, mark.phi) : geo.place(mark.row, mark.col);
     let x = at.x;
     let y = at.y;
@@ -3566,33 +3572,112 @@ function drawRowEnds() {
     button.textContent = mark.op === 'minus' ? '−' : '+';
     button.setAttribute('aria-label', mark.op === 'minus' ? t('끝 의자 빼기') : t('의자 하나 더하기'));
     for (const name of ['op', 'row', 'col', 'from', 'sec', 'side']) if (mark[name] !== undefined) button.dataset[name] = mark[name];
+    if (mark.op === 'minus') button.dataset.end = mark.first && !mark.last ? -1 : mark.last && !mark.first ? 1 : 0;
     button.style.left = x + offsetX + 'px';
     button.style.top = y + offsetY + 'px';
     board.appendChild(button);
   }
 }
 
-function rowEndClick(mark) {
-  if (!draft || busy) return;
-  const row = Number(mark.dataset.row);
-  const col = Number(mark.dataset.col);
-  let error = null;
-  if (mark.dataset.op === 'minus') {
+// 가리킨 곳에서 가장 가까운 의자의 줄. 의자에서 멀면 보던 줄을 그대로 둔다.
+function rowNear(point) {
+  const geo = draft.geometry;
+  let best = 120 * 120;
+  let found = rowEndRow;
+  for (const k of draft.blk.cells.keys()) {
+    const [row, col] = k.split(',').map(Number);
+    const at = geo.place(row, col);
+    const d = (at.x - point.x) ** 2 + (at.y - point.y) ** 2;
+    if (d < best) { best = d; found = row; }
+  }
+  return found;
+}
+
+function showRowEnds(event) {
+  if (tool !== 'rowend' || !draft || busy || event.target.closest('.row-end')) return;
+  const row = rowNear(boardPoint(event));
+  if (row === rowEndRow) return;
+  rowEndRow = row;
+  drawFree();
+}
+
+// 한 줄에서 이어진 의자 무리의 끝들: 끝 의자 · 그 안쪽 의자 · 바깥으로 한 칸 더 놓을 자리.
+function rowEndsOf(row) {
+  const geo = draft.geometry;
+  const marks = rowEndMarks(row);
+  const ends = [];
+  for (const mark of marks) {
+    if (mark.op !== 'minus') continue;
+    for (const side of [-1, 1]) {
+      if (!(side < 0 ? mark.first : mark.last)) continue;
+      const inner = (side < 0 ? mark.last : mark.first) ? -1 : mark.col - side;
+      const plus = marks.find(m => (m.op === 'grow' && m.col === mark.col && m.side === side) || (m.op === 'plus' && m.from === mark.col && m.col === mark.col + side)) || null;
+      ends.push({
+        col: mark.col, side, inner, plus, pos: geo.place(row, mark.col),
+        innerPos: inner >= 0 ? geo.place(row, inner) : null,
+        plusPos: !plus ? null : plus.op === 'grow' ? geo.placeAt(row, plus.phi) : geo.place(row, plus.col)
+      });
+    }
+  }
+  return ends;
+}
+
+function applyRowEnd(mark) {
+  const row = Number(mark.row);
+  const col = Number(mark.col);
+  if (mark.op === 'minus') {
     draft.apply('erase', row, col, row, col);
     draft.trimRow(row);
-  } else if (mark.dataset.op === 'grow') {
-    if (lastState && !lastState.canExt) {
-      say(t('이 좌석 예약 시트가 아직 옛 판이라 줄을 늘린 배치도를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.'));
-      return;
-    }
-    const near = draft.get(row, col);
-    error = draft.growRow(row, Number(mark.dataset.sec), Number(mark.dataset.side), near ? near.kind : 'chair');
-  } else {
-    const near = draft.get(row, Number(mark.dataset.from));
-    error = draft.apply(near ? near.kind : 'chair', row, col, row, col);
+    return null;
   }
-  if (error) say(error);
-  render();
+  if (mark.op === 'grow') {
+    if (lastState && !lastState.canExt) return t('이 좌석 예약 시트가 아직 옛 판이라 줄을 늘린 배치도를 저장할 수 없어요. 관리자 사용법의 새 판 배포를 해 주세요.');
+    const near = draft.get(row, col);
+    return draft.growRow(row, Number(mark.sec), Number(mark.side), near ? near.kind : 'chair');
+  }
+  const near = draft.get(row, Number(mark.from));
+  return draft.apply(near ? near.kind : 'chair', row, col, row, col);
+}
+
+// [+][−] 를 누른 채 줄을 따라 끌면, 끈 데까지 의자가 늘거나 줄어든다. 안 끌고 떼면 한 자리만 바뀐다.
+function onRowEndDown(event, button) {
+  const mark = { ...button.dataset };
+  const row = Number(mark.row);
+  const side = mark.op === 'grow' ? Number(mark.side) : mark.op === 'plus' ? Math.sign(Number(mark.col) - Number(mark.from)) : Number(mark.end);
+  const endCol = mark.op === 'plus' ? Number(mark.from) : Number(mark.col);
+  freeDrag = { type: 'rowend', mark, row, side, pos: draft.geometry.place(row, endCol), start: { x: event.clientX, y: event.clientY }, moved: false };
+  rowEndRow = row;
+}
+
+function onRowEndMove(event) {
+  const drag = freeDrag;
+  if (!drag.moved && Math.hypot(event.clientX - drag.start.x, event.clientY - drag.start.y) <= 6) return;
+  drag.moved = true;
+  if (drag.side === 0) return;
+  const point = boardPoint(event);
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  let changed = false;
+  for (let i = 0; i < 80; i++) {
+    let end = null;
+    for (const item of rowEndsOf(drag.row)) {
+      if (item.side === drag.side && (!end || far(item.pos, drag.pos) < far(end.pos, drag.pos))) end = item;
+    }
+    if (!end || far(end.pos, drag.pos) > CELL_W * 1.5) break;
+    const here = far(point, end.pos);
+    if (end.plus && far(point, end.plusPos) < here - 4) {
+      const error = applyRowEnd(end.plus);
+      if (error) {
+        say(error);
+        break;
+      }
+      drag.pos = end.plusPos;
+    } else if (end.inner >= 0 && far(point, end.innerPos) < here - 4) {
+      applyRowEnd({ op: 'minus', row: drag.row, col: end.col });
+      drag.pos = end.innerPos;
+    } else break;
+    changed = true;
+  }
+  if (changed) render();
 }
 
 function aisleAngleAt(world) {
@@ -3892,6 +3977,10 @@ function onFreeDown(event) {
 }
 
 function onFreeMove(event) {
+  if (freeDrag.type === 'rowend') {
+    onRowEndMove(event);
+    return;
+  }
   if (freeDrag.type === 'aisle') {
     onAisleMove(event);
     return;
@@ -3930,6 +4019,10 @@ function onFreeUp() {
   const drag = freeDrag;
   freeDrag = null;
   if (drag && drag.type === 'aisle' && draft) finishAisle(drag);
+  if (drag && drag.type === 'rowend' && draft && !drag.moved) {
+    const error = applyRowEnd(drag.mark);
+    if (error) say(error);
+  }
   if (drag && drag.type === 'block' && draft && draft.blk.b === drag.b && Math.hypot(drag.dx, drag.dy) >= 3) {
     draft.moveBlock(Math.round((drag.x0 + drag.dx) / 5) * 5, Math.round((drag.y0 + drag.dy) / 5) * 5);
   }
@@ -4144,9 +4237,12 @@ function onPointerDown(event) {
     const mark = event.target.closest('.row-end');
     if (mark) {
       event.preventDefault();
-      rowEndClick(mark);
+      onRowEndDown(event, mark);
+      activePointer = event.pointerId;
+      $('board').setPointerCapture(event.pointerId);
       return;
     }
+    showRowEnds(event);
     const tag = event.target.closest('.block-name');
     const other = tag ? draft.blocks.findIndex(block => block.b === Number(tag.dataset.b)) : blockIndexAt(boardPoint(event));
     if (other >= 0 && other !== draft.block) {
@@ -4187,6 +4283,7 @@ function onPointerDown(event) {
 }
 
 function onPointerMove(event) {
+  if (activePointer === null && editing()) showRowEnds(event);
   if (event.pointerId !== activePointer) return;
   if (!draft) {
     endDrag();
@@ -4226,7 +4323,7 @@ function onPointerCancel(event) {
     selectedItem = -1;
     freeDrag = null;
     render();
-  } else if (freeDrag && ['aisle', 'block', 'under'].includes(freeDrag.type)) {
+  } else if (freeDrag && ['aisle', 'block', 'under', 'rowend'].includes(freeDrag.type)) {
     freeDrag = null;
     render();
   } else if (freeDrag) onFreeUp();
