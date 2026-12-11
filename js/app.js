@@ -2823,7 +2823,7 @@ function deleteSelected() {
     draft.cur.outline.splice(selectedVertex, 1);
     selectedVertex = -1;
     render();
-  } else if (isItemKind(tool) && selectedItem >= 0) {
+  } else if (selectedItem >= 0) {
     draft.removeItem(selectedItem);
     selectedItem = -1;
     render();
@@ -3468,7 +3468,7 @@ let lastVertexTap = null;
 function drawFree() {
   $('board').querySelectorAll('.free').forEach(node => node.remove());
   drawOutline(draft.cur.outline, tool === 'outline');
-  drawThings(draft.cur.items, draft.cur.outline, isItemKind(tool));
+  drawThings(draft.cur.items, draft.cur.outline, itemsPickable());
   drawAisles();
   drawRowEnds();
   drawTraceMarks();
@@ -3819,6 +3819,27 @@ function snapToWall(kind, x, y, fallbackAngle) {
   return best && best.distance <= SNAP_DISTANCE ? { x: best.x, y: best.y, a: uprightAngle(best.a) } : { x, y, a: fallbackAngle };
 }
 
+// 놓아 둔 물건은 물건 도구를 고르지 않아도 눌러서 고르고(끌어 옮기고) × · Delete 로 지울 수 있다.
+// 외벽 도구에서는 꼭짓점을 가리지 않게, 도면 따라 찍기에서는 찍는 자리를 가리지 않게 뺀다.
+function itemsPickable() {
+  return tool !== 'outline' && !isTraceTool();
+}
+
+function onItemDown(event) {
+  if (event.target.closest('.thing-del')) {
+    deleteSelected();
+    return true;
+  }
+  const hit = event.target.closest('.thing.editable');
+  if (!hit) return false;
+  const point = boardPoint(event);
+  selectedItem = Number(hit.dataset.index);
+  const item = draft.cur.items[selectedItem];
+  freeDrag = { type: 'item', dx: item.x - point.x, dy: item.y - point.y };
+  drawFree();
+  return true;
+}
+
 function onFreeDown(event) {
   const point = boardPoint(event);
 
@@ -3855,18 +3876,8 @@ function onFreeDown(event) {
   }
 
   if (!isItemKind(tool)) return false;
-  const del = event.target.closest('.thing-del');
-  if (del) {
-    deleteSelected();
-    return true;
-  }
-
-  const hit = event.target.closest('.thing.editable');
-  if (hit) {
-    selectedItem = Number(hit.dataset.index);
-    const item = draft.cur.items[selectedItem];
-    freeDrag = { type: 'item', dx: item.x - point.x, dy: item.y - point.y };
-  } else {
+  if (onItemDown(event)) return true;
+  {
     const placed = snapToWall(tool, point.x, point.y, 0);
     const error = draft.addItem(tool, placed.x, placed.y, placed.a);
     if (error) {
@@ -4099,6 +4110,20 @@ function onPointerDown(event) {
   if (activePointer !== null) {
     if (event.pointerId !== activePointer) onPointerCancel();
     return;
+  }
+  if (!isItemKind(tool) && itemsPickable()) {
+    if (onItemDown(event)) {
+      if (freeDrag) {
+        activePointer = event.pointerId;
+        $('board').setPointerCapture(event.pointerId);
+      }
+      event.preventDefault();
+      return;
+    }
+    if (selectedItem >= 0) {
+      selectedItem = -1;
+      drawFree();
+    }
   }
   if (tool === 'stage') {
     const handle = event.target.closest('.stage-handle');
