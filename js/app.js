@@ -2197,10 +2197,9 @@ function drawLayoutPicture(data) {
       context.lineCap = 'round';
       context.strokeStyle = C.muted;
       context.setLineDash([6, 6]);
-      for (const [a, b] of aisle.lines) {
+      for (const points of aisle.lines) {
         context.beginPath();
-        context.moveTo(a[0], a[1]);
-        context.lineTo(b[0], b[1]);
+        points.forEach(([x, y], index) => index ? context.lineTo(x, y) : context.moveTo(x, y));
         context.stroke();
       }
       context.restore();
@@ -3186,42 +3185,91 @@ function drawBlockNames(names) {
 // 따로 저장하는 값 없이 의자 자리만 보고 찾아, 양쪽 가장자리 점선과 가운데 이름표 자리를 돌려준다.
 const AISLE_INSET = 6;
 
+// 부채꼴 · 원형: [통로 긋기] 로 그은 곧은 통로와, 줄 사이에 통째로 비워 둔 줄(둥근 통로)을 같은 모양으로 보여 준다.
+function arcAisles(geo, cells, things, out, runs, pieces) {
+  const rows = new Set(cells.map(cell => cell.row));
+  const r1 = Math.min(...rows), r2 = Math.max(...rows);
+  const at = (x, y) => { const p = geo.toWorld(x, y); return [p.x, p.y]; };
+  const turnAt = phi => (geo.flip ? phi : -phi) * 180 / Math.PI + (geo.rot || 0);
+  const angles = cells.map(cell => ({ row: cell.row, phi: geo.angleOf(cell.row, cell.col) }));
+  const half = CELL_W / 2 - AISLE_INSET;
+  const cuts = geo.aisles.map(deg => deg * Math.PI / 180).sort((a, b) => a - b)
+    .filter(phi => angles.some(item => item.phi < phi) && angles.some(item => item.phi > phi));
+  const rings = runs(rows, r1, r2).map(([a, b]) => ({
+    from: geo.rowRadius(a - 1) + CELL_H / 2 + AISLE_INSET, to: geo.rowRadius(b + 1) - CELL_H / 2 - AISLE_INSET,
+    near: angles.filter(item => item.row === a - 1 || item.row === b + 1).map(item => item.phi)
+  }));
+  const clear = ([px, py]) => things.every(item => Math.hypot(item.x - px, item.y - py) > 44);
+  const pick = (spots, crossing) => spots.find(spot => !crossing(spot) && clear(spot.at)) || spots.find(spot => clear(spot.at)) || spots[0];
+  const ks = [0.5, 0.36, 0.64, 0.22, 0.78];
+
+  const bands = rings.map(ring => [ring.from, ring.to]);
+  for (const phi of cuts) {
+    // 통로 옆에 실제로 의자가 있는 줄까지만 긋는다(의자가 없는 쪽으로 점선만 길게 뻗지 않게).
+    const beside = angles.filter(item => Math.abs(item.phi - phi) * geo.rowRadius(item.row) < CELL_W * 2.5).map(item => item.row);
+    if (beside.length === 0) continue;
+    const inner = geo.rowRadius(Math.min(...beside)) - CELL_H / 2;
+    const outer = geo.rowRadius(Math.max(...beside)) + CELL_H / 2;
+    const sin = Math.sin(phi), cos = Math.cos(phi);
+    const lines = [-half, half].flatMap(w => pieces(inner, outer, bands).map(([a, b]) => [at(a * sin + w * cos, a * cos - w * sin), at(b * sin + w * cos, b * cos - w * sin)]));
+    const spot = pick(ks.map(k => { const r = inner + (outer - inner) * k; return { r, at: at(r * sin, r * cos) }; }), item => bands.some(([a, b]) => item.r > a - 10 && item.r < b + 10));
+    out.push({ lines, x: spot.at[0], y: spot.at[1], rot: turnAt(phi), upright: true, room: half * 2 });
+  }
+  for (const ring of rings) {
+    if (ring.near.length === 0) continue;
+    const mid = (ring.from + ring.to) / 2;
+    const pad = CELL_W / 2 / mid;
+    const lo = Math.min(...ring.near) - pad, hi = Math.max(...ring.near) + pad;
+    const gaps = cuts.map(phi => [phi - pad, phi + pad]);
+    const lines = [ring.from, ring.to].flatMap(r => pieces(lo, hi, gaps).map(([a, b]) => {
+      const steps = Math.max(1, Math.ceil((b - a) * r / 12));
+      return Array.from({ length: steps + 1 }, (_, i) => { const phi = a + (b - a) * i / steps; return at(r * Math.sin(phi), r * Math.cos(phi)); });
+    }));
+    const spot = pick(ks.map(k => { const phi = lo + (hi - lo) * k; return { phi, at: at(mid * Math.sin(phi), mid * Math.cos(phi)) }; }), item => gaps.some(([a, b]) => item.phi > a - pad && item.phi < b + pad));
+    out.push({ lines, x: spot.at[0], y: spot.at[1], rot: turnAt(spot.phi), upright: false, room: Infinity });
+  }
+}
+
 function gridAisles(parts, things = []) {
   const out = [];
+  // from–to 에서 가로지르는 통로 폭만큼을 뺀 조각들. 통로가 만나는 곳을 점선이 막지 않게 한다.
+  const pieces = (from, to, gaps) => {
+    const list = [];
+    let start = from;
+    for (const [g1, g2] of gaps) {
+      if (g1 > start) list.push([start, Math.min(g1, to)]);
+      start = Math.max(start, g2);
+    }
+    if (start < to) list.push([start, to]);
+    return list;
+  };
+  const runs = (used, from, to) => {
+    const list = [];
+    for (let at = from + 1; at < to; at++) {
+      if (used.has(at)) continue;
+      let end = at;
+      while (end + 1 < to && !used.has(end + 1)) end++;
+      list.push([at, end]);
+      at = end;
+    }
+    return list;
+  };
   for (const { geo, cells } of parts) {
-    if (geo.isArc || cells.length === 0) continue;
+    if (cells.length === 0) continue;
+    if (geo.isArc) {
+      arcAisles(geo, cells, things, out, runs, pieces);
+      continue;
+    }
     const rows = new Set(cells.map(cell => cell.row));
     const cols = new Set(cells.map(cell => cell.col));
     const r1 = Math.min(...rows), r2 = Math.max(...rows);
     const c1 = Math.min(...cols), c2 = Math.max(...cols);
-    const runs = (used, from, to) => {
-      const list = [];
-      for (let at = from + 1; at < to; at++) {
-        if (used.has(at)) continue;
-        let end = at;
-        while (end + 1 < to && !used.has(end + 1)) end++;
-        list.push([at, end]);
-        at = end;
-      }
-      return list;
-    };
     const rowH = geo.rowH || CELL_H;
     const top = (r1 + 0.5) * rowH - CELL_H / 2;
     const bottom = (r2 + 0.5) * rowH + CELL_H / 2;
     const at = (x, y) => { const p = geo.toWorld(x, y); return [p.x, p.y]; };
     const upBands = runs(cols, c1, c2).map(([a, b]) => [a * CELL_W + AISLE_INSET, (b + 1) * CELL_W - AISLE_INSET]);
     const sideBands = runs(rows, r1, r2).map(([a, b]) => [(a - 0.5) * rowH + CELL_H / 2 + AISLE_INSET, (b + 1.5) * rowH - CELL_H / 2 - AISLE_INSET]);
-    // from–to 에서 가로지르는 통로 폭만큼을 뺀 조각들. 통로가 만나는 곳을 점선이 막지 않게 한다.
-    const pieces = (from, to, gaps) => {
-      const list = [];
-      let start = from;
-      for (const [g1, g2] of gaps) {
-        if (g1 > start) list.push([start, Math.min(g1, to)]);
-        start = Math.max(start, g2);
-      }
-      if (start < to) list.push([start, to]);
-      return list;
-    };
     const add = (x1, y1, x2, y2, upright) => {
       // 이름표는 가운데에 두되, 기둥 같은 물건이나 가로지르는 통로와 겹치면 통로를 따라 비켜 적는다.
       const spots = [0.5, 0.36, 0.64, 0.22, 0.78].map(k => upright ? [(x1 + x2) / 2, y1 + (y2 - y1) * k] : [x1 + (x2 - x1) * k, (y1 + y2) / 2]);
@@ -3249,12 +3297,9 @@ function drawGridAisles(list) {
   svg.setAttribute('aria-hidden', 'true');
   board.appendChild(svg);
   for (const aisle of list) {
-    for (const [a, b] of aisle.lines) {
-      const line = document.createElementNS(SVG_NS, 'line');
-      line.setAttribute('x1', a[0] + offsetX);
-      line.setAttribute('y1', a[1] + offsetY);
-      line.setAttribute('x2', b[0] + offsetX);
-      line.setAttribute('y2', b[1] + offsetY);
+    for (const points of aisle.lines) {
+      const line = document.createElementNS(SVG_NS, 'polyline');
+      line.setAttribute('points', points.map(([x, y]) => (x + offsetX) + ',' + (y + offsetY)).join(' '));
       svg.appendChild(line);
     }
     const tag = document.createElement('div');
