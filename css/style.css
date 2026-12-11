@@ -553,7 +553,7 @@ dialog p { color: var(--text2); }
 .aisle-guide.active line { stroke: var(--accent); stroke-width: 3; opacity: .9; }
 .aisle-guide.active line.dragging { stroke-dasharray: none; }
 .aisle-band { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.aisle-band line { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .55; }
+.aisle-band polyline { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .55; }
 .aisle-name {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
   color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .12em;
