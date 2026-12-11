@@ -549,6 +549,12 @@ dialog p { color: var(--text2); }
 .aisle-guide line { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .55; }
 .aisle-guide.active line { stroke: var(--accent); stroke-width: 3; opacity: .9; }
 .aisle-guide.active line.dragging { stroke-dasharray: none; }
+.aisle-band { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.aisle-band line { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .55; }
+.aisle-name {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+}
 .row-end { position: absolute; z-index: 3; width: 34px; height: 34px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface, #fff); color: var(--accent); font: 800 22px/1 system-ui, sans-serif; cursor: pointer; display: grid; place-items: center; transform: translate(-50%, -50%) scale(var(--mark-scale, 1)); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
 .row-end.minus { border-color: var(--danger, #dc2626); color: var(--danger, #dc2626); }
 .row-end:hover, .row-end:focus-visible { background: var(--accent); color: var(--on-accent, #fff); }
