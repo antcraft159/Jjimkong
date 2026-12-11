@@ -326,6 +326,9 @@ textarea { resize: vertical; font-size: .88rem; word-break: break-all; }
 .board { position: relative; }
 .board.editing { touch-action: none; cursor: crosshair; }
 .board.editing.pan { touch-action: auto; cursor: default; }
+.board.editing.pan { cursor: grab; }
+.board-scroll.pan-ready, .board-scroll.pan-ready .board.editing { cursor: grab; }
+.board-scroll.panning, .board-scroll.panning .board, .board-scroll.panning .board * { cursor: grabbing !important; user-select: none; }
 .empty { text-align: center; color: var(--muted); padding: 64px 16px; }
 
 .cell { position: absolute; width: 62px; height: 50px; }

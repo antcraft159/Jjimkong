@@ -4152,6 +4152,74 @@ function wireZoom() {
   });
 }
 
+// ───────────── 마우스로 잡고 화면 옮기기 ─────────────
+// 보기 화면: 확대해 넘치면 왼쪽 단추로 끌어 옮긴다(조금 움직인 뒤부터라 좌석 누르기는 그대로).
+// 고치기 화면: 왼쪽 끌기는 도구가 쓰므로 가운데 단추 · 스페이스+끌기 · [화면 움직이기] 켬 · 판 바깥 빈 곳 끌기로 옮긴다.
+
+let panDrag = null;
+let spaceDown = false;
+let panClickBlock = 0;
+
+function wirePan() {
+  const box = $('boardScroll');
+  const wants = event => event.pointerType === 'mouse' && (event.button === 1
+    || (event.button === 0 && (!editing() || spaceDown || $('panToggle').checked || !event.target.closest('#board'))));
+  const grab = event => {
+    panDrag.moved = true;
+    box.classList.add('panning');
+    try { box.setPointerCapture(event.pointerId); } catch (e) { /* 이미 끝난 포인터 */ }
+  };
+  box.addEventListener('pointerdown', event => {
+    if (panDrag || activePointer !== null || !wants(event) || event.target.closest('.board-zoom-controls, #zoomControls')) return;
+    if (box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight) return;
+    panDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop, moved: false };
+    if (editing() || event.button === 1) {
+      event.preventDefault();
+      event.stopPropagation();
+      grab(event);
+    }
+  }, true);
+  box.addEventListener('pointermove', event => {
+    if (!panDrag || event.pointerId !== panDrag.id) return;
+    const dx = event.clientX - panDrag.x;
+    const dy = event.clientY - panDrag.y;
+    if (!panDrag.moved) {
+      if (Math.hypot(dx, dy) <= 5) return;
+      grab(event);
+    }
+    box.scrollLeft = panDrag.left - dx;
+    box.scrollTop = panDrag.top - dy;
+  });
+  const end = event => {
+    if (!panDrag || event.pointerId !== panDrag.id) return;
+    if (panDrag.moved) panClickBlock = Date.now() + 120;
+    panDrag = null;
+    box.classList.remove('panning');
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  box.addEventListener('click', event => {
+    if (Date.now() >= panClickBlock) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  box.addEventListener('auxclick', event => { if (event.button === 1) event.preventDefault(); });
+
+  const setSpace = on => {
+    spaceDown = on;
+    box.classList.toggle('pan-ready', on && editing());
+  };
+  document.addEventListener('keydown', event => {
+    if (event.code !== 'Space' || !editing()) return;
+    const target = event.target;
+    if (target.closest && target.closest('input, textarea, select, button, a, [role="radio"], dialog')) return;
+    event.preventDefault();
+    setSpace(true);
+  });
+  document.addEventListener('keyup', event => { if (event.code === 'Space') setSpace(false); });
+  window.addEventListener('blur', () => setSpace(false));
+}
+
 // ───────────── 끌어서 칠하기 ─────────────
 
 let dragStart = null;
@@ -4484,6 +4552,7 @@ function wire() {
     if (fade) fadeUnderlay(Number(fade.dataset.underFade));
   });
   $('panToggle').addEventListener('change', () => $('board').classList.toggle('pan', $('panToggle').checked));
+  wirePan();
   $('layoutDownloadButton').addEventListener('click', downloadLayout);
   $('layoutLoadButton').addEventListener('click', () => $('layoutFile').click());
   $('layoutFile').addEventListener('change', pickLayoutFile);
