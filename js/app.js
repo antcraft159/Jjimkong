@@ -2269,7 +2269,7 @@ function drawLayoutPicture(data) {
       context.stroke();
       if (item.kind === 'pulpit') write(t(info.name), 0, 1, 11, C.muted);
       context.restore();
-      if (['pillar', 'door', 'window', 'pulpit'].includes(item.kind)) continue;
+      if (['pillar', 'window', 'pulpit'].includes(item.kind)) continue;
       let nx = -Math.sin(radians);
       let ny = Math.cos(radians);
       if (outline && outline.length >= 3 && !insidePolygon(item.x + nx * 20, item.y + ny * 20, outline)) {
@@ -3727,7 +3727,7 @@ function drawThings(things, outline, editable) {
     if (item.kind === 'pulpit') thing.textContent = t(info.name);
     board.appendChild(thing);
 
-    if (['pillar', 'door', 'window', 'pulpit'].includes(item.kind)) return;
+    if (['pillar', 'window', 'pulpit'].includes(item.kind)) return;
     let nx = -Math.sin(radians);
     let ny = Math.cos(radians);
     if (outline && outline.length >= 3 && !insidePolygon(item.x + nx * 20, item.y + ny * 20, outline)) {
