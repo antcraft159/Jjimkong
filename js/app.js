@@ -2117,7 +2117,7 @@ function drawLayoutPicture(data) {
     const parts = viewParts(floor, cells);
     const front = frontRect(parts[0].geo, parts[0].cells, floor);
     const names = blockNames(parts, -1, front);
-    const box = boundsOf(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front), ...names.map(name => [name.x, name.y])], MARGIN);
+    const box = boundsOf(parts, [...(outline || []), ...thingPoints(things, outline), ...frontCorners(front), ...names.map(name => [name.x, name.y])], MARGIN);
     sheets.push({ position, parts, front, names, things, outline, box });
   });
   if (sheets.length === 0) return null;
@@ -2269,14 +2269,10 @@ function drawLayoutPicture(data) {
       context.stroke();
       if (item.kind === 'pulpit') write(t(info.name), 0, 1, 11, C.muted);
       context.restore();
-      if (['pillar', 'window', 'pulpit'].includes(item.kind)) continue;
-      let nx = -Math.sin(radians);
-      let ny = Math.cos(radians);
-      if (outline && outline.length >= 3 && !insidePolygon(item.x + nx * 20, item.y + ny * 20, outline)) {
-        nx = -nx;
-        ny = -ny;
-      }
-      const gap = item.kind === 'speaker' ? 30 : 20;
+      if (UNLABELLED.includes(item.kind)) continue;
+      const { nx, ny } = labelSide(item, outline);
+      context.font = `600 10px ${font}`;
+      const gap = labelGap(item, nx, context.measureText(t(info.name)).width);
       write(t(info.name), item.x + nx * gap, item.y + ny * gap, 10, C.muted);
     }
 
@@ -3282,7 +3278,7 @@ function buildSeats() {
     geometry = geo;
     builtKey = shapeKey;
     const front = frontRect(geo, parts[0].cells, floor);
-    layOut(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front)]);
+    layOut(parts, [...(outline || []), ...thingPoints(things, outline), ...frontCorners(front)]);
     drawOutline(outline, false);
     drawFront(front);
     drawGridAisles(gridAisles(parts, things));
@@ -3706,6 +3702,39 @@ function insidePolygon(x, y, points) {
   return inside;
 }
 
+const UNLABELLED = ['pillar', 'window', 'pulpit'];
+
+// 물건 이름표를 적을 쪽. 외벽에 붙은 물건(한쪽은 방 안, 반대쪽은 방 밖)은 벽 바깥에 적어 의자를 가리지 않게 하고,
+// 방 안에 따로 선 물건은 예전처럼 아래쪽(돌렸으면 그 방향)에 적는다.
+function labelSide(item, outline) {
+  const radians = uprightAngle(item.a || 0) * Math.PI / 180;
+  const nx = -Math.sin(radians);
+  const ny = Math.cos(radians);
+  if (!outline || outline.length < 3) return { nx, ny, wall: false };
+  const front = insidePolygon(item.x + nx * 20, item.y + ny * 20, outline);
+  const back = insidePolygon(item.x - nx * 20, item.y - ny * 20, outline);
+  if (front === back) return { nx, ny, wall: false };
+  return front ? { nx: -nx, ny: -ny, wall: true } : { nx, ny, wall: true };
+}
+
+// 이름표 가운데까지의 거리. 옆벽에서는 글이 가로로 누워 있어 글 너비의 반만큼 더 밀어야 벽과 겹치지 않는다.
+function labelGap(item, nx, width) {
+  const side = Math.abs(nx);
+  return (item.kind === 'speaker' ? 30 : 20) + side * (width / 2 - 2);
+}
+
+// 판 크기를 잴 때 쓰는 점: 물건 자리에 더해, 벽 바깥에 적히는 이름표가 잘리지 않게 그쪽으로 한 점을 더 둔다.
+function thingPoints(things, outline) {
+  const points = [];
+  for (const item of things) {
+    points.push([item.x, item.y]);
+    if (UNLABELLED.includes(item.kind) || !ITEMS[item.kind]) continue;
+    const { nx, ny, wall } = labelSide(item, outline);
+    if (wall) points.push([item.x + nx * (20 + Math.abs(nx) * 50), item.y + ny * 20]);
+  }
+  return points;
+}
+
 function drawThings(things, outline, editable) {
   const board = $('board');
   things.forEach((item, index) => {
@@ -3727,20 +3756,15 @@ function drawThings(things, outline, editable) {
     if (item.kind === 'pulpit') thing.textContent = t(info.name);
     board.appendChild(thing);
 
-    if (['pillar', 'window', 'pulpit'].includes(item.kind)) return;
-    let nx = -Math.sin(radians);
-    let ny = Math.cos(radians);
-    if (outline && outline.length >= 3 && !insidePolygon(item.x + nx * 20, item.y + ny * 20, outline)) {
-      nx = -nx;
-      ny = -ny;
-    }
-    const gap = item.kind === 'speaker' ? 30 : 20;
+    if (UNLABELLED.includes(item.kind)) return;
+    const { nx, ny } = labelSide(item, outline);
     const label = document.createElement('div');
     label.className = 'free thing-label ' + item.kind;
     label.textContent = (item.kind === 'speaker' ? '' : info.icon ? info.icon + ' ' : '') + t(info.name);
+    board.appendChild(label);
+    const gap = labelGap(item, nx, label.offsetWidth);
     label.style.left = left + nx * gap + 'px';
     label.style.top = top + ny * gap + 'px';
-    board.appendChild(label);
   });
 
   if (editable && things[selectedItem]) {
