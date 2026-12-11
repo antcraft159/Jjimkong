@@ -2190,6 +2190,30 @@ function drawLayoutPicture(data) {
       write(t('앞 (강단)'), (front.left + front.right) / 2, (front.top + front.bottom) / 2, 12, C.muted);
     }
 
+    for (const aisle of gridAisles(parts, sheet.things)) {
+      context.save();
+      context.globalAlpha = 0.6;
+      context.lineWidth = 2;
+      context.lineCap = 'round';
+      context.strokeStyle = C.muted;
+      context.setLineDash([6, 6]);
+      for (const [a, b] of aisle.lines) {
+        context.beginPath();
+        context.moveTo(a[0], a[1]);
+        context.lineTo(b[0], b[1]);
+        context.stroke();
+      }
+      context.restore();
+      const label = t('통로');
+      context.font = `700 11px ${font}`;
+      const along = aisle.upright && context.measureText(label).width > aisle.room ? 90 : 0;
+      context.save();
+      context.translate(aisle.x, aisle.y);
+      context.rotate(uprightAngle(aisle.rot + along) * Math.PI / 180);
+      write(label, 0, 1, 11, C.muted, 700);
+      context.restore();
+    }
+
     for (const part of parts) {
       const benchCells = new Set(part.seats.filter(seat => seat.kind === 'pew' && seat.bench).map(seat => seat.r + ',' + seat.c + ',' + seat.bench));
       for (const seat of part.seats) {
@@ -3161,6 +3185,79 @@ function drawBlockNames(names) {
   }
 }
 
+// 네모 배치에서 의자 사이에 끝에서 끝까지 비워 둔 줄(세로 · 가로)을 통로로 본다.
+// 따로 저장하는 값 없이 의자 자리만 보고 찾아, 양쪽 가장자리 점선과 가운데 이름표 자리를 돌려준다.
+const AISLE_INSET = 6;
+
+function gridAisles(parts, things = []) {
+  const out = [];
+  for (const { geo, cells } of parts) {
+    if (geo.isArc || cells.length === 0) continue;
+    const rows = new Set(cells.map(cell => cell.row));
+    const cols = new Set(cells.map(cell => cell.col));
+    const r1 = Math.min(...rows), r2 = Math.max(...rows);
+    const c1 = Math.min(...cols), c2 = Math.max(...cols);
+    const runs = (used, from, to) => {
+      const list = [];
+      for (let at = from + 1; at < to; at++) {
+        if (used.has(at)) continue;
+        let end = at;
+        while (end + 1 < to && !used.has(end + 1)) end++;
+        list.push([at, end]);
+        at = end;
+      }
+      return list;
+    };
+    const rowH = geo.rowH || CELL_H;
+    const top = (r1 + 0.5) * rowH - CELL_H / 2;
+    const bottom = (r2 + 0.5) * rowH + CELL_H / 2;
+    const add = (x1, y1, x2, y2, upright) => {
+      const at = (x, y) => { const p = geo.toWorld(x, y); return [p.x, p.y]; };
+      // 이름표는 가운데에 두되, 기둥 같은 물건과 겹치면 통로를 따라 비켜 적는다.
+      const spots = [0.5, 0.36, 0.64, 0.22, 0.78].map(k => upright ? at((x1 + x2) / 2, y1 + (y2 - y1) * k) : at(x1 + (x2 - x1) * k, (y1 + y2) / 2));
+      const [x, y] = spots.find(([px, py]) => things.every(item => Math.hypot(item.x - px, item.y - py) > 44)) || spots[0];
+      out.push({
+        lines: upright ? [[at(x1, y1), at(x1, y2)], [at(x2, y1), at(x2, y2)]] : [[at(x1, y1), at(x2, y1)], [at(x1, y2), at(x2, y2)]],
+        x, y, rot: geo.rot || 0, upright, room: upright ? x2 - x1 : Infinity
+      });
+    };
+    for (const [a, b] of runs(cols, c1, c2)) add(a * CELL_W + AISLE_INSET, top, (b + 1) * CELL_W - AISLE_INSET, bottom, true);
+    for (const [a, b] of runs(rows, r1, r2)) add(c1 * CELL_W, (a - 0.5) * rowH + CELL_H / 2 + AISLE_INSET, (c2 + 1) * CELL_W, (b + 1.5) * rowH - CELL_H / 2 - AISLE_INSET, false);
+  }
+  return out;
+}
+
+function drawGridAisles(list) {
+  if (list.length === 0) return;
+  const board = $('board');
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'aisle-band');
+  svg.setAttribute('width', board.style.width);
+  svg.setAttribute('height', board.style.height);
+  svg.setAttribute('aria-hidden', 'true');
+  board.appendChild(svg);
+  for (const aisle of list) {
+    for (const [a, b] of aisle.lines) {
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', a[0] + offsetX);
+      line.setAttribute('y1', a[1] + offsetY);
+      line.setAttribute('x2', b[0] + offsetX);
+      line.setAttribute('y2', b[1] + offsetY);
+      svg.appendChild(line);
+    }
+    const tag = document.createElement('div');
+    tag.className = 'aisle-name';
+    tag.textContent = t('통로');
+    tag.style.left = aisle.x + offsetX + 'px';
+    tag.style.top = aisle.y + offsetY + 'px';
+    board.appendChild(tag);
+    // 좁은 세로 통로에 글이 안 들어가면 통로를 따라 세워 적는다.
+    const along = aisle.upright && tag.offsetWidth > aisle.room ? 90 : 0;
+    const angle = uprightAngle(aisle.rot + along);
+    if (angle) tag.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+  }
+}
+
 function buildSeats() {
   const cells = seats.filter(seat => seat.f === viewFloorId);
   const things = items.filter(item => item.f === viewFloorId);
@@ -3188,6 +3285,7 @@ function buildSeats() {
     layOut(parts, [...(outline || []), ...things.map(item => [item.x, item.y]), ...frontCorners(front)]);
     drawOutline(outline, false);
     drawFront(front);
+    drawGridAisles(gridAisles(parts, things));
 
     for (const part of parts) {
       const benchCells = new Set(part.seats.filter(seat => seat.kind === 'pew' && seat.bench).map(seat => seat.r + ',' + seat.c + ',' + seat.bench));
